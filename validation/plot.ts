@@ -50,3 +50,48 @@ export function plot(curves: number[][][]) {
     '<text x="470" y="570" text-anchor="middle">Advance ratio J = V / (nD)</text></svg>\n'
   );
 }
+
+export function plotNal(series: import("./nal").Series[]) {
+  const out = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" font-family="sans-serif" font-size="13" fill="#213047">
+ <title>NAL TR-1071 · Fig. 22 — digitized observations and BEM predictions</title>
+ <rect width="1000" height="510" fill="white"/>
+ <text x="30" y="36" font-size="20" font-weight="bold">FX63-137 · 21 m/s</text>
+ <circle cx="397" cy="30" r="4" fill="#114ba0"/><text x="410" y="35">NAL Fig. 22</text>
+ <path d="M550 30h28" stroke="#b3450c" stroke-width="2.5"/><text x="590" y="35">Inaprop BEM</text>
+ <text x="964" y="35" text-anchor="end">Advance ratio J →</text>`,
+  ];
+  for (const [i, s] of series.entries()) {
+    const left = 67 + (i % 5) * 187,
+      top = i < 5 ? 98 : 318;
+    const x = (j: number) => left + ((j - 1.4) * 150) / 1.2;
+    const y = (v: number) =>
+      top + 150 * (i < 5 ? (0.055 - v) / 0.075 : (0.016 - v) / 0.018);
+    out.push(
+      `<text x="${left + 75}" y="${top - 13}" font-size="15" font-weight="bold" text-anchor="middle">${s.name} · ${s.pitch > 0 ? "+" : ""}${s.pitch}°</text>`,
+    );
+    for (const v of i < 5
+      ? [-0.02, 0, 0.02, 0.04]
+      : [0, 0.004, 0.008, 0.012, 0.016]) {
+      out.push(
+        `<path d="M${left} ${y(v)}h150" stroke="${v === 0 ? "#8096b0" : "#dce4ee"}"/>`,
+      );
+      if (i % 5 === 0)
+        out.push(
+          `<text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`,
+        );
+    }
+    for (const j of [1.4, 1.8, 2.2, 2.6])
+      out.push(
+        `<text x="${x(j)}" y="${top + 170}" text-anchor="middle">${j}</text>`,
+      );
+    out.push(
+      `<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="${s.points.map(([j, , v]) => x(j).toFixed(2) + "," + y(v).toFixed(2)).join(" ")}"/>`,
+    );
+    for (const [j, v] of s.points)
+      out.push(
+        `<circle cx="${x(j).toFixed(2)}" cy="${y(v).toFixed(2)}" r="3.6" fill="#114ba0"/>`,
+      );
+  }
+  return out.join("\n") + "</svg>\n";
+}

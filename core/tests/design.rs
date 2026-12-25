@@ -220,3 +220,20 @@ fn minimum_drag_at_fixed_circulation() {
     let replay = solve(&d);
     assert!((val(&replay["power"]) - 250.).abs() < 1e-4);
 }
+
+#[test]
+fn viterna_rejects_invalid_limits_and_reverse_incidence() {
+    let mut d = inputs(false, "BEM");
+    d["polar"] = json!([{"re":100000,"rows":[[-15,-0.6,0.15],[0,0.3,0.02],[20,1.0,0.24]]}]);
+    d["cd90"] = json!(0.);
+    assert!(inaprop::calculate(&d.to_string()).is_err());
+    d["cd90"] = json!(1.8);
+    d["polar"][0]["rows"][0][0] = json!(-90.);
+    assert!(inaprop::calculate(&d.to_string()).is_err());
+    d["polar"][0]["rows"][0][0] = json!(-15.);
+    d["analysis"] = solve(&d)["points"].clone();
+    d["pitch"] = json!(120.);
+    assert!(inaprop::calculate(&d.to_string())
+        .unwrap_err()
+        .contains("±90"));
+}

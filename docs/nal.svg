@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" font-family="sans-serif" font-size="13" fill="#213047">
+ <title>NAL TR-1071 · Fig. 22 — digitized observations and BEM predictions</title>
+ <rect width="1000" height="510" fill="white"/>
+ <text x="30" y="36" font-size="20" font-weight="bold">FX63-137 · 21 m/s</text>
+ <circle cx="397" cy="30" r="4" fill="#114ba0"/><text x="410" y="35">NAL Fig. 22</text>
+ <path d="M550 30h28" stroke="#b3450c" stroke-width="2.5"/><text x="590" y="35">Inaprop BEM</text>
+ <text x="964" y="35" text-anchor="end">Advance ratio J →</text>
+<text x="142" y="85" font-size="15" font-weight="bold" text-anchor="middle">CT · -2°</text>
+<path d="M67 248h150" stroke="#dce4ee"/>
+<text x="59" y="252" text-anchor="end">-0.02</text>
+<path d="M67 208h150" stroke="#8096b0"/>
+<text x="59" y="212" text-anchor="end">0</text>
+<path d="M67 168h150" stroke="#dce4ee"/>
+<text x="59" y="172" text-anchor="end">0.02</text>
+<path d="M67 128h150" stroke="#dce4ee"/>
+<text x="59" y="132" text-anchor="end">0.04</text>
+<text x="67" y="268" text-anchor="middle">1.4</text>
+<text x="117.00000000000003" y="268" text-anchor="middle">1.8</text>
+<text x="167.00000000000006" y="268" text-anchor="middle">2.2</text>
+<text x="217.00000000000003" y="268" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="79.15,128.83 87.49,136.84 96.17,147.61 105.19,161.75 114.57,178.65 125.68,199.55 137.49,222.53"/>
+<circle cx="79.15" cy="135.58" r="3.6" fill="#114ba0"/>
+<circle cx="87.49" cy="145.33" r="3.6" fill="#114ba0"/>
+<circle cx="96.17" cy="156.47" r="3.6" fill="#114ba0"/>
+<circle cx="105.19" cy="169.00" r="3.6" fill="#114ba0"/>
+<circle cx="114.57" cy="184.04" r="3.6" fill="#114ba0"/>
+<circle cx="125.68" cy="200.76" r="3.6" fill="#114ba0"/>
+<circle cx="137.49" cy="231.40" r="3.6" fill="#114ba0"/>
+<text x="329" y="85" font-size="15" font-weight="bold" text-anchor="middle">CT · 0°</text>
+<path d="M254 248h150" stroke="#dce4ee"/>
+<path d="M254 208h150" stroke="#8096b0"/>
+<path d="M254 168h150" stroke="#dce4ee"/>
+<path d="M254 128h150" stroke="#dce4ee"/>
+<text x="254" y="268" text-anchor="middle">1.4</text>
+<text x="304" y="268" text-anchor="middle">1.8</text>
+<text x="354.00000000000006" y="268" text-anchor="middle">2.2</text>
+<text x="404" y="268" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="283.86,129.80 291.85,137.60 300.88,148.96 312.68,167.71 324.14,188.42 336.99,212.24"/>
+<circle cx="283.86" cy="140.31" r="3.6" fill="#114ba0"/>
+<circle cx="291.85" cy="147.83" r="3.6" fill="#114ba0"/>
+<circle cx="300.88" cy="161.20" r="3.6" fill="#114ba0"/>
+<circle cx="312.68" cy="176.52" r="3.6" fill="#114ba0"/>
+<circle cx="324.14" cy="194.91" r="3.6" fill="#114ba0"/>
+<circle cx="336.99" cy="224.71" r="3.6" fill="#114ba0"/>
+<text x="516" y="85" font-size="15" font-weight="bold" text-anchor="middle">CT · +2°</text>
+<path d="M441 248h150" stroke="#dce4ee"/>
+<path d="M441 208h150" stroke="#8096b0"/>
+<path d="M441 168h150" stroke="#dce4ee"/>
+<path d="M441 128h150" stroke="#dce4ee"/>
+<text x="441" y="268" text-anchor="middle">1.4</text>
+<text x="491" y="268" text-anchor="middle">1.8</text>
+<text x="541" y="268" text-anchor="middle">2.2</text>
+<text x="591" y="268" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="478.85,122.24 488.92,130.06 498.64,139.81 510.79,156.38 523.99,178.34 538.57,203.93"/>
+<circle cx="478.85" cy="124.71" r="3.6" fill="#114ba0"/>
+<circle cx="488.92" cy="135.58" r="3.6" fill="#114ba0"/>
+<circle cx="498.64" cy="146.44" r="3.6" fill="#114ba0"/>
+<circle cx="510.79" cy="162.87" r="3.6" fill="#114ba0"/>
+<circle cx="523.99" cy="180.14" r="3.6" fill="#114ba0"/>
+<circle cx="538.57" cy="206.33" r="3.6" fill="#114ba0"/>
+<text x="703" y="85" font-size="15" font-weight="bold" text-anchor="middle">CT · +3°</text>
+<path d="M628 248h150" stroke="#dce4ee"/>
+<path d="M628 208h150" stroke="#8096b0"/>
+<path d="M628 168h150" stroke="#dce4ee"/>
+<path d="M628 128h150" stroke="#dce4ee"/>
+<text x="628" y="268" text-anchor="middle">1.4</text>
+<text x="678" y="268" text-anchor="middle">1.8</text>
+<text x="728" y="268" text-anchor="middle">2.2</text>
+<text x="778" y="268" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="668.63,117.58 674.53,121.86 684.94,129.87 696.75,142.09 709.60,160.07 723.49,183.18 739.46,211.12"/>
+<circle cx="668.63" cy="115.80" r="3.6" fill="#114ba0"/>
+<circle cx="674.53" cy="128.06" r="3.6" fill="#114ba0"/>
+<circle cx="684.94" cy="139.20" r="3.6" fill="#114ba0"/>
+<circle cx="696.75" cy="152.57" r="3.6" fill="#114ba0"/>
+<circle cx="709.60" cy="168.72" r="3.6" fill="#114ba0"/>
+<circle cx="723.49" cy="190.17" r="3.6" fill="#114ba0"/>
+<circle cx="739.46" cy="224.99" r="3.6" fill="#114ba0"/>
+<text x="890" y="85" font-size="15" font-weight="bold" text-anchor="middle">CT · +4°</text>
+<path d="M815 248h150" stroke="#dce4ee"/>
+<path d="M815 208h150" stroke="#8096b0"/>
+<path d="M815 168h150" stroke="#dce4ee"/>
+<path d="M815 128h150" stroke="#dce4ee"/>
+<text x="815" y="268" text-anchor="middle">1.4</text>
+<text x="865" y="268" text-anchor="middle">1.8</text>
+<text x="915" y="268" text-anchor="middle">2.2</text>
+<text x="965" y="268" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="877.15,126.31 882.71,130.98 896.25,145.62 910.14,165.79 925.76,191.78 943.82,223.98"/>
+<circle cx="877.15" cy="133.63" r="3.6" fill="#114ba0"/>
+<circle cx="882.71" cy="138.92" r="3.6" fill="#114ba0"/>
+<circle cx="896.25" cy="153.68" r="3.6" fill="#114ba0"/>
+<circle cx="910.14" cy="170.95" r="3.6" fill="#114ba0"/>
+<circle cx="925.76" cy="194.91" r="3.6" fill="#114ba0"/>
+<circle cx="943.82" cy="235.02" r="3.6" fill="#114ba0"/>
+<text x="142" y="305" font-size="15" font-weight="bold" text-anchor="middle">CQ · -2°</text>
+<path d="M67 451.33333333333337h150" stroke="#8096b0"/>
+<text x="59" y="455.33333333333337" text-anchor="end">0</text>
+<path d="M67 418h150" stroke="#dce4ee"/>
+<text x="59" y="422" text-anchor="end">0.004</text>
+<path d="M67 384.6666666666667h150" stroke="#dce4ee"/>
+<text x="59" y="388.6666666666667" text-anchor="end">0.008</text>
+<path d="M67 351.3333333333333h150" stroke="#dce4ee"/>
+<text x="59" y="355.3333333333333" text-anchor="end">0.012</text>
+<path d="M67 318h150" stroke="#dce4ee"/>
+<text x="59" y="322" text-anchor="end">0.016</text>
+<text x="67" y="488" text-anchor="middle">1.4</text>
+<text x="117.00000000000003" y="488" text-anchor="middle">1.8</text>
+<text x="167.00000000000006" y="488" text-anchor="middle">2.2</text>
+<text x="217.00000000000003" y="488" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="81.97,365.31 89.97,370.77 98.67,380.48 106.68,393.16 115.72,410.66 126.16,432.53 136.95,449.92"/>
+<circle cx="81.97" cy="362.74" r="3.6" fill="#114ba0"/>
+<circle cx="89.97" cy="369.52" r="3.6" fill="#114ba0"/>
+<circle cx="98.67" cy="378.40" r="3.6" fill="#114ba0"/>
+<circle cx="106.68" cy="388.22" r="3.6" fill="#114ba0"/>
+<circle cx="115.72" cy="401.08" r="3.6" fill="#114ba0"/>
+<circle cx="126.16" cy="417.21" r="3.6" fill="#114ba0"/>
+<circle cx="136.95" cy="440.11" r="3.6" fill="#114ba0"/>
+<text x="329" y="305" font-size="15" font-weight="bold" text-anchor="middle">CQ · 0°</text>
+<path d="M254 451.33333333333337h150" stroke="#8096b0"/>
+<path d="M254 418h150" stroke="#dce4ee"/>
+<path d="M254 384.6666666666667h150" stroke="#dce4ee"/>
+<path d="M254 351.3333333333333h150" stroke="#dce4ee"/>
+<path d="M254 318h150" stroke="#dce4ee"/>
+<text x="254" y="488" text-anchor="middle">1.4</text>
+<text x="304" y="488" text-anchor="middle">1.8</text>
+<text x="354.00000000000006" y="488" text-anchor="middle">2.2</text>
+<text x="404" y="488" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="286.71,358.33 294.37,364.32 302.72,374.71 314.21,394.87 324.65,417.23 336.48,441.28"/>
+<circle cx="286.71" cy="358.07" r="3.6" fill="#114ba0"/>
+<circle cx="294.37" cy="363.44" r="3.6" fill="#114ba0"/>
+<circle cx="302.72" cy="374.66" r="3.6" fill="#114ba0"/>
+<circle cx="314.21" cy="388.22" r="3.6" fill="#114ba0"/>
+<circle cx="324.65" cy="405.28" r="3.6" fill="#114ba0"/>
+<circle cx="336.48" cy="431.70" r="3.6" fill="#114ba0"/>
+<text x="516" y="305" font-size="15" font-weight="bold" text-anchor="middle">CQ · +2°</text>
+<path d="M441 451.33333333333337h150" stroke="#8096b0"/>
+<path d="M441 418h150" stroke="#dce4ee"/>
+<path d="M441 384.6666666666667h150" stroke="#dce4ee"/>
+<path d="M441 351.3333333333333h150" stroke="#dce4ee"/>
+<path d="M441 318h150" stroke="#dce4ee"/>
+<text x="441" y="488" text-anchor="middle">1.4</text>
+<text x="491" y="488" text-anchor="middle">1.8</text>
+<text x="541" y="488" text-anchor="middle">2.2</text>
+<text x="591" y="488" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="482.07,345.16 491.46,350.28 501.21,359.53 513.04,377.58 525.57,403.30 538.45,432.32"/>
+<circle cx="482.07" cy="338.66" r="3.6" fill="#114ba0"/>
+<circle cx="491.46" cy="347.08" r="3.6" fill="#114ba0"/>
+<circle cx="501.21" cy="356.20" r="3.6" fill="#114ba0"/>
+<circle cx="513.04" cy="371.16" r="3.6" fill="#114ba0"/>
+<circle cx="525.57" cy="388.92" r="3.6" fill="#114ba0"/>
+<circle cx="538.45" cy="416.04" r="3.6" fill="#114ba0"/>
+<text x="703" y="305" font-size="15" font-weight="bold" text-anchor="middle">CQ · +3°</text>
+<path d="M628 451.33333333333337h150" stroke="#8096b0"/>
+<path d="M628 418h150" stroke="#dce4ee"/>
+<path d="M628 384.6666666666667h150" stroke="#dce4ee"/>
+<path d="M628 351.3333333333333h150" stroke="#dce4ee"/>
+<path d="M628 318h150" stroke="#dce4ee"/>
+<text x="628" y="488" text-anchor="middle">1.4</text>
+<text x="678" y="488" text-anchor="middle">1.8</text>
+<text x="728" y="488" text-anchor="middle">2.2</text>
+<text x="778" y="488" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="671.85,337.85 677.42,340.07 687.51,345.73 699.35,358.00 711.53,378.15 724.40,405.94 739.37,438.39"/>
+<circle cx="671.85" cy="326.04" r="3.6" fill="#114ba0"/>
+<circle cx="677.42" cy="336.56" r="3.6" fill="#114ba0"/>
+<circle cx="687.51" cy="344.98" r="3.6" fill="#114ba0"/>
+<circle cx="699.35" cy="355.49" r="3.6" fill="#114ba0"/>
+<circle cx="711.53" cy="371.16" r="3.6" fill="#114ba0"/>
+<circle cx="724.40" cy="392.89" r="3.6" fill="#114ba0"/>
+<circle cx="739.37" cy="427.49" r="3.6" fill="#114ba0"/>
+<text x="890" y="305" font-size="15" font-weight="bold" text-anchor="middle">CQ · +4°</text>
+<path d="M815 451.33333333333337h150" stroke="#8096b0"/>
+<path d="M815 418h150" stroke="#dce4ee"/>
+<path d="M815 384.6666666666667h150" stroke="#dce4ee"/>
+<path d="M815 351.3333333333333h150" stroke="#dce4ee"/>
+<path d="M815 318h150" stroke="#dce4ee"/>
+<text x="815" y="488" text-anchor="middle">1.4</text>
+<text x="865" y="488" text-anchor="middle">1.8</text>
+<text x="915" y="488" text-anchor="middle">2.2</text>
+<text x="965" y="488" text-anchor="middle">2.6</text>
+<polyline fill="none" stroke="#b3450c" stroke-width="2.5" points="879.73,337.89 885.30,342.07 898.53,357.42 912.10,382.48 927.06,416.61 943.07,447.93"/>
+<circle cx="879.73" cy="334.46" r="3.6" fill="#114ba0"/>
+<circle cx="885.30" cy="338.20" r="3.6" fill="#114ba0"/>
+<circle cx="898.53" cy="351.99" r="3.6" fill="#114ba0"/>
+<circle cx="912.10" cy="369.29" r="3.6" fill="#114ba0"/>
+<circle cx="927.06" cy="395.00" r="3.6" fill="#114ba0"/>
+<circle cx="943.07" cy="434.74" r="3.6" fill="#114ba0"/></svg>

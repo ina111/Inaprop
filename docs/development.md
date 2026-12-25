@@ -7,7 +7,7 @@
 1. `web/src/design/DesignForm.tsx` と `Sections.tsx` が編集中の入力を更新します。入力と計算済みの設計案は `app/useWorkspace.ts` で区別します。
 2. `solver/useSolver.ts` が計算ごとに Worker を起動します。`solver/protocol.ts` が要求と応答の型を定義し、`solver/worker.ts` が Wasm の初期化と JSON 変換を担当します。中止時は Worker を終了します。
 3. `core/src/lib.rs` が JSON を受け取り、`core/src/solver/mod.rs` が入力の検査と手法の選択を行います。各手法は同じ断面データに計算結果を書き込みます。内部の角度はラジアン、UI の取付角増分は度です。
-4. 設計計算が成功したら入力と結果を一緒に保存します。性能解析では元の設計案を保持し、解析結果を別に表示します。`app/useCases.ts` が localStorage の読み書きを行います。現在のキーは `inaprop.designs.v2` です。v1 からは入力のみ移行し、古い計算結果を破棄します。
+4. 設計計算が成功したら入力と結果を一緒に保存します。性能解析では元の設計案を保持し、解析結果を別に表示します。`app/useCases.ts` が localStorage の読み書きを行います。現在のキーは `inaprop.designs.v3` です。v1・v2 からは入力のみ移行し、古い計算結果を破棄します。旧FX63-137のプリセットは付録表A1を反映したものに更新します。
 
 ## 変更箇所の目安
 

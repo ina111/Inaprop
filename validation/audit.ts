@@ -287,14 +287,59 @@ export function audit() {
     speed: 17,
     rpm: 4.39 * 60,
   };
+  // Tables 1–3. Separate comparison with published nominal geometry and
+  // the stated air properties at 20 km. Do not adjust inputs to match power.
+  const aircraft = {
+    ...nal,
+    radius: 1.7,
+    hub: 0.34,
+    rho: 0.08891,
+    nu: 1.5989e-4,
+    speed: 56,
+    rpm: 600,
+    power: 9000,
+  };
+  const nominal = solve(
+    aircraft,
+    shape(
+      aircraft,
+      tunnel.aircraft.map(([r, c, beta]) => [
+        r / aircraft.radius,
+        c / aircraft.radius,
+        (beta * 180) / Math.PI,
+      ]),
+    ),
+  );
+  console.log(
+    "NAL Table 2 aircraft T P eta limited",
+    summary(nominal),
+    nominal.limited,
+  );
   const nalBlade = shape(nal, tunnel.geometry);
   console.log("NAL approximate replay", summary(solve(nal, nalBlade)));
+  const nalSeries: tunnel.Series[] = [];
+  for (const pitch of [-0.2, 0.2]) {
+    for (const mm of [-1.5, 1.5]) {
+      const shifted = nalBlade.map((p) => ({
+        ...p,
+        chord: p.chord + mm / 1000,
+      }));
+      console.log(
+        "NAL sensitivity pitch deg, chord mm",
+        pitch,
+        mm,
+        summary(solve({ ...nal, pitch }, shifted)),
+      );
+    }
+  }
   for (const [name, measurements] of [
     ["CT", tunnel.thrust],
     ["CQ", tunnel.torque],
   ] as const) {
     const ct = name === "CT";
     for (const [pitch, samples] of measurements) {
+      const series: tunnel.Series = { name, pitch, points: [] };
+      nalSeries.push(series);
       let absolute = 0,
         bias = 0,
         limited = 0;
@@ -309,6 +354,7 @@ export function audit() {
         const predicted = ct
           ? r.thrust / (nal.rho * n ** 2 * D ** 4)
           : r.power / (2 * Math.PI * nal.rho * n ** 3 * D ** 5);
+        series.points.push([j, observed, predicted, r.limited]);
         absolute += Math.abs(predicted - observed);
         bias += predicted - observed;
         limited += r.limited;
@@ -489,7 +535,7 @@ export function audit() {
     );
   }
   console.log(failures, "diagnostic failures");
-  return { failures, curves };
+  return { failures, curves, nalSeries };
 }
 
 // A two-variable local Newton solve, only for a separate sensitivity run.

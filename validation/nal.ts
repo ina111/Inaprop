@@ -143,3 +143,35 @@ export const torque: [number, Samples][] = [
     ],
   ],
 ];
+
+export type Series = {
+  name: "CT" | "CQ";
+  pitch: number;
+  points: [number, number, number, number][];
+};
+
+// Table 2 (NOT the trimmed tunnel specimen). Radius and chord in m, beta
+// in radians. Printed tip angle is the limiting value for zero chord.
+export const aircraft = [
+  [0.34, 0.203, 1.235],
+  [0.408, 0.232, 1.174],
+  [0.476, 0.256, 1.117],
+  [0.544, 0.277, 1.062],
+  [0.612, 0.292, 1.01],
+  [0.68, 0.307, 0.962],
+  [0.748, 0.326, 0.916],
+  [0.816, 0.34, 0.874],
+  [0.884, 0.347, 0.834],
+  [0.952, 0.35, 0.797],
+  [1.02, 0.348, 0.763],
+  [1.088, 0.341, 0.731],
+  [1.156, 0.331, 0.701],
+  [1.224, 0.317, 0.673],
+  [1.292, 0.299, 0.646],
+  [1.36, 0.278, 0.622],
+  [1.428, 0.252, 0.599],
+  [1.496, 0.222, 0.577],
+  [1.564, 0.184, 0.557],
+  [1.632, 0.149, 0.538],
+  [1.7, 0, 0.521],
+];
