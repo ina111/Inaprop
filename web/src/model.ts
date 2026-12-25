@@ -20,6 +20,7 @@ export const initial = {
   polar: null as Curve[] | null,
   polarName: "",
   optimizeCl: false,
+  narrowBucket: false,
   cd90: null as number | null,
   pitch: 0,
   method: "Harada",

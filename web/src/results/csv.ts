@@ -22,7 +22,9 @@ export function serializeCsv(c: CalculatedCase) {
     [
       "Polar model",
       d.method === "NAL"
-        ? "NAL Appendix B FX63-137"
+        ? d.narrowBucket
+          ? "NAL Fig.24 FX63-137"
+          : "NAL Appendix B FX63-137"
         : d.polar
           ? d.polarName === "FX63-137"
             ? "NAL FX63-137"

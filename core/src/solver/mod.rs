@@ -41,6 +41,8 @@ pub(super) struct Input {
     cd90: Option<f64>,
     #[serde(default, rename = "optimizeCl")]
     optimize_cl: bool,
+    #[serde(default, rename = "narrowBucket")]
+    narrow_bucket: bool,
     analysis: Option<Vec<Point>>,
     #[serde(default)]
     pitch: f64,
@@ -120,7 +122,14 @@ impl Input {
         }
         let mut p;
         let (power, thrust) = if let Some(base) = &self.analysis {
-            if base.len() != if self.method == "NAL" { nal::COUNT } else { N } {
+            // Replay the very same Appendix B geometry with either solver,
+            // without interpolating its 41 stations onto a different grid.
+            let valid = match self.method.as_str() {
+                "NAL" => base.len() == nal::COUNT,
+                "BEM" => base.len() == nal::COUNT || base.len() == N,
+                _ => base.len() == N,
+            };
+            if !valid {
                 return Err("設計データが不足しています");
             }
             p = base.clone();
@@ -139,7 +148,7 @@ impl Input {
                 "Harada" => vortex::analyze(self, &mut p)?,
                 "Larrabee" | "BEM" => {
                     if (p[0].r - self.hub).abs() > self.radius * 1e-7
-                        || (p[N - 1].r - self.radius).abs() > self.radius * 1e-7
+                        || (p[p.len() - 1].r - self.radius).abs() > self.radius * 1e-7
                     {
                         return Err("解析形状の半径が設計条件と一致しません");
                     }
@@ -179,7 +188,7 @@ impl Input {
                 .iter()
                 .filter(|a| {
                     if self.method == "NAL" {
-                        nal::limited(a)
+                        nal::limited(a, self.narrow_bucket && self.analysis.is_some())
                     } else {
                         self.limits(a)
                     }

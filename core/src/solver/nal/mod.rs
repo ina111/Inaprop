@@ -22,9 +22,17 @@ fn loss(d: &Input, r: f64, tip: f64) -> f64 {
     let exponent = d.blades as f64 * (d.radius - r).max(0.) / (2. * d.radius * tip.atan().sin());
     2. / PI * (2. * exponent).exp_m1().sqrt().atan()
 }
-pub(super) fn limited(p: &Point) -> bool {
-    p.chord > 0.
-        && (!(60000. ..=260000.).contains(&p.re) || !(-19. ..=24.).contains(&(p.alpha * 180. / PI)))
+fn drag_angle(deg: f64) -> f64 {
+    if deg < 0. {
+        deg - 3.
+    } else {
+        deg + 4.
+    }
+}
+pub(super) fn limited(p: &Point, narrow: bool) -> bool {
+    let alpha = p.alpha * 180. / PI;
+    let angle = if narrow { drag_angle(alpha) } else { alpha };
+    p.chord > 0. && (!(60000. ..=260000.).contains(&p.re) || !(-19. ..=24.).contains(&angle))
 }
 
 // Lines 570–670: Aitken delta-squared on Re = 2 Gamma/(nu Cl).
@@ -144,7 +152,14 @@ pub(super) fn analyze(d: &Input, points: &mut [Point]) -> Fallible<(f64, f64)> {
             p.phi = axial.atan2(tangential);
             p.alpha = p.theta - p.phi;
             p.re = w * p.chord / d.nu;
-            (p.cl, p.cd) = table::sample(p.re, p.alpha * 180. / PI);
+            let degrees = p.alpha * 180. / PI;
+            (p.cl, p.cd) = table::sample(p.re, degrees);
+            // §6, Fig 23: only the drag branches move, not Cl or the
+            // design geometry. Use the opposite shift for the lookup.
+            if d.narrow_bucket {
+                let source = drag_angle(degrees);
+                p.cd = table::sample(p.re, source).1;
+            }
             p.gamma = 0.5 * w * p.chord * p.cl;
             let f = loss(d, p.r, tip);
             if i == LAST {

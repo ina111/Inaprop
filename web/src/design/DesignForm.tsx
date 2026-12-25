@@ -21,7 +21,13 @@ export function DesignForm({
   function field(
     key: Exclude<
       keyof Design,
-      "method" | "sections" | "polar" | "polarName" | "optimizeCl" | "cd90"
+      | "method"
+      | "sections"
+      | "polar"
+      | "polarName"
+      | "optimizeCl"
+      | "cd90"
+      | "narrowBucket"
     >,
     label: string,
     unit: string,
@@ -117,6 +123,20 @@ export function DesignForm({
             で推力と軸動力を求めます。取付角の増分は全断面に加算されます。
           </p>
         </>
+      )}
+      {performance && draft.method === "NAL" && (
+        <label>
+          抗力曲線
+          <select
+            value={draft.narrowBucket ? "reduced" : "original"}
+            onChange={(e) =>
+              edit({ ...draft, narrowBucket: e.target.value === "reduced" })
+            }
+          >
+            <option value="original">付録B（図19〜22）</option>
+            <option value="reduced">低抗力域を縮小（図24）</option>
+          </select>
+        </label>
       )}
       <h2>
         <Wind />

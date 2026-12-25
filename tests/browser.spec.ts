@@ -205,4 +205,12 @@ test("NAL Appendix B design and fixed blade replay", async ({ page }) => {
     "1199.04",
     "89.86",
   ]);
+
+  await page.getByLabel("飛行速度").fill("17");
+  await page.getByLabel("回転数").fill(String((60 * 17) / (2 * 1.287 * 1.52)));
+  await page.getByText("解析を実行").click();
+  await expect(page.locator(".metric strong").last()).toHaveText("89.20");
+  await page.getByLabel("抗力曲線").selectOption("reduced");
+  await page.getByText("解析を実行").click();
+  await expect(page.locator(".metric strong").last()).toHaveText("87.89");
 });
