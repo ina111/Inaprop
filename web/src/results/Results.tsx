@@ -1,5 +1,8 @@
 import type { Workspace } from "../app/useWorkspace";
-import { lazy, Suspense } from "react";
+import { Inspector } from "./Inspector";
+import { Button } from "../components/ui/button";
+import { ArrowRight, Copy, TriangleAlert } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { hasResult, methods } from "../model";
 import { Charts } from "./Charts";
@@ -18,7 +21,21 @@ export function Results({
   dirty,
   analysis,
   items,
+  changeMode,
+  createCopy,
 }: Workspace["results"]) {
+  const [fraction, choose] = useState(0.75);
+  const pts = current.result?.points ?? [];
+  const index = pts.reduce(
+    (best, p, i) =>
+      Math.abs(p.r / current.design.radius - fraction) <
+      Math.abs(pts[best].r / current.design.radius - fraction)
+        ? i
+        : best,
+    0,
+  );
+  const pick = (i: number) => choose(pts[i].r / current.design.radius);
+  const d = output.design;
   return (
     <main>
       <div className="mainInner">
@@ -27,7 +44,7 @@ export function Results({
             {compare
               ? "設計案の比較"
               : performance
-                ? "性能解析"
+                ? current.name + " · 性能解析"
                 : current.name || "名称未設定"}
           </h1>
           {!compare && (
@@ -52,6 +69,22 @@ export function Results({
             </>
           )}
         </div>
+        {!compare && (
+          <div className="conditions">
+            <span>Ø {(2 * d.radius).toFixed(2)} m</span>
+            <span>{d.blades} 枚翼</span>
+            <span>{d.speed} m/s</span>
+            <span>{d.rpm} rpm</span>
+            <span>ρ {d.rho} kg/m³</span>
+            <span>
+              {d.method === "NAL"
+                ? "FX63-137"
+                : d.polar
+                  ? d.polarName
+                  : "翼型近似式"}
+            </span>
+          </div>
+        )}
         {compare && !items.length ? (
           <p>比較する案を選択してください。</p>
         ) : !compare && !output.result ? (
@@ -62,9 +95,25 @@ export function Results({
           <>
             {!compare && hasResult(output) && (
               <>
-                <Metrics item={output} />
+                <Metrics
+                  item={output}
+                  base={
+                    performance && analysis && hasResult(current)
+                      ? current
+                      : undefined
+                  }
+                />
+                {!performance && (
+                  <div className="geometry">
+                    <Suspense fallback={<div className="preview" />}>
+                      <Preview item={output} point={pts[index]} />
+                    </Suspense>
+                    <Inspector item={output} index={index} set={pick} />
+                  </div>
+                )}
                 {output.result.limited > 0 && (
                   <p className="limit" role="status">
+                    <TriangleAlert size={15} />
                     {output.result.limited} 断面で
                     {output.design.method === "NAL"
                       ? "付録Bの表の範囲外です。Re は5万〜35万まで線形外挿し、迎角は−19°〜24°に制限します。"
@@ -75,15 +124,32 @@ export function Results({
                         : "近似式の Cl 上下限または Re 下限（10,000）を適用しました。"}
                   </p>
                 )}
-                {!performance && (
-                  <Suspense fallback={<div className="preview" />}>
-                    <Preview item={output} />
-                  </Suspense>
-                )}
               </>
             )}
             {(compare || performance) && <Comparison items={items} />}
-            <Charts items={items} />
+            {compare && items.length === 1 && (
+              <div className="compareHelp">
+                設計案を複製して条件を変えると、差を確認できます。
+                <Button variant="outline" onClick={createCopy}>
+                  <Copy />
+                  別案を作成
+                </Button>
+              </div>
+            )}
+            <Charts
+              items={items}
+              station={compare || performance ? undefined : index}
+              pick={compare || performance ? undefined : pick}
+            />
+            {!performance && !compare && (
+              <Button
+                disabled={dirty || busy}
+                onClick={() => changeMode("analysis")}
+              >
+                この形状で性能を調べる
+                <ArrowRight />
+              </Button>
+            )}
             <p>
               3D 表示の断面とハブは模式図です。推力が負または軸動力が 0
               以下の場合は推進効率を表示しません。

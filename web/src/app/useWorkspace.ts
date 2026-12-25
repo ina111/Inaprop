@@ -5,6 +5,7 @@ import {
   analysisId,
   hasResult,
   initial,
+  haps,
   type Case,
   type CalculatedCase,
 } from "../model";
@@ -50,6 +51,8 @@ export function useWorkspace() {
     if (!current.result) run();
   }, []);
   function switchTo(c: Case, m = mode) {
+    document.querySelector("main")?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     openPanel(false);
     cancel();
     select(c.id);
@@ -59,14 +62,17 @@ export function useWorkspace() {
     analyze(undefined);
     if (!c.result) run(c, c.design, false);
   }
-  function create(copy: boolean) {
-    let n = cases.length + 1;
-    const name = () => "Prop " + String(n).padStart(2, "0");
+  function create(copy: boolean, high = false) {
+    let n = 1;
+    const name = () =>
+      copy
+        ? current.name + " 複製 " + n
+        : (high ? "HAPS 20 km " : "人力飛行機 ") + String(n).padStart(2, "0");
     while (cases.some((c) => c.name === name())) n++;
     const next = {
       id: Date.now(),
       name: name(),
-      design: copy ? draft : initial,
+      design: copy ? draft : high ? haps : initial,
     };
     save([...cases, next]);
     switchTo(next, "design");
@@ -123,13 +129,14 @@ export function useWorkspace() {
       panel,
       openPanel,
       performance,
+      storageError,
     },
     sidebar: {
       current,
       cases,
       selectCase,
-      create: (copy: boolean) => {
-        if (copy || discard()) create(copy);
+      create: (copy: boolean, high = false) => {
+        if (copy || discard()) create(copy, high);
       },
       performance,
       busy,
@@ -155,6 +162,8 @@ export function useWorkspace() {
       dirty,
       analysis,
       items,
+      changeMode,
+      createCopy: () => create(true),
     },
   };
 }

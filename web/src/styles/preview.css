@@ -1,16 +1,16 @@
 .preview {
-  height: clamp(285px, 35vh, 450px);
+  min-height: clamp(310px, 34vh, 420px);
   position: relative;
   border-radius: 13px;
   overflow: hidden;
   color: white;
-  background: radial-gradient(ellipse at 50% 50%, #223f62, #0b182c 90%);
+  background: radial-gradient(ellipse at 50% 50%, #21445b, #0c1c30 86%);
 }
 .preview:before {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(#90baff42 0.8px, transparent 1px);
+  background-image: radial-gradient(#9edbe34f 0.8px, transparent 1px);
   background-size: 19px 19px;
   background-position: center;
 }
@@ -70,4 +70,37 @@
 .viewerHint {
   right: 20px;
   font-size: 11px;
+}
+.preview:before {
+  background-image:
+    linear-gradient(#88cee309 1px, transparent 1px),
+    linear-gradient(90deg, #88cee309 1px, transparent 1px),
+    radial-gradient(#a1d7ec40 0.8px, transparent 1px);
+  background-size: 28px 28px;
+}
+.viewAngles {
+  position: absolute;
+  bottom: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  border-radius: 7px;
+  background: #09192877;
+  border: 1px solid #ffffff2c;
+  white-space: nowrap;
+}
+.viewAngles button {
+  padding: 5px 10px;
+  color: #d8e7fa;
+  font-size: 12px;
+}
+.viewAngles button:hover,
+.viewAngles button:focus {
+  background: #ffffff20;
+}
+.viewerHint {
+  bottom: 19px;
+}
+.viewerTitle svg {
+  color: #60e7d2;
 }

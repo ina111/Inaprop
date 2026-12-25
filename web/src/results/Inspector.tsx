@@ -1,0 +1,99 @@
+import { ScanLine, ChevronLeft, ChevronRight } from "lucide-react";
+import { degrees, type CalculatedCase } from "../model";
+import { profile } from "../preview/profile";
+export function Inspector({
+  item,
+  index,
+  set,
+}: {
+  item: CalculatedCase;
+  index: number;
+  set: (n: number) => void;
+}) {
+  const pts = item.result.points,
+    p = pts[index],
+    d = item.design;
+  const angle = p.theta * degrees;
+  const outline = Array.from({ length: 96 }, (_, i) => {
+    const [x, h] = profile((i * Math.PI) / 48, p.thickness);
+    return [172 * (x - 0.5), -172 * h].join(",");
+  }).join(" ");
+  const scale = Math.min(1, 74 / (172 * Math.abs(Math.sin(p.theta)) + 30));
+  return (
+    <section className="inspector card">
+      <h3>
+        <ScanLine size={17} />
+        翼断面{" "}
+        <small>
+          r/R <b>{(p.r / d.radius).toFixed(3)}</b>
+        </small>
+      </h3>
+      <svg
+        className="foilPlot"
+        viewBox="0 0 224 88"
+        role="img"
+        aria-label="翼断面の模式図と取付角"
+      >
+        <path d="M6 44H218 M112 4V84" stroke="#bccbd7" strokeDasharray="4 3" />
+        {p.chord > 0 ? (
+          <g transform={`translate(112 44) rotate(${-angle}) scale(${scale})`}>
+            <polygon
+              fill="#b3e9e5"
+              stroke="#00877c"
+              strokeWidth="1.7"
+              points={outline}
+            />
+            <path d="M-100 0H100" stroke="#00766f" strokeDasharray="5 3" />
+          </g>
+        ) : (
+          <text x="112" y="36" textAnchor="middle" fontSize="12">
+            翼弦長 0
+          </text>
+        )}
+        <text x="219" y="81" textAnchor="end" fill="#687c8e" fontSize="10">
+          模式図
+        </text>
+      </svg>
+      <div className="station">
+        <button
+          disabled={!index}
+          title="根元側へ"
+          onClick={() => set(index - 1)}
+        >
+          <ChevronLeft />
+        </button>
+        <input
+          type="range"
+          aria-label="翼断面の半径位置"
+          min={0}
+          max={pts.length - 1}
+          value={index}
+          onChange={(e) => set(+e.target.value)}
+        />
+        <button
+          disabled={index === pts.length - 1}
+          title="翼端側へ"
+          onClick={() => set(index + 1)}
+        >
+          <ChevronRight />
+        </button>
+      </div>
+      <dl>
+        {[
+          ["半径", p.r.toFixed(3), "m"],
+          ["翼弦長", (p.chord * 1000).toFixed(1), "mm"],
+          ["取付角", angle.toFixed(2), "°"],
+          ["迎角", (p.alpha * degrees).toFixed(2), "°"],
+          ["レイノルズ数", Math.round(p.re).toLocaleString("en-US"), ""],
+        ].map(([label, v, u]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              {v} <small>{u}</small>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}

@@ -1,14 +1,7 @@
+import { Plane, Mountain, FolderOpen } from "lucide-react";
 import { Button } from "../components/ui/button";
 import type { Workspace } from "../app/useWorkspace";
-import {
-  Copy,
-  Plus,
-  Trash2,
-  Layers,
-  LoaderCircle,
-  Play,
-  Undo2,
-} from "lucide-react";
+import { Copy, Trash2, Layers, LoaderCircle, Play, Undo2 } from "lucide-react";
 import { DesignForm } from "./DesignForm";
 export function Sidebar(state: Workspace["sidebar"]) {
   const {
@@ -32,6 +25,9 @@ export function Sidebar(state: Workspace["sidebar"]) {
   } = state;
   return (
     <aside>
+      <div className="caseTitle">
+        <FolderOpen size={16} /> 設計案 <small>{cases.length} 件</small>
+      </div>
       <div className="caseRow">
         <select
           aria-label="設計案"
@@ -46,14 +42,6 @@ export function Sidebar(state: Workspace["sidebar"]) {
             </option>
           ))}
         </select>
-        <Button
-          variant="outline"
-          size="icon"
-          title="新しい設計"
-          onClick={() => create(false)}
-        >
-          <Plus />
-        </Button>
         <Button
           variant="outline"
           size="icon"
@@ -73,6 +61,27 @@ export function Sidebar(state: Workspace["sidebar"]) {
           <Trash2 />
         </Button>
       </div>
+      {!compare && !performance && (
+        <div className="templates">
+          <span>新規作成</span>
+          <button
+            title="地上・250 W・8 m/s の設計例を追加"
+            disabled={busy}
+            onClick={() => create(false)}
+          >
+            <Plane size={14} />
+            人力飛行機
+          </button>
+          <button
+            title="NAL 表1〜3・9 kW・56 m/s の設計例を追加"
+            disabled={busy}
+            onClick={() => create(false, true)}
+          >
+            <Mountain size={14} />
+            HAPS 20 km
+          </button>
+        </div>
+      )}
       {storageError && <p>このブラウザに保存できません。</p>}
       {compare ? (
         <>
@@ -90,6 +99,14 @@ export function Sidebar(state: Workspace["sidebar"]) {
               {c.name}
             </label>
           ))}
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => create(true)}
+          >
+            <Copy />
+            複製して別案を作る
+          </Button>
           <p>設計案を複製して条件を変えると、計算結果を重ねて比較できます。</p>
         </>
       ) : (

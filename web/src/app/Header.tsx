@@ -1,5 +1,11 @@
 import { Button } from "../components/ui/button";
-import { Activity, Download, Layers, SlidersHorizontal } from "lucide-react";
+import {
+  HardDrive,
+  Activity,
+  Download,
+  Layers,
+  SlidersHorizontal,
+} from "lucide-react";
 import { hasResult } from "../model";
 import { downloadCsv } from "../results/csv";
 import type { Workspace } from "./useWorkspace";
@@ -19,6 +25,7 @@ export function Header({
   panel,
   openPanel,
   performance,
+  storageError,
 }: Workspace["header"]) {
   return (
     <>
@@ -41,6 +48,7 @@ export function Header({
             <button
               key={key}
               disabled={busy || (!current.result && key === "analysis")}
+              aria-current={mode === key ? "page" : undefined}
               className={mode === key ? "active" : ""}
               onClick={() => changeMode(key)}
             >
@@ -49,6 +57,10 @@ export function Header({
             </button>
           ))}
         </nav>
+        <span className="local">
+          <HardDrive size={15} />
+          {storageError ? "保存エラー" : "ブラウザ内に保存"}
+        </span>
         {!compare && (
           <Button
             variant="outline"

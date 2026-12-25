@@ -1,3 +1,4 @@
+import { profile } from "./profile";
 import * as T from "three";
 import type { CalculatedCase, Point } from "../model";
 
@@ -8,19 +9,7 @@ function blade(points: Point[], radius: number) {
   const n = 48;
   points.forEach(({ r, chord, theta, thickness }, i) => {
     for (let j = 0; j < n; j++) {
-      const a = (j * 2 * Math.PI) / n,
-        x = (1 - Math.cos(a)) / 2;
-      // Symmetric thickness envelope with a small camber for visualization only.
-      const h =
-        5 *
-          (thickness || 0.12) *
-          (0.2969 * Math.sqrt(x) -
-            0.126 * x -
-            0.3516 * x * x +
-            0.2843 * x ** 3 -
-            0.1036 * x ** 4) *
-          Math.sign(Math.sin(a)) +
-        0.08 * x * (1 - x);
+      const [x, h] = profile((j * 2 * Math.PI) / n, thickness);
       const y = x - 0.45;
       vertices.push(
         r / radius,
@@ -52,7 +41,7 @@ export function sceneFor(c: CalculatedCase) {
   const { radius, blades, hub } = c.design;
   const geometry = blade(c.result.points, radius);
   const metal = new T.MeshPhongMaterial({
-    color: 0xbacde3,
+    color: 0xd2e4ed,
     side: T.DoubleSide,
     specular: 0xeef8ff,
     shininess: 30,
@@ -106,7 +95,7 @@ export function sceneFor(c: CalculatedCase) {
       ),
     ),
     new T.LineDashedMaterial({
-      color: 0x729cce,
+      color: 0x54d6d4,
       dashSize: 0.022,
       gapSize: 0.018,
       transparent: true,
@@ -147,5 +136,25 @@ export function sceneFor(c: CalculatedCase) {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  return { scene, pivot, rotor };
+  const marker = new T.Group();
+  rotor.add(marker);
+  const band = new T.Mesh(
+    new T.BoxGeometry(0.012, 1, 0.008),
+    new T.MeshBasicMaterial({ color: 0x47f4d6, depthTest: false }),
+  );
+  band.renderOrder = 5;
+  marker.add(band);
+  const dot = new T.Mesh(
+    new T.SphereGeometry(0.019),
+    new T.MeshBasicMaterial({ color: 0x51fbe2, depthTest: false }),
+  );
+  dot.renderOrder = 6;
+  marker.add(dot);
+  function mark(point: Point) {
+    marker.position.x = point.r / radius;
+    marker.rotation.x = point.theta;
+    band.scale.y = point.chord / radius + 0.05;
+    dot.position.y = band.scale.y * 0.5;
+  }
+  return { scene, pivot, rotor, mark };
 }

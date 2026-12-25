@@ -10,15 +10,23 @@ import {
   Play,
   Pause,
 } from "lucide-react";
-import type { CalculatedCase } from "../model";
+import type { CalculatedCase, Point } from "../model";
 import { sceneFor } from "./scene";
-export function Preview({ item }: { item: CalculatedCase }) {
+export function Preview({
+  item,
+  point,
+}: {
+  item: CalculatedCase;
+  point: Point;
+}) {
   const ref = useRef<HTMLDivElement>(null),
     host = useRef<HTMLDivElement>(null);
   const [playing, play] = useState(false),
     [full, expand] = useState(false),
     [fallback, fail] = useState(false);
   const api = useRef({
+    mark: (_p: Point) => {},
+    view: (_t: number) => {},
     zoom: (_n: number) => {},
     reset: () => {},
     spin: (_b: boolean) => {},
@@ -32,7 +40,7 @@ export function Preview({ item }: { item: CalculatedCase }) {
       fail(true);
       return;
     }
-    const { scene, pivot, rotor } = sceneFor(item);
+    const { scene, pivot, rotor, mark } = sceneFor(item);
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
     camera.position.z = 6;
     el.appendChild(renderer.domElement);
@@ -43,7 +51,12 @@ export function Preview({ item }: { item: CalculatedCase }) {
       frame = 0,
       last = 0;
     function draw() {
-      pivot.rotation.set(tilt, 0, 0.15, "ZYX");
+      pivot.rotation.set(
+        tilt,
+        0,
+        tilt === 0 || tilt === -Math.PI / 2 ? 0 : 0.21,
+        "ZYX",
+      );
       rotor.rotation.z = angle;
       camera.zoom = scale;
       camera.updateProjectionMatrix();
@@ -55,7 +68,10 @@ export function Preview({ item }: { item: CalculatedCase }) {
       if (!w || !h) return;
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(w, h);
-      const k = Math.min(w * 0.43, h * (item.design.blades > 2 ? 1.03 : 1.1));
+      const k = Math.min(
+        w * 0.46,
+        h * (Math.abs(Math.cos(tilt)) > 0.55 ? 0.4 : 0.98),
+      );
       camera.right = w / 2 / k;
       camera.left = -camera.right;
       camera.top = h / 2 / k;
@@ -77,12 +93,22 @@ export function Preview({ item }: { item: CalculatedCase }) {
       frame = requestAnimationFrame(tick);
     }
     api.current = {
+      mark: (p) => {
+        mark(p);
+        draw();
+      },
+      view: (t) => {
+        tilt = t;
+        angle = 0;
+        scale = 1;
+        resize();
+      },
       zoom,
       reset: () => {
         scale = 1;
         tilt = -1.29;
         angle = 0.38;
-        draw();
+        resize();
       },
       spin: (b) => {
         spin = b;
@@ -118,6 +144,7 @@ export function Preview({ item }: { item: CalculatedCase }) {
       renderer.domElement.remove();
     };
   }, [item.result]);
+  useEffect(() => api.current.mark(point), [point, item.result]);
   useEffect(() => api.current.spin(playing), [playing, item.result]);
   useEffect(() => {
     const f = () => expand(document.fullscreenElement === ref.current);
@@ -158,7 +185,7 @@ export function Preview({ item }: { item: CalculatedCase }) {
       )}
       <div className="viewerTitle">
         <Box size={17} />
-        {fallback ? "平面図" : "3D プレビュー"}
+        {fallback ? "平面図" : "3D 形状"}
       </div>
       <div className="tools">
         {!fallback && (
@@ -196,8 +223,36 @@ export function Preview({ item }: { item: CalculatedCase }) {
         </button>
       </div>
       <div className="viewerInfo">
-        Ø {(radius * 2).toFixed(2)} m <span>/</span> {blades} blades
+        Ø {(radius * 2).toFixed(2)} m <span>/</span> {blades} 枚翼
       </div>
+      {!fallback && (
+        <div className="viewAngles">
+          <button
+            onClick={() => {
+              play(false);
+              api.current.reset();
+            }}
+          >
+            斜視
+          </button>
+          <button
+            onClick={() => {
+              play(false);
+              api.current.view(0);
+            }}
+          >
+            正面
+          </button>
+          <button
+            onClick={() => {
+              play(false);
+              api.current.view(-Math.PI / 2);
+            }}
+          >
+            側面
+          </button>
+        </div>
+      )}
       <div className="viewerHint">
         {fallback ? "WebGL 無効" : "ドラッグで回転"}
       </div>

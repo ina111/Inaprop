@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { Sections } from "./Sections";
 import { Button } from "../components/ui/button";
-import { methods, nalExample, type Design } from "../model";
+import { initial, haps, methods, nalExample, type Design } from "../model";
 export function DesignForm({
   current,
   draft,
@@ -100,6 +100,15 @@ export function DesignForm({
                 </Button>
               </div>
             )}
+            {draft.method !== "NAL" && (
+              <p className="wide methodHelp">
+                {draft.method === "Harada"
+                  ? "後流の渦を考慮し、指定動力で推力を最大化。"
+                  : draft.method === "Larrabee"
+                    ? "軽負荷を仮定した設計。性能解析は BEM を使用。"
+                    : "翼素運動量法で、誘導損失を抑える翼形状を設計。"}
+              </p>
+            )}
             {field("blades", "翼枚数", "枚")}
             {field("power", "入力動力", "W")}
             {field("radius", "半径", "m")}
@@ -150,10 +159,30 @@ export function DesignForm({
       <details open={performance}>
         <summary>
           <Settings2 />
-          空気物性
+          空気物性{" "}
+          <small>
+            {draft.rho === haps.rho && draft.nu === haps.nu
+              ? "高度 20 km"
+              : draft.rho === initial.rho && draft.nu === initial.nu
+                ? "地上"
+                : "ρ " + draft.rho}
+          </small>
           <ChevronDown />
         </summary>
         <div className="inputs">
+          <div className="airPresets">
+            {[initial, haps].map((data, i) => (
+              <Button
+                type="button"
+                key={i}
+                size="sm"
+                variant="outline"
+                onClick={() => edit({ ...draft, rho: data.rho, nu: data.nu })}
+              >
+                {i ? "20 km（NAL）" : "地上"}
+              </Button>
+            ))}
+          </div>
           {field("rho", "空気密度", "kg/m³")}
           {field("nu", "動粘性係数", "m²/s")}
         </div>

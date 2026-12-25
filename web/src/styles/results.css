@@ -27,56 +27,8 @@ h1 {
 .pending {
   color: #a25a0c;
 }
-.metrics,
-.charts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 18px;
-}
-.metric {
-  gap: 15px;
-  padding: 17px 21px;
-}
-.metric h3 {
-  font-size: 12px;
-  color: #617089;
-  margin-bottom: 2px;
-}
-.metric strong {
-  font-size: 28px;
-  line-height: 1.25;
-  letter-spacing: -1px;
-  font-weight: 680;
-}
-.metric small {
-  font-size: 15px;
-  margin-left: 3px;
-}
-.badge {
-  width: 42px;
-  height: 42px;
-  justify-content: center;
-  border-radius: 11px;
-  flex: none;
-}
-.badge svg {
-  width: 22px;
-}
-.b0 {
-  background: #eaf2ff;
-  color: #2566ea;
-}
-.b1 {
-  background: #fff4e0;
-  color: #d88a14;
-}
-.b2 {
-  background: #e0f7f3;
-  color: #009784;
-}
 .chartHeader {
-  justify-content: space-between;
+  gap: 12px;
   margin: 22px 0 13px;
 }
 .chartHeader h2 {
@@ -99,9 +51,12 @@ h1 {
 .switch .active {
   background: white;
   box-shadow: 0 1px 3px #1f324716;
-  color: #1e5fda;
+  color: #007b71;
 }
 .charts {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .chart {
@@ -119,8 +74,8 @@ i {
 }
 .plot {
   position: relative;
-  height: 160px;
-  margin: 24px 14px 28px 48px;
+  height: 142px;
+  margin: 18px 14px 25px 41px;
   color: #718196;
   font-size: 11px;
 }
@@ -199,13 +154,213 @@ th {
 tr:hover {
   background: #f5f9ff;
 }
-.metric strong {
+.heading {
+  margin: 0;
+  gap: 12px;
+}
+h1 {
+  font-size: 24px;
+  letter-spacing: -0.5px;
+}
+.status {
+  color: #006f63;
+  background: #dcf5ed;
+  border-radius: 30px;
+  padding: 5px 10px;
+}
+.status.pending {
+  color: #925419;
+  background: #fff0d9;
+}
+.method {
+  background: #e3eaf1;
+  color: #3c556f;
+  font-weight: 600;
+}
+.conditions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 5px 0 17px;
+  color: #566980;
+  gap: 4px 0;
+  font-size: 12px;
+  font-weight: 510;
+}
+.conditions span {
+  padding: 0 12px;
+  border-left: 1px solid #c7d2df;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
+.conditions span:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 16px;
+  padding: 15px 0;
+}
+.metrics > div {
+  display: block;
+  padding: 0 clamp(15px, 1.65vw, 32px);
+  border-left: 1px solid #e2e9f0;
+}
+.metrics > div:first-child {
+  border: 0;
+}
+.metrics h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #52657c;
+  gap: 6px;
+}
+.metrics svg {
+  color: #008d80;
+}
+.reading {
+  margin: 3px 0;
+  line-height: 1.27;
+}
+.reading strong {
+  font-size: clamp(23px, 2.15vw, 33px);
+  letter-spacing: -0.9px;
+  font-weight: 670;
+  overflow-wrap: anywhere;
+}
+.reading small {
+  font-size: 14px;
+}
+.metrics > div:nth-child(3) strong {
+  color: #007c70;
+}
+.subMetric {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: #637589;
+}
+.subMetric b {
+  font-weight: 600;
+  color: #3b526c;
+}
+.geometry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(228px, 18vw, 305px);
+  gap: 14px;
+  align-items: stretch;
+}
+.inspector {
+  padding: 15px 17px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.inspector h3 small,
+.chart h3 b {
+  margin-left: auto;
+}
+.inspector h3 svg,
+.inspector h3 b {
+  color: #007b71;
+}
+.inspector h3 b {
+  font-size: 14px;
+  margin-left: 4px;
+}
+.foilPlot {
+  width: 100%;
+  height: 82px;
+}
+.station,
+.inspector dl > div,
+.compareHelp {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.station input {
+  accent-color: #00897d;
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  cursor: pointer;
+}
+.station button {
+  border-radius: 5px;
+  border: 1px solid #d9e1ec;
+  color: #415269;
+  padding: 3px;
+}
+.station svg {
+  width: 15px;
+  height: 15px;
+}
+.inspector dl {
+  margin-top: 10px;
+  border-top: 1px solid #e1e7ee;
+  padding-top: 6px;
+}
+.inspector dl > div {
+  padding: 3px 0;
+  font-size: 12px;
+  color: #586b80;
+}
+.inspector dd {
+  font-weight: 650;
+  color: #192c43;
+  font-size: 13px;
+}
+.chartHeader h2 {
+  margin-right: auto;
+}
+.chart h3 b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.chart .plot {
+  cursor: crosshair;
+}
+.selectedLine {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed currentColor;
+  pointer-events: none;
+}
+.selectedLine span {
+  position: absolute;
+  border: 2px solid white;
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  transform: translate(-55%, -50%);
+  box-shadow: 0 0 0 1px currentColor;
+}
+.cursorLine {
+  z-index: 1;
+}
+tr.chosen {
+  background: #e4f6f3;
+}
 .limit {
-  background: #fff6df;
-  color: #834607;
-  border-radius: 7px;
-  padding: 8px 12px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: #8d550b;
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.limit svg {
+  flex: none;
+}
+.compareHelp {
+  font-size: 13px;
   margin-bottom: 14px;
 }

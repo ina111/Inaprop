@@ -1,55 +1,148 @@
-@media (max-width: 1150px) {
-  .workspace {
-    grid-template-columns: 294px minmax(0, 1fr);
-  }
+@media (max-width: 1190px) {
   aside {
     padding: 16px 16px 0;
   }
-  main {
-    padding: 18px;
+  .viewerHint {
+    display: none;
   }
-  .metric {
-    padding: 14px;
+  .viewAngles {
+    left: auto;
+    right: 14px;
+    transform: none;
+  }
+  .geometry {
     gap: 10px;
   }
-  .metric strong {
-    font-size: 24px;
+  .subMetric {
+    font-size: 11px;
+    gap: 4px;
   }
-  .metrics,
-  .charts {
-    gap: 10px;
+  .reading small {
+    font-size: 12px;
+  }
+  .metrics > div {
+    padding: 0 12px;
   }
   .chart {
     padding: 14px;
   }
-  .badge {
-    width: 35px;
-    height: 35px;
+  .charts {
+    gap: 11px;
   }
 }
-@media (max-width: 950px) {
-  .badge {
+@media (max-width: 1050px) {
+  .local {
     display: none;
+  }
+  .export {
+    margin-left: auto;
+  }
+  .geometry {
+    grid-template-columns: minmax(0, 1fr) 197px;
+  }
+  .inspector {
+    padding: 12px;
+  }
+  .foilPlot {
+    height: 68px;
+  }
+  .viewerTitle {
+    left: 12px;
+    top: 21px;
+  }
+  .viewerInfo {
+    left: 12px;
+  }
+  .tools {
+    right: 10px;
+  }
+  .preview {
+    min-height: 284px;
+  }
+  .preview:not(:fullscreen) .tools button {
+    width: 28px;
+  }
+  .metrics > div {
+    padding: 0 9px;
+  }
+  .subMetric {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .reading strong {
+    font-size: 21px;
+  }
+}
+@media (max-width: 940px) {
+  nav button {
+    padding: 3px 10px 0;
+  }
+  .geometry {
+    grid-template-columns: 1fr;
+  }
+  .preview {
+    height: 266px;
+    min-height: 0;
+  }
+  .inspector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 22px;
+    padding: 14px;
+  }
+  .inspector dl {
+    grid-column: 2;
+    grid-row: 1/4;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  .foilPlot {
+    height: 82px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 0;
+  }
+  .metrics > div {
+    padding: 0 16px;
+  }
+  .metrics > div:nth-child(3) {
+    border: 0;
+  }
+  .subMetric {
+    flex-direction: row;
+    gap: 6px;
   }
   .charts {
     grid-template-columns: 1fr;
   }
-  .preview {
-    height: 260px;
+  .heading {
+    gap: 8px;
   }
-  .metric strong {
+  h1 {
     font-size: 21px;
   }
-  .metric small {
-    font-size: 12px;
+  .chartHeader {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chartHeader h2 {
+    font-size: 15px;
+  }
+  .switch button {
+    padding: 0 8px;
   }
 }
 @media (max-width: 760px) {
   header {
     height: auto;
-    padding: 12px 16px 0;
-    gap: 10px;
+    padding: 10px 16px 0;
+    gap: 6px;
     flex-wrap: wrap;
+  }
+  .logo {
+    font-size: 21px;
   }
   nav {
     order: 3;
@@ -62,73 +155,15 @@
     font-size: 13px;
   }
   .workspace {
-    display: flex;
+    display: block;
     height: auto;
-    flex-direction: column;
   }
   main {
-    order: -1;
-    padding: 16px;
+    padding: 14px;
   }
-  aside {
-    border-top: 1px solid #dce2eb;
-  }
-  .heading {
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  h1 {
-    font-size: 20px;
-  }
-  .metric {
-    padding: 10px 8px;
-  }
-  .metric strong {
-    font-size: clamp(16px, 4.7vw, 23px);
-  }
-  .metric small {
-    margin: 0;
-    font-size: 11px;
-  }
-  .metrics {
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-  .preview {
-    height: 232px;
-  }
-  .tools {
-    top: 10px;
-    right: 10px;
-  }
-  .viewerTitle {
-    left: 12px;
-    top: 17px;
-    font-size: 12px;
-  }
-  .viewerInfo {
-    left: 12px;
-  }
-  .viewerHint {
-    right: 12px;
-  }
-  .chartHeader h2 {
-    font-size: 15px;
-  }
-  .charts {
-    grid-template-columns: 1fr;
-  }
-  .inputs {
-    gap: 12px;
-  }
-  .caseRow {
-    padding-bottom: 12px;
-  }
-}
-@media (max-width: 760px) {
   .mobileBar {
     display: flex;
-    padding: 14px 16px 0;
+    padding: 12px 14px 0;
   }
   .mobileBar button {
     width: 100%;
@@ -141,22 +176,87 @@
     margin-top: 12px;
     overflow: visible;
   }
-}
-@media (max-width: 360px) {
-  .viewerTitle {
-    font-size: 10px;
+  aside {
+    border-top: 1px solid #dce2eb;
+  }
+  .heading h1 {
+    font-size: 18px;
+  }
+  .status,
+  .method {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .conditions {
+    font-size: 11px;
+    row-gap: 6px;
+    margin: 9px 0 12px;
+  }
+  .conditions span {
+    padding: 0 7px;
+  }
+  .metrics {
+    padding: 12px 0;
+    margin-bottom: 12px;
+  }
+  .metrics > div {
+    padding: 0 12px;
+  }
+  .preview {
+    height: 222px;
+  }
+  .chartHeader h2 {
+    width: 100%;
+  }
+  .axisSwitch {
+    margin-right: auto;
+  }
+  .inspector h3 {
+    font-size: 12px;
     gap: 4px;
   }
-  .tools {
-    gap: 2px;
+  .inspector h3 small,
+  .inspector h3 b {
+    font-size: 11px;
   }
-  .tools button {
-    width: 27px;
+  .inspector dl > div {
+    font-size: 11px;
   }
-  .viewerHint {
-    font-size: 10px;
+  .inspector dd {
+    font-size: 12px;
   }
-  .metric {
-    padding: 9px 5px;
+  .inspector {
+    gap: 0 12px;
+    padding: 11px;
+  }
+  .viewerTitle {
+    font-size: 12px;
+  }
+  .inspector dl > div {
+    gap: 3px;
+  }
+  .foilPlot {
+    height: 65px;
+  }
+  .action {
+    padding-bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 370px) {
+  .viewerTitle svg,
+  .inspector h3 svg {
+    display: none;
+  }
+  .viewAngles button {
+    padding: 4px 6px;
+  }
+  .inspector {
+    display: flex;
+  }
+  .inspector dl {
+    width: 100%;
+  }
+  .metrics > div {
+    padding: 0 8px;
   }
 }

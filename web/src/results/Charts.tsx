@@ -2,15 +2,15 @@ import { useId, useState } from "react";
 import { degrees, type CalculatedCase, type Point } from "../model";
 import { ChartSpline, TableProperties } from "lucide-react";
 export const colors = [
-  "#2563eb",
-  "#0b9b89",
+  "#087cbb",
+  "#00907f",
   "#8b5cf6",
   "#e9822c",
   "#d44282",
   "#0087ae",
 ];
 const fields: [keyof Point, string, string, number][] = [
-  ["chord", "翼弦長", "m", 1],
+  ["chord", "翼弦長", "mm", 1000],
   ["theta", "取付角", "°", degrees],
   ["phi", "流入角", "°", degrees],
   ["gamma", "循環", "m²/s", 1],
@@ -24,18 +24,27 @@ function Chart({
   items,
   field,
   index,
+  relative,
+  station,
+  pick,
 }: {
   items: CalculatedCase[];
   field: (typeof fields)[number];
   index: number;
+  relative: boolean;
+  station?: number;
+  pick?: (n: number) => void;
 }) {
   const [key, title, unit, factor] = field,
     id = useId();
   const [hover, show] = useState<number | null>(null);
   const data = items.map((item) =>
-    item.result.points.map((p) => [p.r, p[key] * factor]),
+    item.result.points.map((p) => [
+      relative ? p.r / item.design.radius : p.r,
+      p[key] * factor,
+    ]),
   );
-  const maxX = Math.max(...items.map((c) => c.design.radius));
+  const maxX = relative ? 1 : Math.max(...items.map((c) => c.design.radius));
   const ys = data.flat().map((p) => p[1]);
   const min = Math.min(0, ...ys),
     max = Math.max(0, ...ys);
@@ -48,14 +57,34 @@ function Chart({
   const color = (i: number) =>
     colors[(items.length === 1 ? index : i) % colors.length];
   const ticks = Math.round((top - bottom) / step);
+  const selected = station === undefined ? undefined : data[0][station];
   return (
     <section className="chart card">
       <h3>
         <i style={{ background: color(0) }} />
         {title} <small>{unit}</small>
+        {selected && (
+          <b style={{ color: color(0) }}>
+            {fmt(selected[1])} {unit}
+          </b>
+        )}
       </h3>
       <div
         className="plot"
+        onClick={(e) => {
+          if (!pick) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const target = ((e.clientX - rect.left) / rect.width) * maxX;
+          pick(
+            data[0].reduce(
+              (a, b, i) =>
+                Math.abs(b[0] - target) < Math.abs(data[0][a][0] - target)
+                  ? i
+                  : a,
+              0,
+            ),
+          );
+        }}
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           show(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
@@ -110,6 +139,14 @@ function Chart({
             );
           })}
         </svg>
+        {selected && (
+          <span
+            className="selectedLine"
+            style={{ left: x(selected[0]) + "%", color: color(0) }}
+          >
+            <span style={{ top: y(selected[1]) + "%" }} />
+          </span>
+        )}
         {hover !== null && (
           <div className="cursorLine" style={{ left: hover * 100 + "%" }}>
             <div style={hover > 0.5 ? { right: 6 } : { left: 6 }}>
@@ -123,7 +160,8 @@ function Chart({
                 return (
                   <div key={i}>
                     <i style={{ background: color(i) }} />
-                    {items[i].name} · {fmt(r)} m<br />
+                    {items[i].name} · {fmt(r)} {relative ? "R" : "m"}
+                    <br />
                     {fmt(v)} {unit}
                   </div>
                 );
@@ -132,16 +170,38 @@ function Chart({
           </div>
         )}
       </div>
-      <div className="axis">半径 r (m)</div>
+      <div className="axis">{relative ? "半径比 r/R" : "半径 r (m)"}</div>
     </section>
   );
 }
-export function Charts({ items }: { items: CalculatedCase[] }) {
+export function Charts({
+  items,
+  station,
+  pick,
+}: {
+  items: CalculatedCase[];
+  station?: number;
+  pick?: (n: number) => void;
+}) {
+  const [relative, normalize] = useState(true);
   const [table, set] = useState(false);
   return (
     <>
       <div className="chartHeader">
         <h2>半径方向の分布</h2>
+        {!table && (
+          <div className="switch axisSwitch">
+            {["r/R", "r (m)"].map((label, i) => (
+              <button
+                key={i}
+                className={relative === !i ? "active" : ""}
+                onClick={() => normalize(!i)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="switch">
           {[ChartSpline, TableProperties].map((Icon, i) => (
             <button
@@ -162,6 +222,7 @@ export function Charts({ items }: { items: CalculatedCase[] }) {
               <caption>{item.name}</caption>
               <thead>
                 <tr>
+                  <th>r/R</th>
                   <th>r (m)</th>
                   {fields.map((f) => (
                     <th key={f[0]}>
@@ -172,7 +233,12 @@ export function Charts({ items }: { items: CalculatedCase[] }) {
               </thead>
               <tbody>
                 {item.result.points.map((p, i) => (
-                  <tr key={i}>
+                  <tr
+                    className={i === station ? "chosen" : ""}
+                    onClick={() => pick?.(i)}
+                    key={i}
+                  >
+                    <td>{fmt(p.r / item.design.radius)}</td>
                     <td>{fmt(p.r)}</td>
                     {fields.map(([key, , , factor]) => (
                       <td key={key}>{fmt(p[key] * factor)}</td>
@@ -186,7 +252,15 @@ export function Charts({ items }: { items: CalculatedCase[] }) {
       ) : (
         <div className="charts">
           {fields.map((field, i) => (
-            <Chart key={i} items={items} field={field} index={i} />
+            <Chart
+              station={station}
+              pick={pick}
+              relative={relative}
+              key={i}
+              items={items}
+              field={field}
+              index={i}
+            />
           ))}
         </div>
       )}

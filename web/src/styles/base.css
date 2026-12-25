@@ -1,16 +1,16 @@
 @theme {
-  --color-primary: #2362e8;
+  --color-primary: #007d73;
   --color-primary-foreground: white;
   --color-background: white;
-  --color-accent: #edf3ff;
-  --color-accent-foreground: #205ad6;
+  --color-accent: #e4f6f3;
+  --color-accent-foreground: #006d64;
   --color-ring: #448bff;
 }
 * {
   border-color: #dce2eb;
 }
 body {
-  background: #f4f6fa;
+  background: #f2f5f8;
   color: #162339;
   font:
     14px/1.5 "Inter Variable",
@@ -30,8 +30,8 @@ button:disabled {
 button:focus-visible,
 input:focus,
 select:focus {
-  outline: 3px solid #3975fd30;
-  border-color: #407af8;
+  outline: 3px solid #008e8229;
+  border-color: #008e82;
 }
 header,
 .logo,
@@ -64,7 +64,7 @@ h2 {
   font-size: 15px;
 }
 small {
-  color: #718096;
+  color: #60748b;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -77,7 +77,7 @@ small {
   min-width: 0;
 }
 p {
-  color: #677790;
+  color: #50657a;
   font-size: 12px;
   line-height: 1.85;
   margin: 10px 0 16px;

@@ -45,6 +45,17 @@ export const nalExample: Design = {
   rpm: 300,
   nu: 1.4607e-5,
 };
+// NAL TR-1071 Tables 1–3. Published altitude-specific air properties.
+export const haps: Design = {
+  ...nalExample,
+  radius: 1.7,
+  hub: 0.34,
+  rho: 0.08891,
+  nu: 1.5989e-4,
+  speed: 56,
+  rpm: 600,
+  power: 9000,
+};
 export type Point = Record<
   | "r"
   | "chord"
