@@ -34,6 +34,14 @@ const drag = [
   [0.010433, 0.016091, -0.001908, 0.000347],
   [0.002307, -0.013561, 0.000765, 0.000686],
 ];
+// Appendix §2, Table A1. Replace Fourier ringing in each flat drag bucket.
+const bucket = [
+  [-5, 4, 0.079],
+  [-4, 15, 0.039],
+  [-5, 14, 0.03],
+  [-6, 13, 0.017],
+];
+
 export function fx63137(): Curve[] {
   return [60000, 100000, 130000, 260000].map((re, j) => ({
     re,
@@ -44,7 +52,13 @@ export function fx63137(): Curve[] {
             sum + row[j] * (n === 0 ? 0.5 : Math.cos((n * i * Math.PI) / 44)),
           0,
         );
-      return [i - 19, series(lift), series(drag)];
+      const alpha = i - 19;
+      const [lo, hi, cd] = bucket[j];
+      return [
+        alpha,
+        series(lift),
+        alpha >= lo && alpha <= hi ? cd : series(drag),
+      ];
     }),
   }));
 }

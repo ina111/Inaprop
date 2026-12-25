@@ -193,7 +193,15 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
             .zip(grad)
             .map(|(x, y)| (x + step * y).max(0.))
             .collect();
-        let next = wake.balance(&mut trial)?;
+        // A large ascent step may require a Cl outside the table.
+        // Backtrack without accepting an infeasible circulation distribution.
+        let next = match wake.balance(&mut trial) {
+            Err(_) if step > 1e-10 * wake.dr => {
+                step *= 0.5;
+                continue;
+            }
+            result => result?,
+        };
         if next.1 > loads.1 {
             let gain = next.1 - loads.1;
             g = trial;

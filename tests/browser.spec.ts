@@ -136,9 +136,9 @@ test("measured polar input, pitch response and CSV validation", async ({
   await page.getByLabel("翼型特性").selectOption("nal");
   await page.getByText("設計を計算").click();
   await expect(page.locator(".metric strong")).toHaveText([
-    "27.09",
+    "26.72",
     "250.00",
-    "86.70",
+    "85.51",
   ]);
   await expect(page.locator(".limit")).toContainText("8 断面");
   await page.getByText("性能解析", { exact: true }).first().click();
@@ -147,7 +147,7 @@ test("measured polar input, pitch response and CSV validation", async ({
   await expect(page.locator("tbody tr")).toHaveCount(2);
   expect(
     Number(await page.locator(".metric strong").first().textContent()),
-  ).toBeGreaterThan(27.09);
+  ).toBeGreaterThan(26.72);
 });
 
 test("Harada lift search with the NAL polar", async ({ page }) => {
@@ -158,9 +158,9 @@ test("Harada lift search with the NAL polar", async ({ page }) => {
   await page.getByLabel("循環に応じた設計 Cl").selectOption("search");
   await page.getByText("設計を計算").click();
   await expect(page.locator(".metric strong")).toHaveText([
-    "27.85",
+    "26.74",
     "250.00",
-    "89.11",
+    "85.58",
   ]);
-  await expect(page.locator(".limit")).toContainText("2 断面");
+  await expect(page.locator(".limit")).toContainText("4 断面");
 });

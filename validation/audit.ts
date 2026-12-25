@@ -1,3 +1,4 @@
+import * as tunnel from "./nal";
 import { fx63137 } from "../web/src/design/fx63137";
 import { calculate } from "../core/pkg/inaprop";
 import {
@@ -280,28 +281,50 @@ export function audit() {
   const nal = {
     ...initial,
     method: "BEM",
-    radius: 1.274,
+    radius: tunnel.radius,
     polar: fx63137(),
     hub: 1.287 * 0.2,
     speed: 17,
     rpm: 4.39 * 60,
   };
-  const chords = [
-    48, 57, 64, 71, 77, 82, 85, 85, 84, 81, 78, 72, 65, 57, 46, 36, 0,
-  ];
-  const angles = [
-    70, 64, 59, 54.5, 50.5, 47, 44, 41, 38.5, 36.5, 34.5, 33, 31, 29.5, 28.5,
-    27.5, 26.5,
-  ];
-  const nalBlade = shape(
-    nal,
-    chords.map((c, i) => [
-      ((0.2 + i * 0.05) * 1.287) / nal.radius,
-      c / 1000 / nal.radius,
-      angles[i],
-    ]),
-  );
+  const nalBlade = shape(nal, tunnel.geometry);
   console.log("NAL approximate replay", summary(solve(nal, nalBlade)));
+  for (const [name, measurements] of [
+    ["CT", tunnel.thrust],
+    ["CQ", tunnel.torque],
+  ] as const) {
+    const ct = name === "CT";
+    for (const [pitch, samples] of measurements) {
+      let absolute = 0,
+        bias = 0,
+        limited = 0;
+      for (const [x, y] of samples) {
+        const j = 1.4 + ((x - (ct ? 91 : 90)) * 1.2) / (ct ? 432 : 431);
+        const observed = ct
+          ? ((557 - y) * 0.01) / 71.8
+          : ((1433 - y) * 0.001) / 35.65;
+        const D = 2 * nal.radius,
+          n = 21 / (j * D);
+        const r = solve({ ...nal, speed: 21, rpm: n * 60, pitch }, nalBlade);
+        const predicted = ct
+          ? r.thrust / (nal.rho * n ** 2 * D ** 4)
+          : r.power / (2 * Math.PI * nal.rho * n ** 3 * D ** 5);
+        absolute += Math.abs(predicted - observed);
+        bias += predicted - observed;
+        limited += r.limited;
+      }
+      console.log(
+        "NAL",
+        name,
+        pitch,
+        "deg count MAE bias limited/50",
+        samples.length,
+        fmt(absolute / samples.length),
+        fmt(bias / samples.length),
+        fmt(limited / samples.length),
+      );
+    }
+  }
   // Keep the unfitted check. Separately estimate two effective coefficients
   // from a SINGLE measurement. No measured polar is available for this blade.
   const calibrated = identifyPolar();
