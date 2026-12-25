@@ -1,4 +1,4 @@
-import {fx63137} from "../web/src/design/fx63137"
+import { fx63137 } from "../web/src/design/fx63137";
 import { calculate } from "../core/pkg/inaprop";
 import {
   initial,
@@ -181,6 +181,12 @@ export function audit() {
     [2.4792, 0.1913, 15.9619],
     [2.875, 0, 13.8552],
   ];
+  // Table 1 specifies 3.5008° incidence at the inner radii. Match the
+  // assumed NACA 4415 operating point, not the generic zero-lift angle.
+  adkins.sections = adkins.sections.map((a) => ({
+    ...a,
+    zero: (3.5008 * Math.PI) / 180 - a.cl / a.slope,
+  }));
   const published = shape(
     adkins,
     table.map(([r, c, beta]) => [r / 2.875, c / 2.875, beta]),
@@ -196,6 +202,25 @@ export function audit() {
     summary(reference(adkins)),
     "analysis of tabulated blade",
     summary(solve(adkins, published)),
+  );
+  const reportedPhi = [
+    54.8118, 38.3637, 28.7661, 22.7927, 18.7971, 15.9619, 13.3552,
+  ];
+  console.log(
+    "A&L alternative beta=phi+3.5008 deg",
+    summary(
+      solve(
+        adkins,
+        shape(
+          adkins,
+          table.map(([r, c], i) => [
+            r / 2.875,
+            c / 2.875,
+            reportedPhi[i] + 3.5008,
+          ]),
+        ),
+      ),
+    ),
   );
   // NASA Larrabee Fig. 6. Digitized D/L, interpolated between nodes.
   const condor = {
@@ -248,7 +273,8 @@ export function audit() {
   const nal = {
     ...initial,
     method: "BEM",
-    radius: 1.274, polar:fx63137(),
+    radius: 1.274,
+    polar: fx63137(),
     hub: 1.287 * 0.2,
     speed: 17,
     rpm: 4.39 * 60,
@@ -269,7 +295,14 @@ export function audit() {
     ]),
   );
   console.log("NAL approximate replay", summary(solve(nal, nalBlade)));
-  // UIUC, Vol. 1. No fitting. Use nominal D, J and mean RPM of each run.
+  // Keep the unfitted check. Separately estimate two effective coefficients
+  // from a SINGLE measurement. No measured polar is available for this blade.
+  const calibrated = identifyPolar();
+  console.log(
+    "APC effective alpha0 [deg], Cdmin",
+    (calibrated[0].zero * 180) / Math.PI,
+    calibrated[0].cdmin,
+  );
   const diameter = 0.254;
   for (const [rpm, rows] of [
     [4014, rpm4014],
@@ -286,18 +319,38 @@ export function audit() {
       n = rpm / 60;
     const curve: number[][] = [];
     curves.push(curve);
+    let fitT = 0,
+      fitP = 0,
+      fitEta = 0,
+      fitCount = 0,
+      fitWrong = 0;
     let positiveError = 0,
       positiveCount = 0;
     let ctError = 0,
       cpError = 0,
       invalidEta = 0,
       wrongSign = 0;
-    console.log("rpm J CT_obs CT_calc CP_obs CP_calc eta_obs eta_calc");
+    console.log(
+      "rpm J CT_obs CT_calc CP_obs CP_calc eta_obs eta_calc CT_fit CP_fit",
+    );
     for (const [j, ct, cp, eta] of rows) {
       const r = solve({ ...d, speed: j * n * diameter }, blade);
       const t = r.thrust / (d.rho * n ** 2 * diameter ** 4),
         p = r.power / (d.rho * n ** 3 * diameter ** 5);
-      curve.push([j, ct, t, cp, p]);
+      const alt = solve(
+        { ...d, speed: j * n * diameter, sections: calibrated },
+        blade,
+      );
+      const tAlt = alt.thrust / (d.rho * n ** 2 * diameter ** 4);
+      const pAlt = alt.power / (d.rho * n ** 3 * diameter ** 5);
+      curve.push([j, ct, t, cp, p, tAlt, pAlt]);
+      fitT += Math.abs(tAlt - ct);
+      fitP += Math.abs(pAlt - cp);
+      if (Math.sign(tAlt) !== Math.sign(ct)) fitWrong++;
+      if (ct > 0 && alt.efficiency !== null) {
+        fitEta += Math.abs(eta * 100 - alt.efficiency);
+        fitCount++;
+      }
       if (ct > 0 && r.efficiency !== null) {
         positiveCount++;
         positiveError += Math.abs(eta * 100 - r.efficiency);
@@ -305,7 +358,7 @@ export function audit() {
       ctError += Math.abs(t - ct);
       cpError += Math.abs(p - cp);
       if (ct > 0 && r.efficiency === null) invalidEta++;
-      if (t * ct < 0) wrongSign++;
+      if (Math.sign(t) !== Math.sign(ct)) wrongSign++;
       console.log(
         rpm,
         j,
@@ -315,6 +368,8 @@ export function audit() {
         fmt(p),
         eta,
         r.efficiency === null ? "n/a" : fmt(r.efficiency / 100),
+        fmt(tAlt),
+        fmt(pAlt),
       );
     }
     console.log(
@@ -324,9 +379,48 @@ export function audit() {
       wrongSign,
     );
     console.log(
-      "positive thrust eta MAE pp",
-      fmt(positiveError / positiveCount),
+      "positive thrust eta MAE pp, valid count",
+      positiveCount ? fmt(positiveError / positiveCount) : "n/a",
+      positiveCount,
     );
+    console.log(
+      "APC calibrated MAE CT CP, eta [pp] valid count, sign errors",
+      fmt(fitT / rows.length),
+      fmt(fitP / rows.length),
+      fitCount ? fmt(fitEta / fitCount) : "n/a",
+      fitCount,
+      fitWrong,
+    );
+    for (const [label, it, ip] of [
+      ["observed", 1, 3],
+      ["default", 2, 4],
+      ["fitted", 5, 6],
+    ] as const) {
+      let zero: number | undefined,
+        peak = 0,
+        at = 0;
+      for (const [i, row] of curve.entries()) {
+        const prev = curve[i - 1];
+        if (prev && prev[it] > 0 && row[it] <= 0)
+          zero =
+            prev[0] + ((row[0] - prev[0]) * prev[it]) / (prev[it] - row[it]);
+        if (row[it] > 0 && row[ip] > 0) {
+          const eta = (row[0] * row[it]) / row[ip];
+          if (eta > peak) {
+            peak = eta;
+            at = row[0];
+          }
+        }
+      }
+      console.log(
+        rpm,
+        label,
+        "J at CT=0, best sampled J and eta [%]",
+        zero === undefined ? "n/a" : fmt(zero),
+        at || "n/a",
+        peak ? fmt(100 * peak) : "n/a",
+      );
+    }
     check(
       "UIUC " + rpm + " CT trend",
       (curve.at(-1)![1] - curve[0][1]) * (curve.at(-1)![2] - curve[0][2]) > 0,
@@ -338,4 +432,43 @@ export function audit() {
   }
   console.log(failures, "diagnostic failures");
   return { failures, curves };
+}
+
+// A two-variable local Newton solve, only for a separate sensitivity run.
+// Do not transfer these inferred coefficients to other blades.
+function identifyPolar() {
+  const [j, ct, cp] = rpm4014.find((row) => row[0] === 0.399)!;
+  const D = 0.254,
+    n = 4014 / 60;
+  const d = {
+    ...initial,
+    rpm: n * 60,
+    method: "BEM",
+    speed: j * n * D,
+    radius: D / 2,
+    hub: (0.15 * D) / 2,
+  };
+  const blade = shape(d, geometry);
+  const sections = (zero: number, cdmin: number) =>
+    d.sections.map((s) => ({ ...s, zero, cdmin }));
+  function residual(zero: number, cd: number) {
+    const r = solve({ ...d, sections: sections(zero, cd) }, blade);
+    return [
+      r.thrust / (d.rho * n ** 2 * D ** 4) - ct,
+      r.power / (d.rho * n ** 3 * D ** 5) - cp,
+    ];
+  }
+  let z = 0,
+    cd = foil.cdmin;
+  for (let i = 0; i < 12; i++) {
+    const [x, y] = residual(z, cd);
+    if (Math.hypot(x, y) < 1e-8) return sections(z, cd);
+    const h = 0.00001;
+    const [a, c] = residual(z + h, cd),
+      [b, e] = residual(z, cd + h);
+    const det = (a - x) * (e - y) - (b - x) * (c - y);
+    z -= (h * (x * e - y * b)) / det;
+    cd -= (h * (y * a - x * c)) / det;
+  }
+  throw Error("APC identification did not converge");
 }
