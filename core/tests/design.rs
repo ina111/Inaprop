@@ -86,3 +86,21 @@ fn reject_invalid() {
     input["sections"][1]["pos"] = json!(0);
     assert!(inaprop::calculate(&input.to_string()).is_err());
 }
+#[test]
+fn vortex_panels_and_replay() {
+    for custom in [false, true] {
+        let mut d = inputs(custom, "Harada");
+        let r = solve(&d);
+        assert!((val(&r["power"]) - 250.).abs() < 1e-6);
+        let hub = val(&d["hub"]);
+        let dr = (1.6 - hub) / 50.;
+        for (i, p) in r["points"].as_array().unwrap().iter().enumerate() {
+            assert!((val(&p["r"]) - hub - (i as f64 + 0.5) * dr).abs() < 1e-12)
+        }
+        d["analysis"] = r["points"].clone();
+        let replay = solve(&d);
+        for key in ["power", "thrust"] {
+            assert!((val(&replay[key]) / val(&r[key]) - 1.).abs() < 1e-6);
+        }
+    }
+}

@@ -87,17 +87,18 @@ export function audit() {
     );
     if (method === "Harada") {
       // Harada Eqs. 9–13: reconstruct loads from returned local flow and section data.
-      const dr = (d.radius - d.hub) / (design.points.length - 1);
+      const dr = design.points[1].r - design.points[0].r;
       let t = 0,
         p = 0;
       for (const a of design.points) {
+        if (a.chord === 0) continue;
         const v = (a.re * d.nu) / a.chord;
         const q = 0.5 * d.rho * v * v * a.chord * d.blades * dr;
         t += q * (a.cl * Math.cos(a.phi) - a.cd * Math.sin(a.phi));
         p +=
           (q *
             (a.cl * Math.sin(a.phi) + a.cd * Math.cos(a.phi)) *
-            (a.r + dr / 2) *
+            a.r *
             d.rpm *
             Math.PI) /
           30;
@@ -106,7 +107,7 @@ export function audit() {
         "Harada reconstructed T,P and final center radius",
         t,
         p,
-        d.radius + dr / 2,
+        design.points.at(-1)!.r,
       );
       check(
         "Harada local load sum",
@@ -114,7 +115,8 @@ export function audit() {
       );
       check(
         "Harada integration width <= span",
-        dr * design.points.length <= d.radius - d.hub + 1e-10,
+        Math.abs(dr * design.points.length - d.radius + d.hub) < 1e-10 &&
+          Math.abs(design.points.at(-1)!.r + dr / 2 - d.radius) < 1e-10,
       );
     }
     if (method === "BEM") {
