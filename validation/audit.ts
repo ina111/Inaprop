@@ -234,7 +234,14 @@ export function audit() {
     sections: [
       0.02, 0.02, 0.02, 0.02, 0.0205, 0.0215, 0.0225, 0.024, 0.026, 0.029,
       0.033,
-    ].map((dl, i) => ({ ...foil, pos: i / 10, cl: 1, k: 0, cdmin: dl })),
+    ].map((dl, i) => ({
+      ...foil,
+      pos: i / 10,
+      cl: 1,
+      k: 0,
+      exponent: 0,
+      cdmin: dl,
+    })),
   };
   console.log("Condor Fig. 6", summary(solve(condor)));
   // Harada §4.1 specifies thrust, not power. Equivalent input from T*V/eta.
