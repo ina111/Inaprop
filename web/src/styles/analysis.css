@@ -147,3 +147,21 @@
     white-space: normal;
   }
 }
+.curveNotes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #465b71;
+}
+.curveNotes button {
+  color: #00746b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sweep p:last-child {
+  margin-bottom: 0;
+}

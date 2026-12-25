@@ -62,7 +62,7 @@ export function Metrics({
             </div>
             {base ? (
               <div className="subMetric">
-                設計比{" "}
+                設計点との差{" "}
                 <b>
                   {ref != null && value != null
                     ? signed(value - ref) + " " + (unit === "%" ? "pt" : unit)

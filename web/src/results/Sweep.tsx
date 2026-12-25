@@ -3,7 +3,7 @@ import { ChartSpline, Download } from "lucide-react";
 import { Button } from "../components/ui/button";
 import type { CalculatedCase, Design } from "../model";
 import type { Response } from "../solver/protocol";
-import { indicators } from "./performance";
+import { indicators, signed } from "./performance";
 import { saveCsv } from "./csv";
 
 const axes = { speed: "速度 m/s", rpm: "回転 rpm", pitch: "取付角増分 °" };
@@ -75,7 +75,7 @@ function useCurve(
     };
     const samples: Sample[] = [];
     function next() {
-      const x = lo + ((hi - lo) * samples.length) / (count - 1);
+      const x = lo + (hi - lo) * (samples.length / (count - 1));
       const d = { ...design, [axis]: x };
       if (!worker) return;
       worker.onmessage = ({ data }: MessageEvent<Response>) => {
@@ -138,7 +138,7 @@ export function Sweep(props: Props) {
           <ChartSpline size={18} />
           性能曲線
         </h2>
-        <small>形状固定 · 計算済みの条件を使用</small>
+        <small>形状固定で再解析 · 上の条件から1項目を変更</small>
       </div>
       <RangePanel {...props} axis={axis} change={change} key={axis} />
     </section>
@@ -161,8 +161,14 @@ function RangePanel({
   const [chosen, pick] = useState<number>();
   const lo = Number(lower),
     hi = Number(upper),
-    valid = !!lower && !!upper && lo < hi && (axis === "pitch" || lo > 0);
+    valid =
+      !!lower &&
+      !!upper &&
+      Number.isFinite(hi - lo) &&
+      lo < hi &&
+      (axis === "pitch" || lo > 0);
   const { rows, failure } = useCurve(base, design, axis, lo, hi, count, valid);
+  useEffect(() => pick(undefined), [design]);
   const index =
     chosen ??
     Math.max(
@@ -182,6 +188,14 @@ function RangePanel({
   const y = (v: number) => (100 * (high + pad - v)) / (high - low + 2 * pad);
   const x = (i: number) => (100 * i) / (count - 1);
   const limited = rows.filter((r) => r.values?.limited).length;
+  const best = rows.reduce<number>(
+    (a, row, i) =>
+      (row.values?.efficiency ?? -Infinity) >
+      (rows[a]?.values?.efficiency ?? -Infinity)
+        ? i
+        : a,
+    -1,
+  );
   return (
     <>
       <div className="rangeFields">
@@ -222,6 +236,7 @@ function RangePanel({
         <label>
           点数
           <select
+            aria-label="点数"
             value={count}
             onChange={(e) => {
               size(+e.target.value);
@@ -373,11 +388,27 @@ function RangePanel({
             </Button>
             <Button
               variant="outline"
+              disabled={disabled}
               onClick={() => exportCurve(base.name, rows)}
             >
               <Download />
               曲線 CSV
             </Button>
+          </div>
+          <div className="curveNotes">
+            {value && (
+              <span>
+                設計点からの動力差{" "}
+                <b>{signed(value.power - base.result.power, 1)} W</b>
+              </span>
+            )}
+            {best >= 0 && (
+              <button onClick={() => pick(best)}>
+                計算した点の最高効率へ　
+                {rows[best].values?.efficiency?.toFixed(2)} %
+                {rows[best].values?.limited ? "（制限あり）" : ""}
+              </button>
+            )}
           </div>
           {limited > 0 && (
             <p>

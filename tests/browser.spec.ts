@@ -214,3 +214,65 @@ test("NAL Appendix B design and fixed blade replay", async ({ page }) => {
   await page.getByText("解析を実行").click();
   await expect(page.locator(".metric strong").last()).toHaveText("87.89");
 });
+
+test("HAPS preset, linked station, and comparison reference", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "HAPS 20 km" }).click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "136.00",
+    "9000.00",
+    "84.62",
+  ]);
+  await expect(page.locator(".caseRow option")).toHaveCount(2);
+  const station = page.getByLabel("翼断面の半径位置");
+  await station.press("End");
+  await expect(page.locator(".viewerInfo")).toContainText("1.000");
+  await page.getByTitle("根元側へ").click();
+  await expect(station).toHaveValue("39");
+  await page
+    .locator(".chart .plot")
+    .first()
+    .click({ position: { x: 1, y: 35 } });
+  await expect(station).toHaveValue("0");
+  await expect(page.locator(".inspector h3")).toContainText("0.200");
+  await page.getByText("比較", { exact: true }).click();
+  await expect(page.locator(".limit")).toContainText("条件の影響");
+  await page.getByLabel("差分の基準").selectOption({ index: 1 });
+  await expect(page.locator("tbody tr").first()).toContainText("-8750.00");
+  await expect(page.locator("tbody tr").last()).toContainText("基準");
+});
+
+test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("変化させる条件").selectOption("rpm");
+  await page.getByLabel("下限", { exact: true }).fill("200");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByLabel("下限", { exact: true }).fill("100");
+  await page.getByLabel("上限", { exact: true }).fill("140");
+  await page.getByLabel("点数", { exact: true }).selectOption("5");
+  await page.getByLabel("表示指標").selectOption("power");
+  await page.getByLabel("性能曲線の評価点").press("ArrowRight");
+  await expect(page.locator(".sample strong")).toHaveText("130 rpm");
+  const download = page.waitForEvent("download");
+  await page.getByText("曲線 CSV").click();
+  const lines = (await readFile(await (await download).path(), "utf8")).split(
+    "\r\n",
+  );
+  expect(lines).toHaveLength(6);
+  const point = lines[4].split(",");
+  expect(point[1]).toBe("130");
+  await page.getByText("この点で解析").click();
+  await expect(page.locator(".metric strong").nth(1)).toHaveText(
+    Number(point[6]).toFixed(2),
+  );
+  await expect(page.locator(".comparison tbody tr")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.getByText("設計", { exact: true }).first().click();
+  await expect(page.locator(".conditions")).toContainText("120 rpm");
+});

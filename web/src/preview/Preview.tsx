@@ -68,9 +68,13 @@ export function Preview({
       if (!w || !h) return;
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(w, h);
+      fit(w, h);
+    }
+    function fit(w: number, h: number) {
+      if (!w || !h) return;
       const k = Math.min(
         w * 0.46,
-        h * (Math.abs(Math.cos(tilt)) > 0.55 ? 0.4 : 0.98),
+        h * Math.min(0.98, 0.4 / Math.hypot(Math.cos(tilt), 0.23)),
       );
       camera.right = w / 2 / k;
       camera.left = -camera.right;
@@ -121,7 +125,7 @@ export function Preview({
       if (el.hasPointerCapture(e.pointerId)) {
         angle += e.movementX * 0.012;
         tilt += e.movementY * 0.012;
-        draw();
+        fit(el.clientWidth, el.clientHeight);
       }
     };
     el.onwheel = (e) => {
@@ -223,7 +227,7 @@ export function Preview({
         </button>
       </div>
       <div className="viewerInfo">
-        Ø {(radius * 2).toFixed(2)} m <span>/</span> {blades} 枚翼
+        {!fallback && <span>●</span>} r/R {(point.r / radius).toFixed(3)}
       </div>
       {!fallback && (
         <div className="viewAngles">

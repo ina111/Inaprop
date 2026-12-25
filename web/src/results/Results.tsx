@@ -65,8 +65,10 @@ export function Results({
                     : dirty
                       ? "変更前の結果"
                       : performance && !analysis
-                        ? "設計時の結果"
-                        : "計算済み"}
+                        ? "設計点の値"
+                        : performance
+                          ? "固定形状の解析値"
+                          : "計算済み"}
               </span>
             </>
           )}

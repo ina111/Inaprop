@@ -64,8 +64,8 @@
   letter-spacing: 0.3px;
 }
 .viewerInfo span {
-  margin: 0 7px;
-  color: #6b89ab;
+  margin-right: 4px;
+  color: #57f7db;
 }
 .viewerHint {
   right: 20px;

@@ -260,3 +260,18 @@
     padding: 0 8px;
   }
 }
+@media (max-width: 520px) {
+  .conditions {
+    display: grid;
+    grid-template-columns: max-content max-content auto;
+  }
+  .conditions span:nth-child(4) {
+    padding-left: 0;
+    border: 0;
+  }
+  .subMetric {
+    font-size: 10.5px;
+    flex-wrap: wrap;
+    gap: 2px 5px;
+  }
+}
