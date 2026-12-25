@@ -66,7 +66,7 @@ test("custom sections and multi-blade momentum design", async ({ page }) => {
   await page.getByLabel("翼枚数").fill("3");
   await page.locator("summary").last().click();
   await page.getByTitle("断面を追加").click();
-  await page.getByLabel("位置 r/R").fill("0.4");
+  await page.getByLabel("翼幅比 (0〜1)").fill("0.4");
   await page.getByLabel("設計 Cl").fill("0.8");
   await page.getByLabel("最小 Cd", { exact: true }).fill("0.01");
   await page.getByText("設計を計算").click();
@@ -114,4 +114,38 @@ test("restores v1 designs and keeps drafts separate from saved results", async (
   await page.reload();
   await expect(page.getByRole("heading", { name: "保存確認" })).toBeVisible();
   await expect(page.getByLabel("回転数")).toHaveValue("120");
+});
+test("measured polar input, pitch response and CSV validation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByLabel("設計手法").selectOption("BEM");
+  await page.locator("summary").last().click();
+  const upload = page.getByLabel("ポーラ CSV");
+  const csv = (text: string) =>
+    upload.setInputFiles({
+      name: "example.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(text),
+    });
+  await csv("bad");
+  await expect(page.getByRole("alert")).toContainText("Re,alpha_deg");
+  await csv("Re,alpha_deg,Cl,Cd\n100000,-8,-0.4,0.02\n100000,10,1,0.04");
+  await expect(page.getByLabel("翼型特性")).toHaveValue("file");
+  await page.getByLabel("翼型特性").selectOption("nal");
+  await page.getByText("設計を計算").click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "27.09",
+    "250.00",
+    "86.70",
+  ]);
+  await expect(page.locator(".limit")).toContainText("8 断面");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("取付角の増分").fill("2");
+  await page.getByText("解析を実行").click();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  expect(
+    Number(await page.locator(".metric strong").first().textContent()),
+  ).toBeGreaterThan(27.09);
 });

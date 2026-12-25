@@ -113,7 +113,7 @@ impl<'a> Wake<'a> {
             for (i, &[dx, dz]) in flow.iter().enumerate() {
                 let a = &self.sections[i];
                 let gamma = g[i] * factor;
-                let drag = a.drag(a.cl, 2. * gamma / a.cl / self.d.nu) / a.cl;
+                let drag = self.d.operating_point(a, 2. * gamma / a.cl / self.d.nu)?.1 / a.cl;
                 let x = self.d.speed + factor * dx;
                 let z = self.speed(i) + factor * dz;
                 t += gamma * (z - drag * x);
@@ -142,7 +142,7 @@ impl<'a> Wake<'a> {
     }
     // Gradient of T after imposing the power constraint by radial scaling.
     // Differentiate both the induced velocity and Gamma*Cd(Re)/Cl.
-    fn gradient(&self, g: &[f64]) -> Vec<f64> {
+    fn gradient(&self, g: &[f64]) -> Fallible<Vec<f64>> {
         let mut dt = vec![0.; N];
         let mut dp = vec![0.; N];
         for (i, row) in self.k.iter().enumerate() {
@@ -150,8 +150,11 @@ impl<'a> Wake<'a> {
             let wt = self.speed(i);
             let [x, z] = velocity(row, g, self.d.speed, wt);
             let re = 2. * g[i] / a.cl / self.d.nu;
-            let e = a.drag(a.cl, re) / a.cl;
-            let de = if re > 10_000. {
+            let e = self.d.operating_point(a, re)?.1 / a.cl;
+            let de = if self.d.polar.is_some() {
+                let u = 1e-5;
+                ((1. + u) * self.d.operating_point(a, re * (1. + u))?.1 / a.cl - e) / u
+            } else if re > 10_000. {
                 e * (1. + a.exponent)
             } else {
                 e
@@ -165,7 +168,7 @@ impl<'a> Wake<'a> {
         }
         let along = |v: &[f64]| v.iter().zip(g).map(|(a, b)| a * b).sum::<f64>();
         let multiplier = along(&dt) / along(&dp);
-        dt.iter().zip(dp).map(|(t, p)| t - multiplier * p).collect()
+        Ok(dt.iter().zip(dp).map(|(t, p)| t - multiplier * p).collect())
     }
 }
 
@@ -179,7 +182,7 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
     let mut loads = wake.balance(&mut g)?;
     let mut step = wake.dr;
     for _ in 0..1500 {
-        let grad = wake.gradient(&g);
+        let grad = wake.gradient(&g)?;
         let mut trial: Vec<_> = g
             .iter()
             .zip(grad)
@@ -208,11 +211,11 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
             a.gamma = g[i];
             a.cl = s.cl;
             a.thickness = s.thickness;
-            a.alpha = s.zero + s.cl / s.slope;
+            a.re = 2. * a.gamma / a.cl / d.nu;
+            (a.alpha, a.cd) = d.operating_point(s, a.re)?;
             a.phi = x.atan2(z);
             a.theta = a.alpha + a.phi;
-            a.re = 2. * a.gamma / a.cl / d.nu;
-            a.cd = s.drag(a.cl, a.re);
+
             a.chord = a.re * d.nu / x.hypot(z);
         }
         return Ok(loads);
@@ -239,8 +242,7 @@ pub(super) fn analyze(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
             a.alpha = a.theta - a.phi;
             a.re = a.chord * w / d.nu;
             let s = &wake.sections[i];
-            a.cl = ((a.alpha - s.zero) * s.slope).clamp(s.min, s.max);
-            a.cd = s.drag(a.cl, a.re);
+            (a.cl, a.cd) = d.coefficients(s, a.alpha, a.re);
             a.gamma = 0.5 * a.chord * w * a.cl;
             residual = residual.max((a.gamma - g[i]).abs());
             let q = 0.5 * wake.scale() * w * a.chord;

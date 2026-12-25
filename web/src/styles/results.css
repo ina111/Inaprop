@@ -202,3 +202,10 @@ tr:hover {
 .metric strong {
   overflow-wrap: anywhere;
 }
+.limit {
+  background: #fff6df;
+  color: #834607;
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+}

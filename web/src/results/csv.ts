@@ -16,6 +16,15 @@ export function serializeCsv(c: CalculatedCase) {
     ["design METHOD", d.method],
     ["Output power(W)", r.power],
     ["Pitch change(deg)", d.pitch],
+    ["Limited stations", r.limited],
+    [
+      "Polar model",
+      d.polar
+        ? d.polarName === "FX63-137"
+          ? "NAL FX63-137"
+          : "CSV"
+        : "analytic",
+    ],
     ["===="],
     [
       "Position(m)",

@@ -1,3 +1,4 @@
+import { PolarInput } from "./PolarInput";
 import { Button } from "../components/ui/button";
 import { NumberField } from "../components/ui/NumberField";
 import { useState } from "react";
@@ -47,6 +48,7 @@ export function Sections({
         翼断面 <small>{s.length} 断面</small>
         <ChevronDown />
       </summary>
+      <PolarInput design={d} update={update} />
       <div className="flex gap-2 mb-3">
         <select
           aria-label="翼断面"
@@ -55,7 +57,7 @@ export function Sections({
         >
           {s.map((a, j) => (
             <option key={j} value={j}>
-              {a.name} · r/R = {a.pos}
+              {a.name} · 翼幅比 = {a.pos}
             </option>
           ))}
         </select>
@@ -84,25 +86,26 @@ export function Sections({
           />
         </label>
         <NumberField
-          label="位置 r/R"
+          label="翼幅比 (0〜1)"
           value={section.pos}
           disabled={!i || i === s.length - 1}
           change={(pos) => patch({ pos })}
         />
         {(Object.keys(sectionFields) as (keyof typeof sectionFields)[]).map(
-          (k) => (
-            <NumberField
-              key={k}
-              label={sectionFields[k]}
-              value={section[k]}
-              change={(n) => patch({ [k]: n })}
-            />
-          ),
+          (k) =>
+            (!d.polar || k === "cl" || k === "thickness") && (
+              <NumberField
+                key={k}
+                label={sectionFields[k]}
+                value={section[k]}
+                change={(n) => patch({ [k]: n })}
+              />
+            ),
         )}
       </div>
       <p>
-        Cm・臨界マッハ数は記録用です。翼厚比 0 の場合は表示にのみ 12%
-        を使います。
+        翼幅比はハブ端で 0、翼端で 1 です。Cm・臨界マッハ数は記録用です。翼厚比
+        0 の場合は表示にのみ 12% を使います。
       </p>
     </details>
   );

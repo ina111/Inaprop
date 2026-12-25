@@ -135,3 +135,21 @@ fn signed_loads_not_efficiency() {
     assert!(val(&r["thrust"]) < 0.);
     assert!(r["efficiency"].is_null());
 }
+
+#[test]
+fn measured_polar_roundtrip_and_validation() {
+    let mut d = inputs(false, "BEM");
+    d["polar"] = json!([
+ {"re":50000,"rows":[[-10,-0.4,0.05],[0,0.4,0.025],[10,1.0,0.03]]},
+ {"re":300000,"rows":[[-10,-0.5,0.04],[0,0.5,0.015],[10,1.2,0.02]]}]);
+    let r = solve(&d);
+    let mid = &r["points"][25];
+    let w = ((val(&mid["re"]) - 50000.) / 250000.).clamp(0., 1.);
+    let alpha = 10. * (0.6 - 0.4 - w * 0.1) / (0.6 + w * 0.1);
+    assert!((val(&mid["alpha"]).to_degrees() - alpha).abs() < 1e-8);
+    d["analysis"] = r["points"].clone();
+    let a = solve(&d);
+    assert!((val(&a["points"][25]["cl"]) - 0.6).abs() < 1e-7);
+    d["polar"][0]["rows"][0][0] = json!(-11);
+    assert!(inaprop::calculate(&d.to_string()).is_err())
+}

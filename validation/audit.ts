@@ -1,3 +1,4 @@
+import {fx63137} from "../web/src/design/fx63137"
 import { calculate } from "../core/pkg/inaprop";
 import {
   initial,
@@ -247,7 +248,7 @@ export function audit() {
   const nal = {
     ...initial,
     method: "BEM",
-    radius: 1.274,
+    radius: 1.274, polar:fx63137(),
     hub: 1.287 * 0.2,
     speed: 17,
     rpm: 4.39 * 60,

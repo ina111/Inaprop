@@ -15,7 +15,10 @@ export const foil = {
   cm: -0.1,
   mcrit: 0.62,
 };
+export type Curve = { re: number; rows: [number, number, number][] };
 export const initial = {
+  polar: null as Curve[] | null,
+  polarName: "",
   pitch: 0,
   method: "Harada",
   blades: 2,
@@ -47,6 +50,7 @@ export type Result = {
   power: number;
   efficiency: number | null;
   points: Point[];
+  limited: number;
 };
 export type Case = {
   id: number;

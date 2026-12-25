@@ -35,12 +35,12 @@ impl Input {
             };
             let factor = sigma / (4. * s * f);
             let alpha = p.theta - phi;
-            let cl = ((alpha - section.zero) * section.slope).clamp(section.min, section.max);
+
             let parallel = v * s + wt * c;
             // W (1 + sigma Cd / (4 F sin phi)) = V sin phi + omega r cos phi.
             let mut settled = false;
             for _ in 0..60 {
-                let cd = section.drag(cl, w * p.chord / self.nu);
+                let (_, cd) = self.coefficients(&section, alpha, w * p.chord / self.nu);
                 let next = parallel / (1. + factor * cd);
                 if (next - w).abs() < 1e-10 * parallel {
                     w = next;
@@ -52,13 +52,14 @@ impl Input {
             if !settled {
                 return Err("局所レイノルズ数の反復が収束しません");
             }
+            let (cl, cd) = self.coefficients(&section, alpha, w * p.chord / self.nu);
             let residual = wt * s - v * c - factor * cl * w;
             if residual.abs() < 1e-9 * v.hypot(wt) {
                 p.phi = phi;
                 p.alpha = alpha;
                 p.cl = cl;
                 p.re = w * p.chord / self.nu;
-                p.cd = section.drag(cl, p.re);
+                p.cd = cd;
                 p.gamma = 0.5 * w * p.chord * cl;
                 let q = 0.5 * self.rho * b * w * w * p.chord;
                 return Ok((q * (cl * s + p.cd * c) * wt, q * (cl * c - p.cd * s)));

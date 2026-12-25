@@ -18,7 +18,7 @@ export function DesignForm({
   performance,
 }: Workspace["sidebar"]["form"]) {
   function field(
-    key: Exclude<keyof Design, "method" | "sections">,
+    key: Exclude<keyof Design, "method" | "sections" | "polar" | "polarName">,
     label: string,
     unit: string,
   ) {
@@ -72,7 +72,7 @@ export function DesignForm({
         <>
           <h2>
             <Activity />
-            性能解析
+            性能解析条件
           </h2>
           <p>
             設計形状を固定し、

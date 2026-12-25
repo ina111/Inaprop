@@ -63,6 +63,14 @@ export function Results({
             {!compare && hasResult(output) && (
               <>
                 <Metrics item={output} />
+                {output.result.limited > 0 && (
+                  <p className="limit" role="status">
+                    {output.result.limited} 断面で
+                    {output.design.polar
+                      ? "ポーラの Re または迎角が範囲外です。端の値を使用しました。"
+                      : "近似式の Cl 上下限または Re 下限（10,000）を適用しました。"}
+                  </p>
+                )}
                 {!performance && (
                   <Suspense fallback={<div className="preview" />}>
                     <Preview item={output} />
@@ -73,8 +81,8 @@ export function Results({
             {(compare || performance) && <Comparison items={items} />}
             <Charts items={items} />
             <p>
-              3D
-              表示の断面とハブは模式図です。負推力・軸動力が正でない場合は推進効率を表示しません。
+              3D 表示の断面とハブは模式図です。推力が負または軸動力が 0
+              以下の場合は推進効率を表示しません。
             </p>
           </>
         )}

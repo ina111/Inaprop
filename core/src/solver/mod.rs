@@ -3,6 +3,7 @@ use std::f64::consts::PI;
 mod bem;
 mod larrabee;
 mod performance;
+mod polar;
 mod sections;
 
 mod vortex;
@@ -35,6 +36,7 @@ pub(super) struct Input {
     nu: f64,
     blades: u32,
     sections: Vec<Section>,
+    polar: Option<Vec<polar::Curve>>,
     analysis: Option<Vec<Point>>,
     #[serde(default)]
     pitch: f64,
@@ -58,6 +60,7 @@ pub(super) struct Output {
     thrust: f64,
     efficiency: Option<f64>,
     points: Vec<Point>,
+    limited: usize,
 }
 
 impl Input {
@@ -105,6 +108,7 @@ impl Input {
     }
     pub(super) fn solve(&self) -> Fallible<Output> {
         self.validate()?;
+        self.validate_polar()?;
         let mut p;
         let (power, thrust) = if let Some(base) = &self.analysis {
             if base.len() != N {
@@ -156,6 +160,7 @@ impl Input {
             power,
             thrust,
             efficiency,
+            limited: p.iter().filter(|a| self.limits(a)).count(),
             points: p,
         })
     }
