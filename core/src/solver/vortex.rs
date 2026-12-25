@@ -13,9 +13,15 @@ fn unit(a: Vector) -> Vector {
 type Matrix = Vec<Vec<[f64; 2]>>;
 // Harada §3.1–3.3, prescribed helices convected at the free-stream speed.
 // Resolve the near wake in panel widths and the far wake in radians.
-fn influence(input: &Input, centers: &[f64], dr: f64) -> Fallible<Matrix> {
+fn influence(
+    input: &Input,
+    centers: &[f64],
+    dr: f64,
+    length: f64,
+    refinement: f64,
+) -> Fallible<Matrix> {
     let advance = input.speed / input.omega();
-    let end = 20. * input.radius / advance;
+    let end = length * input.radius / advance;
     let mut tracks = Vec::new();
     for blade in 0..input.blades {
         let phase = 2. * PI * blade as f64 / input.blades as f64;
@@ -30,7 +36,8 @@ fn influence(input: &Input, centers: &[f64], dr: f64) -> Fallible<Matrix> {
             if track.len() > 4096 {
                 return Err("後流の分割上限を超えました。前進率を確認してください");
             }
-            let step = (0.1 * dr / input.radius.hypot(advance) + 0.07 * angle).min(PI / 48.);
+            let step =
+                (0.1 * dr / input.radius.hypot(advance) + 0.07 * angle).min(PI / 48.) / refinement;
             angle = (angle + step).min(end);
         }
         tracks.push(track)
@@ -38,7 +45,7 @@ fn influence(input: &Input, centers: &[f64], dr: f64) -> Fallible<Matrix> {
     Ok(centers
         .iter()
         .map(|&y| {
-            let mut edge = vec![[0.; 2]; N + 1];
+            let mut edge = vec![[0.; 2]; centers.len() + 1];
             for (j, e) in edge.iter_mut().enumerate() {
                 for times in &tracks {
                     let r = input.hub + j as f64 * dr;
@@ -81,9 +88,12 @@ struct Wake<'a> {
 }
 impl<'a> Wake<'a> {
     fn new(d: &'a Input) -> Fallible<Self> {
-        let dr = d.span() / N as f64;
-        let centers: Vec<_> = (0..N).map(|i| d.hub + (i as f64 + 0.5) * dr).collect();
-        let k = influence(d, &centers, dr)?;
+        Self::mesh(d, N, 20., 1.)
+    }
+    fn mesh(d: &'a Input, count: usize, length: f64, refinement: f64) -> Fallible<Self> {
+        let dr = d.span() / count as f64;
+        let centers: Vec<_> = (0..count).map(|i| d.hub + (i as f64 + 0.5) * dr).collect();
+        let k = influence(d, &centers, dr, length, refinement)?;
         let sections = centers.iter().map(|&r| d.section(r)).collect();
         Ok(Self {
             d,
@@ -258,8 +268,11 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
 }
 
 pub(super) fn analyze(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
-    let wake = Wake::new(d)?;
-    let mut g = vec![0.; N];
+    analyze_mesh(&Wake::new(d)?, p)
+}
+fn analyze_mesh(wake: &Wake, p: &mut [Point]) -> Fallible<(f64, f64)> {
+    let d = wake.d;
+    let mut g = vec![0.; p.len()];
     for (i, a) in p.iter().enumerate() {
         if (a.r - wake.centers[i]).abs() > d.radius * 1e-7 {
             return Err("渦法の翼素位置が異なります。再設計してください");
@@ -291,4 +304,52 @@ pub(super) fn analyze(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
         }
     }
     Err("渦法の性能解析が収束しません")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn wake_convergence() {
+        // Same smooth physical blade on every grid. No redesign between runs.
+        for blades in [2, 3] {
+            let root = json!({"pos":0,"cl":0.6,"zero":0,"slope":6.25,"min":-1.5,"max":2,"cdmin":0.014,"at":0.5,"k":0.004,"reference":100000,"exponent":-0.4,"thickness":0});
+            let mut tip = root.clone();
+            tip["pos"] = json!(1);
+            let d:Input=serde_json::from_value(json!({"method":"Harada","speed":8,"rpm":120,"radius":1.6,"hub":0.2,"power":250,"rho":1.225,"nu":1.46e-5,"blades":blades,"sections":[root,tip]})).unwrap();
+            let run = |n, length, refinement| {
+                let wake = Wake::mesh(&d, n, length, refinement).unwrap();
+                let mut blade: Vec<_> = wake
+                    .centers
+                    .iter()
+                    .map(|&r| {
+                        let f = (r - d.hub) / d.span();
+                        Point {
+                            r,
+                            chord: 0.16 * (PI * f).sin(),
+                            theta: d.speed.atan2(d.omega() * r) + 0.14,
+                            ..Default::default()
+                        }
+                    })
+                    .collect();
+                let (p, t) = analyze_mesh(&wake, &mut blade).unwrap();
+                println!("B={blades} N={n} L/R={length} refinement={refinement} T={t:.6} P={p:.6}");
+                [t, p]
+            };
+            let base = run(50, 20., 1.);
+            for (coarse, fine) in [
+                (run(50, 10., 1.), run(50, 40., 1.)),
+                (run(50, 20., 0.5), run(50, 20., 2.)),
+                (run(25, 20., 1.), run(100, 20., 1.)),
+            ] {
+                for j in 0..2 {
+                    let delta = (base[j] - fine[j]).abs();
+                    assert!(delta < (coarse[j] - base[j]).abs());
+                    assert!(delta / fine[j].abs() < 0.005);
+                }
+            }
+        }
+    }
 }
