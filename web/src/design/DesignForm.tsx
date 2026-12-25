@@ -18,7 +18,10 @@ export function DesignForm({
   performance,
 }: Workspace["sidebar"]["form"]) {
   function field(
-    key: Exclude<keyof Design, "method" | "sections" | "polar" | "polarName">,
+    key: Exclude<
+      keyof Design,
+      "method" | "sections" | "polar" | "polarName" | "optimizeCl"
+    >,
     label: string,
     unit: string,
   ) {

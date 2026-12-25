@@ -149,3 +149,18 @@ test("measured polar input, pitch response and CSV validation", async ({
     Number(await page.locator(".metric strong").first().textContent()),
   ).toBeGreaterThan(27.09);
 });
+
+test("Harada lift search with the NAL polar", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.locator("summary").last().click();
+  await page.getByLabel("翼型特性").selectOption("nal");
+  await page.getByLabel("循環に応じた設計 Cl").selectOption("search");
+  await page.getByText("設計を計算").click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "27.85",
+    "250.00",
+    "89.11",
+  ]);
+  await expect(page.locator(".limit")).toContainText("2 断面");
+});

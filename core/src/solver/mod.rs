@@ -37,6 +37,8 @@ pub(super) struct Input {
     blades: u32,
     sections: Vec<Section>,
     polar: Option<Vec<polar::Curve>>,
+    #[serde(default, rename = "optimizeCl")]
+    optimize_cl: bool,
     analysis: Option<Vec<Point>>,
     #[serde(default)]
     pitch: f64,

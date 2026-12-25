@@ -49,6 +49,20 @@ export function Sections({
         <ChevronDown />
       </summary>
       <PolarInput design={d} update={update} />
+      {d.method === "Harada" && d.polar && (
+        <label className="mb-3 block">
+          循環に応じた設計 Cl
+          <select
+            value={d.optimizeCl ? "search" : "fixed"}
+            onChange={(e) =>
+              update({ ...d, optimizeCl: e.target.value === "search" })
+            }
+          >
+            <option value="fixed">断面の指定値を使用</option>
+            <option value="search">指定値から抗力最小を探索</option>
+          </select>
+        </label>
+      )}
       <div className="flex gap-2 mb-3">
         <select
           aria-label="翼断面"

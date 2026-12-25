@@ -19,6 +19,7 @@ export type Curve = { re: number; rows: [number, number, number][] };
 export const initial = {
   polar: null as Curve[] | null,
   polarName: "",
+  optimizeCl: false,
   pitch: 0,
   method: "Harada",
   blades: 2,

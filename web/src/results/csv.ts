@@ -25,6 +25,7 @@ export function serializeCsv(c: CalculatedCase) {
           : "CSV"
         : "analytic",
     ],
+    ["Cl search", !!(d.method === "Harada" && d.polar && d.optimizeCl)],
     ["===="],
     [
       "Position(m)",

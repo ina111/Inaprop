@@ -102,6 +102,10 @@ impl<'a> Wake<'a> {
     fn induced(&self, g: &[f64]) -> Vec<[f64; 2]> {
         self.k.iter().map(|row| velocity(row, g, 0., 0.)).collect()
     }
+    fn drag_ratio(&self, s: &Section, gamma: f64) -> Fallible<f64> {
+        let a = self.d.bounded_lift(s, gamma);
+        Ok(self.d.operating_point(&a, 2. * gamma / a.cl / self.d.nu)?.1 / a.cl)
+    }
     // Scale an entire candidate circulation distribution onto P=P_target.
     // Induced velocities are linear in circulation, drag is not.
     fn balance(&self, g: &mut [f64]) -> Fallible<(f64, f64)> {
@@ -113,7 +117,7 @@ impl<'a> Wake<'a> {
             for (i, &[dx, dz]) in flow.iter().enumerate() {
                 let a = &self.sections[i];
                 let gamma = g[i] * factor;
-                let drag = self.d.operating_point(a, 2. * gamma / a.cl / self.d.nu)?.1 / a.cl;
+                let drag = self.drag_ratio(a, gamma)?;
                 let x = self.d.speed + factor * dx;
                 let z = self.speed(i) + factor * dz;
                 t += gamma * (z - drag * x);
@@ -150,10 +154,10 @@ impl<'a> Wake<'a> {
             let wt = self.speed(i);
             let [x, z] = velocity(row, g, self.d.speed, wt);
             let re = 2. * g[i] / a.cl / self.d.nu;
-            let e = self.d.operating_point(a, re)?.1 / a.cl;
+            let e = self.drag_ratio(a, g[i])?;
             let de = if self.d.polar.is_some() {
                 let u = 1e-5;
-                ((1. + u) * self.d.operating_point(a, re * (1. + u))?.1 / a.cl - e) / u
+                ((1. + u) * self.drag_ratio(a, g[i] * (1. + u))? - e) / u
             } else if re > 10_000. {
                 e * (1. + a.exponent)
             } else {
@@ -173,7 +177,7 @@ impl<'a> Wake<'a> {
 }
 
 pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
-    let wake = Wake::new(d)?;
+    let mut wake = Wake::new(d)?;
     let mut g: Vec<_> = wake
         .centers
         .iter()
@@ -181,6 +185,7 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
         .collect();
     let mut loads = wake.balance(&mut g)?;
     let mut step = wake.dr;
+    let mut lift_passes = 0;
     for _ in 0..1500 {
         let grad = wake.gradient(&g)?;
         let mut trial: Vec<_> = g
@@ -204,9 +209,30 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
         if loads.1 <= 0. {
             break;
         }
+        if d.optimize_cl && d.polar.is_some() {
+            // Alternate constrained circulation ascent and local drag reduction.
+            // Rebalance the whole blade before accepting any change in Cl.
+            let previous = wake.sections.clone();
+            for (s, &gamma) in wake.sections.iter_mut().zip(&g) {
+                s.cl = d.best_lift(&d.bounded_lift(s, gamma), gamma)?;
+            }
+            let mut trial = g.clone();
+            let next = wake.balance(&mut trial)?;
+            if next.1 > loads.1 * (1. + 1e-8) {
+                lift_passes += 1;
+                if lift_passes > 40 {
+                    return Err("設計 Cl の探索が収束しません");
+                }
+                g = trial;
+                loads = next;
+                step = wake.dr;
+                continue;
+            }
+            wake.sections = previous;
+        }
         for (i, a) in p.iter_mut().enumerate() {
             let [x, z] = velocity(&wake.k[i], &g, d.speed, wake.speed(i));
-            let s = &wake.sections[i];
+            let s = &d.bounded_lift(&wake.sections[i], g[i]);
             a.r = wake.centers[i];
             a.gamma = g[i];
             a.cl = s.cl;

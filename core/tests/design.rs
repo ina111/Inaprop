@@ -204,3 +204,19 @@ fn tabulated_lift_limits_override_analytic_bounds() {
     d["polar"] = Value::Null;
     assert!(inaprop::calculate(&d.to_string()).is_err());
 }
+
+#[test]
+fn minimum_drag_at_fixed_circulation() {
+    let mut d = inputs(false, "Harada");
+    d["polar"] =
+        json!([{"re":100000,"rows":[[-6,-0.4,0.04],[0,0.2,0.015],[6,0.8,0.016],[10,1.2,0.05]]}]);
+    let baseline = solve(&d);
+    d["optimizeCl"] = json!(true);
+    let a = solve(&d);
+    assert!(val(&a["thrust"]) > val(&baseline["thrust"]));
+    assert!((val(&a["power"]) - 250.).abs() < 1e-6);
+    assert!((val(&a["points"][25]["cl"]) - 0.8).abs() < 1e-5);
+    d["analysis"] = a["points"].clone();
+    let replay = solve(&d);
+    assert!((val(&replay["power"]) - 250.).abs() < 1e-4);
+}
