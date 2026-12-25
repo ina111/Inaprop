@@ -1,3 +1,4 @@
+import { Sweep } from "./Sweep";
 import type { Workspace } from "../app/useWorkspace";
 import { Inspector } from "./Inspector";
 import { Button } from "../components/ui/button";
@@ -13,6 +14,7 @@ const Preview = lazy(() =>
 );
 
 export function Results({
+  applyPoint,
   compare,
   performance,
   current,
@@ -126,7 +128,18 @@ export function Results({
                 )}
               </>
             )}
-            {(compare || performance) && <Comparison items={items} />}
+            {performance && hasResult(current) && (
+              <Sweep
+                key={current.id}
+                base={current}
+                design={output.design}
+                disabled={dirty || busy}
+                apply={applyPoint}
+              />
+            )}
+            {(compare || performance) && (
+              <Comparison items={items} compare={compare} />
+            )}
             {compare && items.length === 1 && (
               <div className="compareHelp">
                 設計案を複製して条件を変えると、差を確認できます。

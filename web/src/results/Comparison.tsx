@@ -1,55 +1,124 @@
+import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Download } from "lucide-react";
 import { downloadCsv } from "./csv";
 import { colors } from "./Charts";
 import type { CalculatedCase } from "../model";
-export function Comparison({ items }: { items: CalculatedCase[] }) {
+import { indicators, signed } from "./performance";
+export function Comparison({
+  items,
+  compare,
+}: {
+  items: CalculatedCase[];
+  compare: boolean;
+}) {
+  const [id, choose] = useState<number>();
+  const base = items.find((c) => c.id === id) ?? items[0];
+  const d = base.design;
+  const mismatch =
+    compare &&
+    items.some(
+      ({ design: c }) =>
+        c.speed !== d.speed ||
+        c.rpm !== d.rpm ||
+        c.rho !== d.rho ||
+        c.nu !== d.nu ||
+        c.power !== d.power,
+    );
   return (
-    <div className="card scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>設計案</th>
-            <th>手法</th>
-            <th>m/s</th>
-            <th>rpm</th>
-            <th>推力 N</th>
-            <th>軸動力 W</th>
-            <th>効率 %</th>
-            <th>CSV</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((c, i) => (
-            <tr key={c.id}>
-              <td>
-                <i
-                  style={{
-                    background: colors[i % colors.length],
-                  }}
-                />
-                {c.name}
-              </td>
-              <td>{c.design.method}</td>
-              <td>{c.design.speed}</td>
-              <td>{c.design.rpm}</td>
-              <td>{c.result.thrust.toFixed(2)}</td>
-              <td>{c.result.power.toFixed(2)}</td>
-              <td>{c.result.efficiency?.toFixed(2) ?? "—"}</td>
-              <td>
-                <Button
-                  title="CSV 出力"
-                  size="icon-sm"
-                  variant="ghost"
-                  onClick={() => downloadCsv(c)}
-                >
-                  <Download />
-                </Button>
-              </td>
+    <>
+      <div className="curveTitle">
+        <h2>{compare ? "設計点の比較" : "設計点と解析点"}</h2>
+        {compare && items.length > 1 && (
+          <label>
+            差分の基準
+            <select value={base.id} onChange={(e) => choose(+e.target.value)}>
+              {items.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      {mismatch && (
+        <p className="limit">
+          速度・回転数・大気条件・指定動力のいずれかが異なります。差分には条件の影響も含まれます。
+        </p>
+      )}
+      <div className="card scroll comparison">
+        <table>
+          <thead>
+            <tr>
+              {[
+                "設計案",
+                "推力 N",
+                "動力 W",
+                "効率 %",
+                "トルク N·m",
+                "速度 m/s",
+                "rpm",
+                "直径 m",
+                "増分 °",
+                "ρ kg/m³",
+                "ν m²/s",
+                "CSV",
+              ].map((s) => (
+                <th key={s}>{s}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {items.map((c, i) => {
+              const cell = (v: number | null, b: number | null, unit = "") => (
+                <td>
+                  {v?.toFixed(2) ?? "—"}
+                  {c !== base && v != null && b != null && (
+                    <small>
+                      {signed(v - b)}
+                      {unit}
+                    </small>
+                  )}
+                </td>
+              );
+              return (
+                <tr key={c.id}>
+                  <td>
+                    <i style={{ background: colors[i % colors.length] }} />
+                    {c.name}
+                    <small>
+                      {c.design.method}
+                      {c === base ? " ・ 基準" : ""}
+                      {c.result.limited ? " ・ 制限あり" : ""}
+                    </small>
+                  </td>
+                  {cell(c.result.thrust, base.result.thrust)}
+                  {cell(c.result.power, base.result.power)}
+                  {cell(c.result.efficiency, base.result.efficiency, " pt")}
+                  {cell(indicators(c).torque, indicators(base).torque)}
+                  <td>{c.design.speed}</td>
+                  <td>{Number(c.design.rpm.toPrecision(7))}</td>
+                  <td>{c.design.radius * 2}</td>
+                  <td>{c.design.pitch}</td>
+                  <td>{c.design.rho}</td>
+                  <td>{c.design.nu}</td>
+                  <td>
+                    <Button
+                      title={c.name + " の CSV 出力"}
+                      size="icon-sm"
+                      variant="ghost"
+                      onClick={() => downloadCsv(c)}
+                    >
+                      <Download />
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

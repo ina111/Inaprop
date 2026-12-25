@@ -38,6 +38,8 @@ export function useWorkspace() {
           return;
         }
         openPanel(false);
+        window.scrollTo(0, 0);
+        document.querySelector("main")?.scrollTo(0, 0);
         const next = { ...c, design: d, result: data.result };
         if (perf) analyze({ ...next, id: analysisId, name: "性能解析" });
         else
@@ -114,7 +116,7 @@ export function useWorkspace() {
     if (mode !== m && discard()) switchTo(current, m);
   }
   function selectCase(c: Case) {
-    if (discard()) switchTo(c, "design");
+    if (discard()) switchTo(c, performance && c.result ? "analysis" : "design");
   }
   return {
     panel,
@@ -154,6 +156,10 @@ export function useWorkspace() {
       form: { current, draft, edit, rename, busy, performance },
     },
     results: {
+      applyPoint: (d: typeof draft) => {
+        edit(d);
+        run(current, d, true);
+      },
       compare,
       performance,
       current,

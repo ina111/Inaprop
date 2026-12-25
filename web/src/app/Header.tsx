@@ -59,7 +59,13 @@ export function Header({
         </nav>
         <span className="local">
           <HardDrive size={15} />
-          {storageError ? "保存エラー" : "ブラウザ内に保存"}
+          {storageError
+            ? "保存エラー"
+            : dirty
+              ? "未計算の変更あり"
+              : performance
+                ? "解析結果は一時表示"
+                : "ブラウザ内に保存"}
         </span>
         {!compare && (
           <Button

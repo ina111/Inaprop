@@ -1,7 +1,9 @@
+import { indicators } from "./performance";
 import { degrees, type CalculatedCase } from "../model";
 export function serializeCsv(c: CalculatedCase) {
   const d = c.design,
     r = c.result;
+  const { torque, J, CT, CP } = indicators(c);
   const lines = [
     ["Number of blades", d.blades],
     ["radius(m)", d.radius],
@@ -15,6 +17,10 @@ export function serializeCsv(c: CalculatedCase) {
     ["kinematic viscosity(m2/s)", d.nu],
     ["design METHOD", d.method],
     ["Output power(W)", r.power],
+    ["Torque(N m)", torque],
+    ["J", J],
+    ["CT", CT],
+    ["CP", CP],
     ["Pitch change(deg)", d.pitch],
     ["Limited stations", r.limited],
     ["Viterna Cd90", d.cd90],
@@ -61,13 +67,16 @@ export function serializeCsv(c: CalculatedCase) {
   return lines.map((l) => l.join(",")).join("\r\n");
 }
 export function downloadCsv(c: CalculatedCase) {
+  saveCsv(c.name, serializeCsv(c));
+}
+export function saveCsv(name: string, content: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([serializeCsv(c)], {
+    new Blob([content], {
       type: "text/csv",
     }),
   );
-  a.download = c.name + ".csv";
+  a.download = name + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

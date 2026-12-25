@@ -4,5 +4,6 @@
 @import "./styles/design.css";
 @import "./styles/results.css";
 @import "./styles/preview.css";
+@import "./styles/analysis.css";
 @import "./styles/responsive.css";
 @source "./";

@@ -96,7 +96,12 @@ export function Sidebar(state: Workspace["sidebar"]) {
                 checked={!hidden.includes(c.id)}
                 onChange={() => toggle(c.id)}
               />
-              {c.name}
+              <span>
+                {c.name}
+                <small className="block">
+                  {c.design.method} · {c.design.speed} m/s · {c.design.rpm} rpm
+                </small>
+              </span>
             </label>
           ))}
           <Button

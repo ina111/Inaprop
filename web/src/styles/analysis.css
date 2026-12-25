@@ -1,0 +1,149 @@
+.sweep {
+  padding: 18px 22px;
+  margin: 16px 0 24px;
+}
+.curveTitle,
+.sample {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.curveTitle {
+  margin: 12px 0;
+  justify-content: space-between;
+}
+.sweep .curveTitle {
+  margin-top: 0;
+}
+.curveTitle label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  white-space: nowrap;
+}
+.curveTitle label select {
+  margin: 0;
+  max-width: 190px;
+}
+.rangeFields {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 0.8fr 1.6fr;
+  gap: 10px;
+}
+.rangeFields label {
+  min-width: 0;
+}
+.curvePlot {
+  margin: 25px 25px 32px 54px;
+  height: 172px;
+  cursor: crosshair;
+}
+.curvePlot b {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid white;
+}
+.curvePlot b.chosen {
+  width: 15px;
+  height: 15px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 2px #172a44;
+}
+.sweep input[type="range"] {
+  display: block;
+  accent-color: #007d73;
+  margin: 0 18px 14px 47px;
+  width: calc(100% - 65px);
+  cursor: pointer;
+}
+.sample {
+  background: #f0f7f8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.sample strong {
+  color: #00665e;
+  font-size: 16px;
+}
+.sample button:first-of-type {
+  margin-left: auto;
+}
+.comparison small {
+  display: block;
+}
+.comparison :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  background: white;
+  white-space: normal;
+  min-width: 136px;
+  max-width: 180px;
+  overflow-wrap: anywhere;
+  box-shadow: 1px 0 #e4eaf0;
+}
+.comparison th:first-child {
+  z-index: 1;
+  background: #f8fafc;
+}
+.comparison td,
+.comparison th {
+  padding: 10px;
+}
+@media (max-width: 1050px) {
+  .sample button:first-of-type {
+    margin-left: 0;
+  }
+  .rangeFields {
+    grid-template-columns: 1.6fr 1fr 1fr 0.9fr;
+  }
+  .rangeFields label:last-child {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 600px) {
+  .rangeFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rangeFields label:last-child {
+    grid-column: span 2;
+  }
+  .rangeFields label:nth-child(4) {
+    grid-area: 1/2;
+  }
+  .sweep {
+    padding: 14px;
+  }
+  .curvePlot {
+    height: 140px;
+    margin-left: 44px;
+    margin-right: 16px;
+    font-size: 10px;
+  }
+  .sweep input[type="range"] {
+    margin-left: 37px;
+    width: calc(100% - 46px);
+  }
+  .sample {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 12px;
+    gap: 9px;
+    padding: 8px;
+  }
+  .sample button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .comparison :is(td, th):first-child {
+    min-width: 100px;
+    max-width: 112px;
+  }
+  .comparison small {
+    white-space: normal;
+  }
+}
