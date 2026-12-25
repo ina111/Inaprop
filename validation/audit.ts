@@ -15,7 +15,8 @@ function solve(d: Design, analysis?: Point[]): Result {
   );
   if (
     result.points.length !== 50 ||
-    ![result.power, result.thrust, result.efficiency].every(Number.isFinite)
+    ![result.power, result.thrust].every(Number.isFinite) ||
+    (result.efficiency !== null && !Number.isFinite(result.efficiency))
   )
     throw Error("invalid output");
   return result;
@@ -53,7 +54,9 @@ function shape(d: Design, table: number[][]): Point[] {
 const pct = (x: number, y: number) => 100 * (x / y - 1);
 const fmt = (x: number) => x.toFixed(5);
 function summary(r: Pick<Result, "power" | "thrust" | "efficiency">) {
-  return [r.thrust, r.power, r.efficiency].map(fmt).join(" ");
+  return [r.thrust, r.power, r.efficiency]
+    .map((x) => (x === null ? "n/a" : fmt(x)))
+    .join(" ");
 }
 export function audit() {
   const curves: number[][][] = [];
@@ -243,6 +246,7 @@ export function audit() {
   // NAL TR-1071 Table 3, Fig. 9b. Sample the 1.287 m design up to the trimmed 1.274 m radius.
   const nal = {
     ...initial,
+    method: "BEM",
     radius: 1.274,
     hub: 1.287 * 0.2,
     speed: 17,
@@ -273,6 +277,7 @@ export function audit() {
     const d = {
       ...initial,
       rpm,
+      method: "BEM",
       radius: diameter / 2,
       hub: (0.15 * diameter) / 2,
     };
@@ -284,7 +289,7 @@ export function audit() {
       positiveCount = 0;
     let ctError = 0,
       cpError = 0,
-      etaError = 0,
+      invalidEta = 0,
       wrongSign = 0;
     console.log("rpm J CT_obs CT_calc CP_obs CP_calc eta_obs eta_calc");
     for (const [j, ct, cp, eta] of rows) {
@@ -292,19 +297,29 @@ export function audit() {
       const t = r.thrust / (d.rho * n ** 2 * diameter ** 4),
         p = r.power / (d.rho * n ** 3 * diameter ** 5);
       curve.push([j, ct, t, cp, p]);
-      if (ct > 0) {
+      if (ct > 0 && r.efficiency !== null) {
         positiveCount++;
         positiveError += Math.abs(eta * 100 - r.efficiency);
       }
       ctError += Math.abs(t - ct);
       cpError += Math.abs(p - cp);
-      etaError += Math.abs(r.efficiency - eta * 100);
+      if (ct > 0 && r.efficiency === null) invalidEta++;
       if (t * ct < 0) wrongSign++;
-      console.log(rpm, j, ct, fmt(t), cp, fmt(p), eta, fmt(r.efficiency / 100));
+      console.log(
+        rpm,
+        j,
+        ct,
+        fmt(t),
+        cp,
+        fmt(p),
+        eta,
+        r.efficiency === null ? "n/a" : fmt(r.efficiency / 100),
+      );
     }
     console.log(
-      "MAE CT CP eta[pp], sign errors",
-      ...[ctError, cpError, etaError].map((x) => fmt(x / rows.length)),
+      "MAE CT CP, unavailable positive-point efficiencies, sign errors",
+      ...[ctError, cpError].map((x) => fmt(x / rows.length)),
+      invalidEta,
       wrongSign,
     );
     console.log(

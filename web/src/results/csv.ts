@@ -1,4 +1,4 @@
-import { degrees, missingGamma, type CalculatedCase } from "../model";
+import { degrees, type CalculatedCase } from "../model";
 export function serializeCsv(c: CalculatedCase) {
   const d = c.design,
     r = c.result;
@@ -15,6 +15,7 @@ export function serializeCsv(c: CalculatedCase) {
     ["kinematic viscosity(m2/s)", d.nu],
     ["design METHOD", d.method],
     ["Output power(W)", r.power],
+    ["Pitch change(deg)", d.pitch],
     ["===="],
     [
       "Position(m)",
@@ -32,7 +33,7 @@ export function serializeCsv(c: CalculatedCase) {
       p.r,
       p.chord,
       p.phi * degrees,
-      missingGamma(c) ? "" : p.gamma,
+      p.gamma,
       p.re,
       p.cl,
       p.cd,

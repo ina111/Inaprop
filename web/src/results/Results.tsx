@@ -73,8 +73,8 @@ export function Results({
             {(compare || performance) && <Comparison items={items} />}
             <Charts items={items} />
             <p>
-              理論検証前の参考値です。3D 表示の翼型とハブ形状は模式図です。BEM
-              の循環は旧版では未計算です。
+              3D
+              表示の断面とハブは模式図です。負推力・軸動力が正でない場合は推進効率を表示しません。
             </p>
           </>
         )}

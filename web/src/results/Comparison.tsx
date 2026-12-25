@@ -35,7 +35,7 @@ export function Comparison({ items }: { items: CalculatedCase[] }) {
               <td>{c.design.rpm}</td>
               <td>{c.result.thrust.toFixed(2)}</td>
               <td>{c.result.power.toFixed(2)}</td>
-              <td>{c.result.efficiency.toFixed(2)}</td>
+              <td>{c.result.efficiency?.toFixed(2) ?? "—"}</td>
               <td>
                 <Button
                   title="CSV 出力"

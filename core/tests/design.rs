@@ -104,3 +104,34 @@ fn vortex_panels_and_replay() {
         }
     }
 }
+#[test]
+fn off_design() {
+    for m in ["Larrabee", "BEM", "Harada"] {
+        let mut d = inputs(false, m);
+        let r = solve(&d);
+        d["analysis"] = r["points"].clone();
+        let result = solve(&d);
+        for key in ["thrust", "power"] {
+            assert!((val(&result[key]) / val(&r[key]) - 1.).abs() < 0.01);
+        }
+        d["pitch"] = json!(3.);
+        let high = solve(&d);
+        assert!(val(&high["power"]) > val(&result["power"]));
+        assert!(val(&high["thrust"]) > val(&result["thrust"]));
+        d["pitch"] = json!(-3.);
+        let low = solve(&d);
+        assert!(val(&low["thrust"]) < val(&result["thrust"]));
+        d["pitch"] = json!(0.);
+        d["blades"] = json!(3);
+        assert!(val(&solve(&d)["thrust"]) > val(&result["thrust"]));
+    }
+}
+#[test]
+fn signed_loads_not_efficiency() {
+    let mut d = inputs(false, "BEM");
+    d["analysis"] = solve(&d)["points"].clone();
+    d["speed"] = json!(14.);
+    let r = solve(&d);
+    assert!(val(&r["thrust"]) < 0.);
+    assert!(r["efficiency"].is_null());
+}

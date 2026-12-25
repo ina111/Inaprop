@@ -1,12 +1,20 @@
 import { useState, useEffect } from "react";
 import { initial, type Case } from "../model";
 const start: Case = { id: 1, name: "Prop 01", design: initial };
-const storageKey = "inaprop.designs.v1";
+const storageKey = "inaprop.designs.v2";
 function load(): Case[] {
   try {
-    const saved: Case[] = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    // Geometry and section endpoints changed. Never replay a v1 result against the new solver.
+    const current = localStorage.getItem(storageKey);
+    const saved: Case[] = JSON.parse(
+      current ?? localStorage.getItem("inaprop.designs.v1") ?? "[]",
+    );
     return saved.length
-      ? saved.map((c) => ({ ...c, design: { ...initial, ...c.design } }))
+      ? saved.map((c) => ({
+          ...c,
+          result: current ? c.result : undefined,
+          design: { ...initial, ...c.design },
+        }))
       : [start];
   } catch {
     return [start];

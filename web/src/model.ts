@@ -45,7 +45,7 @@ export type Point = Record<
 export type Result = {
   thrust: number;
   power: number;
-  efficiency: number;
+  efficiency: number | null;
   points: Point[];
 };
 export type Case = {
@@ -65,5 +65,3 @@ export function hasResult(c: Case): c is CalculatedCase {
   return c.result !== undefined;
 }
 export const analysisId = -1;
-export const missingGamma = (c: Case) =>
-  c.design.method === "BEM" && c.id !== analysisId;

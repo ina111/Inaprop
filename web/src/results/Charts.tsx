@@ -1,10 +1,5 @@
 import { useId, useState } from "react";
-import {
-  missingGamma,
-  degrees,
-  type CalculatedCase,
-  type Point,
-} from "../model";
+import { degrees, type CalculatedCase, type Point } from "../model";
 import { ChartSpline, TableProperties } from "lucide-react";
 export const colors = [
   "#2563eb",
@@ -37,16 +32,8 @@ function Chart({
   const [key, title, unit, factor] = field,
     id = useId();
   const [hover, show] = useState<number | null>(null);
-  const skip = (item: CalculatedCase) => key === "gamma" && missingGamma(item);
-  if (items.every(skip))
-    return (
-      <section className="chart card">
-        <h3>{title}</h3>
-        <p>BEM では循環を計算していません。</p>
-      </section>
-    );
   const data = items.map((item) =>
-    skip(item) ? [] : item.result.points.map((p) => [p.r, p[key] * factor]),
+    item.result.points.map((p) => [p.r, p[key] * factor]),
   );
   const maxX = Math.max(...items.map((c) => c.design.radius));
   const ys = data.flat().map((p) => p[1]);
@@ -188,11 +175,7 @@ export function Charts({ items }: { items: CalculatedCase[] }) {
                   <tr key={i}>
                     <td>{fmt(p.r)}</td>
                     {fields.map(([key, , , factor]) => (
-                      <td key={key}>
-                        {key === "gamma" && missingGamma(item)
-                          ? "—"
-                          : fmt(p[key] * factor)}
-                      </td>
+                      <td key={key}>{fmt(p[key] * factor)}</td>
                     ))}
                   </tr>
                 ))}

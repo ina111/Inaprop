@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 test("Wasm design, export, compare and analysis", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".metric strong")).toHaveText([
-    "28.07",
-    "250.53",
-    "89.62",
+    "28.08",
+    "250.00",
+    "89.84",
   ]);
   await expect(page.locator("canvas")).toBeVisible();
   await page.getByTitle("複製して編集").click();
@@ -14,9 +14,9 @@ test("Wasm design, export, compare and analysis", async ({ page }) => {
   await expect(page.locator(".export")).toBeDisabled();
   await page.getByText("設計を計算").click();
   await expect(page.locator(".metric strong")).toHaveText([
-    "28.56",
-    "255.10",
-    "89.55",
+    "28.30",
+    "250.00",
+    "90.58",
   ]);
   const download = page.waitForEvent("download");
   await page.locator(".export").click();
@@ -48,15 +48,15 @@ test("small screen, validation and BEM", async ({ page }) => {
   await page.getByLabel("ハブ半径").fill("0");
   await page.getByText("設計を計算").click();
   await expect(page.locator(".metric strong")).toHaveText([
-    "27.56",
-    "249.97",
-    "88.19",
+    "28.36",
+    "250.00",
+    "90.75",
   ]);
   await page.getByText("表", { exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(50);
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390);
 });
-test("custom sections and multi-blade C# reference", async ({ page }) => {
+test("custom sections and multi-blade momentum design", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/");
   await expect(page.locator(".status")).toHaveText("計算済み");
@@ -71,12 +71,12 @@ test("custom sections and multi-blade C# reference", async ({ page }) => {
   await page.getByLabel("最小 Cd", { exact: true }).fill("0.01");
   await page.getByText("設計を計算").click();
   await expect(page.locator(".metric strong")).toHaveText([
-    "27.72",
-    "249.99",
-    "88.70",
+    "28.41",
+    "250.00",
+    "90.92",
   ]);
   await expect(
-    page.getByText("BEM では循環を計算していません。"),
+    page.locator(".chart").filter({ hasText: "循環" }).locator("polyline"),
   ).toBeVisible();
 });
 
@@ -88,7 +88,12 @@ test("restores v1 designs and keeps drafts separate from saved results", async (
       localStorage.setItem(
         "inaprop.designs.v1",
         JSON.stringify([
-          { id: 45, name: "既存の設計", design: { method: "BEM", rpm: 120 } },
+          {
+            id: 45,
+            name: "既存の設計",
+            design: { method: "BEM", rpm: 120 },
+            result: { thrust: 999, power: 999, efficiency: 999, points: [] },
+          },
         ]),
       );
     }
@@ -96,9 +101,9 @@ test("restores v1 designs and keeps drafts separate from saved results", async (
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "既存の設計" })).toBeVisible();
   await expect(page.locator(".metric strong")).toHaveText([
-    "27.56",
-    "249.97",
-    "88.19",
+    "28.36",
+    "250.00",
+    "90.75",
   ]);
   await page.getByLabel("回転数").fill("150");
   await expect(page.getByText("変更前の結果")).toBeVisible();

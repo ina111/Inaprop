@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 mod bem;
 mod larrabee;
+mod performance;
 mod sections;
 
 mod vortex;
@@ -55,7 +56,7 @@ struct Point {
 pub(super) struct Output {
     power: f64,
     thrust: f64,
-    efficiency: f64,
+    efficiency: Option<f64>,
     points: Vec<Point>,
 }
 
@@ -113,7 +114,21 @@ impl Input {
             for a in &mut p {
                 a.theta += self.pitch.to_radians();
             }
-            vortex::analyze(self, &mut p)?
+            if p.iter().any(|a| a.chord < 0.) || p.windows(2).any(|pair| pair[1].r <= pair[0].r) {
+                return Err("解析形状の半径・翼弦を確認してください");
+            }
+            match self.method.as_str() {
+                "Harada" => vortex::analyze(self, &mut p)?,
+                "Larrabee" | "BEM" => {
+                    if (p[0].r - self.hub).abs() > self.radius * 1e-7
+                        || (p[N - 1].r - self.radius).abs() > self.radius * 1e-7
+                    {
+                        return Err("解析形状の半径が設計条件と一致しません");
+                    }
+                    self.analyze_momentum(&mut p)?
+                }
+                _ => return Err("設計法を選んでください"),
+            }
         } else {
             p = self.sample_sections();
             match self.method.as_str() {
@@ -123,9 +138,11 @@ impl Input {
                 _ => return Err("設計法を選んでください"),
             }
         };
-        let efficiency = thrust * self.speed / power * 100.;
-        if !efficiency.is_finite()
-            || power <= 0.
+        let efficiency = (power > 0. && thrust >= 0.).then(|| thrust * self.speed / power * 100.);
+        if !thrust.is_finite()
+            || efficiency.is_some_and(|v| !v.is_finite())
+            || !power.is_finite()
+            || (self.analysis.is_none() && power <= 0.)
             || p.iter().any(|a| {
                 a.chord < 0.
                     || ![a.chord, a.re, a.phi, a.theta, a.gamma, a.alpha, a.cl, a.cd]
