@@ -20,7 +20,7 @@ export function DesignForm({
   function field(
     key: Exclude<
       keyof Design,
-      "method" | "sections" | "polar" | "polarName" | "optimizeCl"
+      "method" | "sections" | "polar" | "polarName" | "optimizeCl" | "cd90"
     >,
     label: string,
     unit: string,

@@ -67,7 +67,9 @@ export function Results({
                   <p className="limit" role="status">
                     {output.result.limited} 断面で
                     {output.design.polar
-                      ? "ポーラの Re または迎角が範囲外です。端の値を使用しました。"
+                      ? output.result.extrapolated > 0
+                        ? `ポーラの範囲外です。うち ${output.result.extrapolated} 断面の迎角を Viterna 式で外挿しました。Re 範囲外では端の値を使用します。`
+                        : "ポーラの Re または迎角が範囲外です。端の値を使用しました。"
                       : "近似式の Cl 上下限または Re 下限（10,000）を適用しました。"}
                   </p>
                 )}

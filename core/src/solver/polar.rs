@@ -12,6 +12,16 @@ struct Slice<'a> {
     hi: &'a Curve,
     t: f64,
 }
+// Viterna equations, Wind Turbine Post-Stall Airfoil Performance Characteristics Guidelines. Match the signed endpoint
+// independently on each side, including any measured post-stall branch.
+fn viterna(alpha: f64, edge: [f64; 3], cd90: f64) -> (f64, f64) {
+    let (se, ce) = edge[0].to_radians().sin_cos();
+    let (s, c) = alpha.sin_cos();
+    let a = (edge[1] - cd90 * se * ce) * se / (ce * ce);
+    let b = (edge[2] - cd90 * se * se) / ce;
+    (cd90 * s * c + a * c * c / s, cd90 * s * s + b * c)
+}
+
 impl Slice<'_> {
     fn row(&self, i: usize) -> [f64; 3] {
         let a = self.lo.rows[i];
@@ -22,9 +32,18 @@ impl Slice<'_> {
             a[2] + self.t * (b[2] - a[2]),
         ]
     }
-    fn coefficients(&self, alpha: f64) -> (f64, f64) {
+    fn coefficients(&self, alpha: f64, cd90: Option<f64>) -> (f64, f64) {
         let angle = alpha.to_degrees();
         let grid = &self.lo.rows;
+        if let Some(cd) = cd90 {
+            let last = grid.len() - 1;
+            if angle < grid[0][0] || angle > grid[last][0] {
+                // Trial angles can exceed 90 degrees during root finding.
+                // Reject such points on convergence, never report a clamped solution.
+                let edge = self.row(if angle < 0. { 0 } else { last });
+                return viterna(alpha.clamp(-super::PI / 2., super::PI / 2.), edge, cd);
+            }
+        }
         let j = grid
             .partition_point(|a| a[0] < angle)
             .clamp(1, grid.len() - 1);
@@ -71,6 +90,33 @@ impl Input {
         {
             return Err("翼型ポーラは正の Re、共通の昇順迎角、非負の Cd が必要です");
         }
+        if let Some(cd) = self.cd90 {
+            let rows = &grid[0].rows;
+            if cd <= 0.
+                || rows[0][0] >= 0.
+                || rows[0][0] <= -90.
+                || rows.last().unwrap()[0] <= 0.
+                || rows.last().unwrap()[0] >= 90.
+            {
+                return Err(
+                    "Viterna 外挿には正の Cd90 と −90°〜0°、0°〜90° の内側に両端の迎角が必要です",
+                );
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn extrapolates(&self, p: &Point) -> bool {
+        self.cd90.is_some()
+            && p.chord > 0.
+            && self.polar.as_ref().is_some_and(|grid| {
+                let rows = &grid[0].rows;
+                p.alpha.to_degrees() < rows[0][0] || p.alpha.to_degrees() > rows.last().unwrap()[0]
+            })
+    }
+    pub(super) fn check_angle(&self, p: &Point) -> Fallible<()> {
+        if self.extrapolates(p) && p.alpha.abs() > super::PI / 2. {
+            return Err("Viterna 外挿の適用範囲（迎角 ±90°）を超えています");
+        }
         Ok(())
     }
     fn slice(&self, re: f64) -> Option<Slice<'_>> {
@@ -87,7 +133,7 @@ impl Input {
     }
     pub(super) fn coefficients(&self, a: &Section, alpha: f64, re: f64) -> (f64, f64) {
         if let Some(slice) = self.slice(re) {
-            return slice.coefficients(alpha);
+            return slice.coefficients(alpha, self.cd90);
         }
         let cl = ((alpha - a.zero) * a.slope).clamp(a.min, a.max);
         (cl, a.drag(cl, re))
@@ -176,5 +222,42 @@ impl Input {
         let a = self.section(p.r);
         let raw = (p.alpha - a.zero) * a.slope;
         (p.re < 10000. && a.exponent != 0.) || raw < a.min || raw > a.max
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn signed_viterna_matches_both_edges_and_broadside() {
+        let curve = Curve {
+            re: 100000.,
+            rows: vec![[-15., -0.6, 0.15], [0., 0.3, 0.02], [20., 1.0, 0.24]],
+        };
+        let sl = Slice {
+            lo: &curve,
+            hi: &curve,
+            t: 0.,
+        };
+        for edge in [curve.rows[0], curve.rows[2]] {
+            let sign = edge[0].signum();
+            let a = edge[0].to_radians();
+            let (cl, cd) = sl.coefficients(a + sign * 1e-10, Some(1.8));
+            assert!((cl - edge[1]).abs() < 1e-8 && (cd - edge[2]).abs() < 1e-8);
+            let (cl, cd) = sl.coefficients(sign * 90f64.to_radians(), Some(1.8));
+            assert!(cl.abs() < 1e-12 && (cd - 1.8).abs() < 1e-12);
+            for i in 0..90 {
+                let alpha = sign * (i as f64).to_radians();
+                if alpha.abs() <= a.abs() {
+                    assert_eq!(
+                        sl.coefficients(alpha, None),
+                        sl.coefficients(alpha, Some(1.8))
+                    );
+                } else {
+                    let (cl, cd) = sl.coefficients(alpha, Some(1.8));
+                    assert!(cd >= 0. && cl * sign > 0.);
+                }
+            }
+        }
     }
 }

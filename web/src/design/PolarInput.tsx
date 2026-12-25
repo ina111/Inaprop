@@ -1,3 +1,4 @@
+import { NumberField } from "../components/ui/NumberField";
 import { useState, useRef } from "react";
 import { Button } from "../components/ui/button";
 import type { Curve, Design } from "../model";
@@ -54,7 +55,7 @@ export function PolarInput({
   const { polar, polarName } = design;
   function set(grid: Curve[] | null, name: string) {
     setError("");
-    update({ ...design, polar: grid, polarName: name });
+    update({ ...design, polar: grid, polarName: name, cd90: null });
   }
   return (
     <div className="polar">
@@ -106,10 +107,42 @@ export function PolarInput({
           }}
         />
       </div>
+      {polar && (
+        <>
+          <label>
+            表の迎角範囲外
+            <select
+              value={design.cd90 === null ? "clamp" : "viterna"}
+              onChange={(e) =>
+                update({
+                  ...design,
+                  cd90: e.target.value === "clamp" ? null : 1.8,
+                })
+              }
+            >
+              <option value="clamp">端の値を使用</option>
+              <option value="viterna">Viterna 外挿（±90°まで）</option>
+            </select>
+          </label>
+          {design.cd90 !== null && (
+            <>
+              <NumberField
+                label="90°の抗力係数 Cd90"
+                value={design.cd90}
+                change={(cd90) => update({ ...design, cd90 })}
+              />
+              <p>
+                初期値 1.8
+                は仮定値です。失速付近まで測った表を使い、外挿結果は参考値としてください。
+              </p>
+            </>
+          )}
+        </>
+      )}
       {error && <div role="alert">{error}</div>}
       <p>
-        CSV は Re,alpha_deg,Cl,Cd
-        の4列です。実測表は全断面に適用し、範囲外は端の値を使います。
+        CSV は Re,alpha_deg,Cl,Cd の4列です。実測表は全断面に適用し、Re
+        範囲外は端の値を使います。
       </p>
     </div>
   );

@@ -164,3 +164,19 @@ test("Harada lift search with the NAL polar", async ({ page }) => {
   ]);
   await expect(page.locator(".limit")).toContainText("4 断面");
 });
+
+test("Viterna is opt-in and flags extrapolated sections", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByLabel("設計手法").selectOption("BEM");
+  await page.locator("summary").last().click();
+  await page.getByLabel("翼型特性").selectOption("nal");
+  await page.getByLabel("表の迎角範囲外").selectOption("viterna");
+  await page.getByLabel("90°の抗力係数").fill("1.85");
+  await page.getByText("設計を計算").click();
+  await expect(page.locator(".metric strong").first()).toHaveText("26.72");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("取付角の増分").fill("30");
+  await page.getByText("解析を実行").click();
+  await expect(page.locator(".limit")).toContainText("Viterna 式で外挿");
+});

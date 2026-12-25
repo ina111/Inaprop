@@ -57,6 +57,7 @@ impl Input {
             if residual.abs() < 1e-9 * v.hypot(wt) {
                 p.phi = phi;
                 p.alpha = alpha;
+                self.check_angle(p)?;
                 p.cl = cl;
                 p.re = w * p.chord / self.nu;
                 p.cd = cd;

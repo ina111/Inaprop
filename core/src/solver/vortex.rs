@@ -297,6 +297,9 @@ fn analyze_mesh(wake: &Wake, p: &mut [Point]) -> Fallible<(f64, f64)> {
             power += q * (a.cl * x + a.cd * z) * wake.speed(i);
         }
         if residual <= 1e-9 * d.radius * d.speed {
+            for point in p.iter() {
+                d.check_angle(point)?;
+            }
             return Ok((power, thrust));
         }
         for (old, a) in g.iter_mut().zip(p.iter()) {

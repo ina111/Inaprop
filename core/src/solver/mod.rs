@@ -37,6 +37,7 @@ pub(super) struct Input {
     blades: u32,
     sections: Vec<Section>,
     polar: Option<Vec<polar::Curve>>,
+    cd90: Option<f64>,
     #[serde(default, rename = "optimizeCl")]
     optimize_cl: bool,
     analysis: Option<Vec<Point>>,
@@ -63,6 +64,7 @@ pub(super) struct Output {
     efficiency: Option<f64>,
     points: Vec<Point>,
     limited: usize,
+    extrapolated: usize,
 }
 
 impl Input {
@@ -164,6 +166,7 @@ impl Input {
             thrust,
             efficiency,
             limited: p.iter().filter(|a| self.limits(a)).count(),
+            extrapolated: p.iter().filter(|a| self.extrapolates(a)).count(),
             points: p,
         })
     }

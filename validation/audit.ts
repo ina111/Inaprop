@@ -325,6 +325,34 @@ export function audit() {
       );
     }
   }
+  // Hide measured high-incidence rows. Compare identical geometry and pitch
+  // with the full smoothed polar. Restrict the comparison to covered angles.
+  const shortened = nal.polar.map((c) => ({
+    ...c,
+    rows: c.rows.filter((row) => Math.abs(row[0]) <= 15),
+  }));
+  for (const pitch of [-20, -18, 16, 18, 20]) {
+    const full = solve({ ...nal, pitch }, nalBlade);
+    const active = full.points.filter((p) => p.chord > 0);
+    const angles = active.map((p) => (p.alpha * 180) / Math.PI);
+    console.log(
+      "FX withheld",
+      pitch,
+      Math.min(...angles),
+      Math.max(...angles),
+      full.limited,
+    );
+    for (const cd90 of [null, 1.8]) {
+      const r = solve({ ...nal, pitch, polar: shortened, cd90 }, nalBlade);
+      console.log(
+        cd90 ?? "clamp",
+        r.extrapolated,
+        "delta T[N] P[W]",
+        fmt(r.thrust - full.thrust),
+        fmt(r.power - full.power),
+      );
+    }
+  }
   // Keep the unfitted check. Separately estimate two effective coefficients
   // from a SINGLE measurement. No measured polar is available for this blade.
   const calibrated = identifyPolar();

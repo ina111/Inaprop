@@ -17,6 +17,8 @@ export function serializeCsv(c: CalculatedCase) {
     ["Output power(W)", r.power],
     ["Pitch change(deg)", d.pitch],
     ["Limited stations", r.limited],
+    ["Viterna Cd90", d.cd90],
+    ["Extrapolated stations", r.extrapolated],
     [
       "Polar model",
       d.polar

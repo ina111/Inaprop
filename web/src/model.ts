@@ -20,6 +20,7 @@ export const initial = {
   polar: null as Curve[] | null,
   polarName: "",
   optimizeCl: false,
+  cd90: null as number | null,
   pitch: 0,
   method: "Harada",
   blades: 2,
@@ -52,6 +53,7 @@ export type Result = {
   efficiency: number | null;
   points: Point[];
   limited: number;
+  extrapolated: number;
 };
 export type Case = {
   id: number;
