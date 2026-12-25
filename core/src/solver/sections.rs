@@ -39,13 +39,8 @@ impl Input {
                 } else {
                     self.hub + self.dr() * i as f64
                 };
-                let s = self.section(r);
                 Point {
                     r,
-                    cl: s.cl,
-                    cd: s.drag(s.cl, s.reference),
-                    alpha: s.zero + s.cl / s.slope,
-                    thickness: s.thickness,
                     ..Default::default()
                 }
             })

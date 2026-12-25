@@ -93,14 +93,15 @@ impl Input {
             return Err("翼断面の位置は 0 から 1 まで昇順に設定してください");
         }
         if s.iter().any(|a| {
-            a.slope <= 0.
-                || a.cl <= 0.
-                || a.cl < a.min
-                || a.cl > a.max
-                || a.reference <= 0.
-                || a.cdmin < 0.
-                || a.k < 0.
+            a.cl <= 0.
                 || a.thickness < 0.
+                || (self.polar.is_none()
+                    && (a.slope <= 0.
+                        || a.min > a.max
+                        || (self.analysis.is_none() && (a.cl < a.min || a.cl > a.max))
+                        || a.reference <= 0.
+                        || a.cdmin < 0.
+                        || a.k < 0.))
         }) {
             return Err("翼型の揚力係数・上下限・抗力・翼厚・基準 Re を確認してください");
         }

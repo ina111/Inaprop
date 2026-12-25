@@ -153,3 +153,54 @@ fn measured_polar_roundtrip_and_validation() {
     d["polar"][0]["rows"][0][0] = json!(-11);
     assert!(inaprop::calculate(&d.to_string()).is_err())
 }
+
+// Prescribe geometry without invoking a design routine. Recover both
+// induction velocities from the returned Re and phi and compare the forces
+// of the blade to the axial and angular momentum fluxes of each annulus.
+#[test]
+fn annular_momentum_balance() {
+    use std::f64::consts::PI;
+    let mut d = inputs(true, "BEM");
+    let omega = 6. * PI;
+    let blade: Vec<_> = (0..50)
+        .map(|i| {
+            let f = i as f64 / 49.;
+            let r = 0.15 + 1.45 * f;
+            let theta = 8f64.atan2(omega * r) + (0.12 - 0.04 * f);
+            json!({"r":r,"theta":theta,"chord":0.08*(1.-f),
+            "phi":0,"alpha":0,"cl":0,"cd":0,"gamma":0,"re":0,"thickness":0})
+        })
+        .collect();
+    d["analysis"] = json!(blade);
+    for pitch in [-9., 0., 3.] {
+        d["pitch"] = json!(pitch);
+        let a = solve(&d);
+        for p in &a["points"].as_array().unwrap()[..49] {
+            let (r, c, phi) = (val(&p["r"]), val(&p["chord"]), val(&p["phi"]));
+            let w = val(&p["re"]) * 1.46e-5 / c;
+            let (s, t) = phi.sin_cos();
+            let axial = w * s;
+            let swirl = omega * r - w * t;
+            let tip = (phi.tan() * r / 1.6).atan();
+            let loss = 2. / PI * (-1.5 * (1. - r / 1.6) / tip.sin()).exp().acos();
+            let flux = 4. * PI * r * loss * axial;
+            let q = 1.5 * c * w * w;
+            let (cl, cd) = (val(&p["cl"]), val(&p["cd"]));
+            assert!((q * (cl * t - cd * s) - flux * (axial - 8.)).abs() < 1e-5);
+            assert!((q * r * (cl * s + cd * t) - flux * r * swirl).abs() < 1e-5);
+        }
+    }
+}
+
+#[test]
+fn tabulated_lift_limits_override_analytic_bounds() {
+    let mut d = inputs(false, "BEM");
+    d["polar"] = json!([{"re":100000,"rows":[[-5,-0.2,0.04],[8,1.1,0.02]]}]);
+    for s in d["sections"].as_array_mut().unwrap() {
+        s["max"] = json!(0.4);
+    }
+    let a = solve(&d);
+    assert!((val(&a["points"][20]["cl"]) - 0.6).abs() < 1e-8);
+    d["polar"] = Value::Null;
+    assert!(inaprop::calculate(&d.to_string()).is_err());
+}
