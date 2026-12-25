@@ -1,0 +1,82 @@
+import { Button } from "../components/ui/button";
+import { Activity, Download, Layers, SlidersHorizontal } from "lucide-react";
+import { hasResult } from "../model";
+import { downloadCsv } from "../results/csv";
+import type { Workspace } from "./useWorkspace";
+const tabs = [
+  ["design", "設計", SlidersHorizontal],
+  ["analysis", "性能解析", Activity],
+  ["compare", "比較", Layers],
+] as const;
+export function Header({
+  mode,
+  current,
+  busy,
+  changeMode,
+  compare,
+  dirty,
+  output,
+  panel,
+  openPanel,
+  performance,
+}: Workspace["header"]) {
+  return (
+    <>
+      <header>
+        <div className="logo">
+          <svg viewBox="0 0 40 40" width="35" fill="currentColor">
+            {[0, 120, 240].map((a) => (
+              <path
+                key={a}
+                transform={`rotate(${a} 20 20)`}
+                d="M18 17C12 9 15 2 26 1C30 1 28 5 26 9L22 17Z"
+              />
+            ))}
+            <circle cx="20" cy="20" r="3" />
+          </svg>
+          Inaprop
+        </div>
+        <nav>
+          {tabs.map(([key, label, Icon]) => (
+            <button
+              key={key}
+              disabled={busy || (!current.result && key === "analysis")}
+              className={mode === key ? "active" : ""}
+              onClick={() => changeMode(key)}
+            >
+              <Icon size={17} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        {!compare && (
+          <Button
+            variant="outline"
+            className="export"
+            disabled={busy || dirty || !output.result}
+            onClick={() => hasResult(output) && downloadCsv(output)}
+          >
+            <Download />
+            CSV 出力
+          </Button>
+        )}
+      </header>
+      <div className="mobileBar">
+        <Button
+          variant={panel ? "outline" : "default"}
+          onClick={() => openPanel(!panel)}
+          aria-expanded={panel}
+        >
+          <SlidersHorizontal />
+          {panel
+            ? "結果に戻る"
+            : compare
+              ? "比較する案を選択"
+              : performance
+                ? "解析条件を編集"
+                : "設計条件を編集"}
+        </Button>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,126 @@
+.caseRow {
+  gap: 7px;
+  border-bottom: 1px solid #e5e9f0;
+  padding-bottom: 18px;
+}
+.caseRow select {
+  font-weight: 650;
+  background-color: #f6f8fb;
+}
+.caseRow button {
+  color: #44556d;
+}
+aside h2 {
+  margin: 21px 0 15px;
+}
+aside h2 svg,
+summary svg {
+  width: 17px;
+  height: 17px;
+  color: #647692;
+}
+.inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  margin-bottom: 20px;
+}
+.wide {
+  grid-column: 1/-1;
+}
+label {
+  font-size: 12px;
+  font-weight: 550;
+  color: #495871;
+  min-width: 0;
+}
+input:not([type="checkbox"]),
+select,
+.field {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d7dfea;
+  border-radius: 7px;
+  height: 38px;
+  padding: 0 10px;
+  color: #14223b;
+  font-weight: 500;
+  background: white;
+  font-size: 14px;
+  box-shadow: 0 1px 2px #11182706;
+}
+label > input,
+label > select,
+.field {
+  margin-top: 5px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  padding-left: 0;
+}
+.field input[type="number"] {
+  border: none;
+  outline: none;
+  padding-right: 0;
+  height: 100%;
+  box-shadow: none;
+  appearance: textfield;
+}
+input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.field:focus-within {
+  border-color: #407af8;
+  box-shadow: 0 0 0 3px #3975fd20;
+}
+select {
+  appearance: none;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2351657f' stroke-width='1.6'%3E%3Cpath d='M3 6L8 11L13 6'/%3E%3C/svg%3E")
+    right 10px center no-repeat;
+  padding-right: 30px;
+}
+details {
+  border-top: 1px solid #e4e9f0;
+}
+summary {
+  cursor: pointer;
+  font-size: 14px;
+  height: 51px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary svg:last-child {
+  margin-left: auto;
+}
+details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.action {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 16px 0 20px;
+  border-top: 1px solid #e4e9f0;
+}
+.action button {
+  font-weight: 600;
+}
+[role="alert"] {
+  color: #b83128;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.check {
+  gap: 10px;
+  font-size: 14px;
+  margin: 14px 0;
+}
+details:first-of-type .inputs {
+  grid-template-columns: 1fr;
+}
+.caseRow select {
+  min-width: 0;
+}

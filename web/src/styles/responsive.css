@@ -1,0 +1,162 @@
+@media (max-width: 1150px) {
+  .workspace {
+    grid-template-columns: 294px minmax(0, 1fr);
+  }
+  aside {
+    padding: 16px 16px 0;
+  }
+  main {
+    padding: 18px;
+  }
+  .metric {
+    padding: 14px;
+    gap: 10px;
+  }
+  .metric strong {
+    font-size: 24px;
+  }
+  .metrics,
+  .charts {
+    gap: 10px;
+  }
+  .chart {
+    padding: 14px;
+  }
+  .badge {
+    width: 35px;
+    height: 35px;
+  }
+}
+@media (max-width: 950px) {
+  .badge {
+    display: none;
+  }
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .preview {
+    height: 260px;
+  }
+  .metric strong {
+    font-size: 21px;
+  }
+  .metric small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    height: auto;
+    padding: 12px 16px 0;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 42px;
+    justify-content: space-around;
+    gap: 0;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  .workspace {
+    display: flex;
+    height: auto;
+    flex-direction: column;
+  }
+  main {
+    order: -1;
+    padding: 16px;
+  }
+  aside {
+    border-top: 1px solid #dce2eb;
+  }
+  .heading {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 20px;
+  }
+  .metric {
+    padding: 10px 8px;
+  }
+  .metric strong {
+    font-size: clamp(16px, 4.7vw, 23px);
+  }
+  .metric small {
+    margin: 0;
+    font-size: 11px;
+  }
+  .metrics {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .preview {
+    height: 232px;
+  }
+  .tools {
+    top: 10px;
+    right: 10px;
+  }
+  .viewerTitle {
+    left: 12px;
+    top: 17px;
+    font-size: 12px;
+  }
+  .viewerInfo {
+    left: 12px;
+  }
+  .viewerHint {
+    right: 12px;
+  }
+  .chartHeader h2 {
+    font-size: 15px;
+  }
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .inputs {
+    gap: 12px;
+  }
+  .caseRow {
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .mobileBar {
+    display: flex;
+    padding: 14px 16px 0;
+  }
+  .mobileBar button {
+    width: 100%;
+  }
+  .workspace:not(.panelOpen) aside,
+  .panelOpen main {
+    display: none;
+  }
+  .panelOpen aside {
+    margin-top: 12px;
+    overflow: visible;
+  }
+}
+@media (max-width: 360px) {
+  .viewerTitle {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .tools {
+    gap: 2px;
+  }
+  .tools button {
+    width: 27px;
+  }
+  .viewerHint {
+    font-size: 10px;
+  }
+  .metric {
+    padding: 9px 5px;
+  }
+}

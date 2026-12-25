@@ -1,0 +1,84 @@
+@theme {
+  --color-primary: #2362e8;
+  --color-primary-foreground: white;
+  --color-background: white;
+  --color-accent: #edf3ff;
+  --color-accent-foreground: #205ad6;
+  --color-ring: #448bff;
+}
+* {
+  border-color: #dce2eb;
+}
+body {
+  background: #f4f6fa;
+  color: #162339;
+  font:
+    14px/1.5 "Inter Variable",
+    "Hiragino Sans",
+    "Yu Gothic UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+button:focus-visible,
+input:focus,
+select:focus {
+  outline: 3px solid #3975fd30;
+  border-color: #407af8;
+}
+header,
+.logo,
+nav,
+nav button,
+.caseRow,
+.heading,
+h2,
+h3,
+summary,
+.metric,
+.badge,
+.status,
+.viewerTitle,
+.tools,
+.chartHeader,
+.switch,
+.switch button,
+.check {
+  display: flex;
+  align-items: center;
+}
+h2,
+h3,
+summary {
+  font-weight: 650;
+  gap: 9px;
+}
+h2 {
+  font-size: 15px;
+}
+small {
+  color: #718096;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.card {
+  background: white;
+  border: 1px solid #dfe5ee;
+  box-shadow: 0 1px 3px #1e314306;
+  border-radius: 12px;
+  min-width: 0;
+}
+p {
+  color: #677790;
+  font-size: 12px;
+  line-height: 1.85;
+  margin: 10px 0 16px;
+}

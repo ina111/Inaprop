@@ -1,0 +1,212 @@
+import { useId, useState } from "react";
+import {
+  missingGamma,
+  degrees,
+  type CalculatedCase,
+  type Point,
+} from "../model";
+import { ChartSpline, TableProperties } from "lucide-react";
+export const colors = [
+  "#2563eb",
+  "#0b9b89",
+  "#8b5cf6",
+  "#e9822c",
+  "#d44282",
+  "#0087ae",
+];
+const fields: [keyof Point, string, string, number][] = [
+  ["chord", "翼弦長", "m", 1],
+  ["theta", "取付角", "°", degrees],
+  ["phi", "流入角", "°", degrees],
+  ["gamma", "循環", "m²/s", 1],
+  ["re", "レイノルズ数", "×10³", 0.001],
+  ["cl", "揚力係数", "Cl", 1],
+  ["cd", "抗力係数", "Cd", 1],
+  ["alpha", "迎角", "°", degrees],
+];
+const fmt = (n: number) => Number(n.toPrecision(4));
+function Chart({
+  items,
+  field,
+  index,
+}: {
+  items: CalculatedCase[];
+  field: (typeof fields)[number];
+  index: number;
+}) {
+  const [key, title, unit, factor] = field,
+    id = useId();
+  const [hover, show] = useState<number | null>(null);
+  const skip = (item: CalculatedCase) => key === "gamma" && missingGamma(item);
+  if (items.every(skip))
+    return (
+      <section className="chart card">
+        <h3>{title}</h3>
+        <p>BEM では循環を計算していません。</p>
+      </section>
+    );
+  const data = items.map((item) =>
+    skip(item) ? [] : item.result.points.map((p) => [p.r, p[key] * factor]),
+  );
+  const maxX = Math.max(...items.map((c) => c.design.radius));
+  const ys = data.flat().map((p) => p[1]);
+  const min = Math.min(0, ...ys),
+    max = Math.max(0, ...ys);
+  const magnitude = 10 ** Math.floor(Math.log10((max - min || 1) / 4));
+  const step = Math.ceil((max - min || 1) / 4 / magnitude) * magnitude;
+  const bottom = Math.floor(min / step) * step,
+    top = Math.max(bottom + step, Math.ceil(max / step) * step);
+  const x = (v: number) => (100 * v) / maxX,
+    y = (v: number) => (100 * (top - v)) / (top - bottom);
+  const color = (i: number) =>
+    colors[(items.length === 1 ? index : i) % colors.length];
+  const ticks = Math.round((top - bottom) / step);
+  return (
+    <section className="chart card">
+      <h3>
+        <i style={{ background: color(0) }} />
+        {title} <small>{unit}</small>
+      </h3>
+      <div
+        className="plot"
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          show(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+        }}
+        onPointerLeave={() => show(null)}
+      >
+        {Array.from({ length: ticks + 1 }, (_, i) => (
+          <div
+            className="hgrid"
+            key={i}
+            style={{ top: (i / ticks) * 100 + "%" }}
+          >
+            <span>{fmt(top - i * step)}</span>
+          </div>
+        ))}
+        {Array.from({ length: 5 }, (_, i) => (
+          <div className="vgrid" key={i} style={{ left: i * 25 + "%" }}>
+            <span>{fmt((maxX * i) / 4)}</span>
+          </div>
+        ))}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute w-full h-full overflow-visible"
+        >
+          <defs>
+            <linearGradient id={id} x2="0" y2="1">
+              <stop stopColor={color(0)} stopOpacity=".16" />
+              <stop offset="100%" stopColor={color(0)} stopOpacity=".01" />
+            </linearGradient>
+          </defs>
+          {data.map((rows, i) => {
+            if (!rows.length) return null;
+            const pts = rows.map(([r, v]) => x(r) + "," + y(v)).join(" ");
+            return (
+              <g key={i}>
+                {items.length === 1 && (
+                  <polygon
+                    points={pts + " 100,100 " + x(rows[0][0]) + ",100"}
+                    fill={`url(#${id})`}
+                  />
+                )}
+                <polyline
+                  points={pts}
+                  fill="none"
+                  stroke={color(i)}
+                  strokeWidth="2.3"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            );
+          })}
+        </svg>
+        {hover !== null && (
+          <div className="cursorLine" style={{ left: hover * 100 + "%" }}>
+            <div style={hover > 0.5 ? { right: 6 } : { left: 6 }}>
+              {data.map((rows, i) => {
+                if (!rows.length) return null;
+                const [r, v] = rows.reduce((a, b) =>
+                  Math.abs(a[0] / maxX - hover) < Math.abs(b[0] / maxX - hover)
+                    ? a
+                    : b,
+                );
+                return (
+                  <div key={i}>
+                    <i style={{ background: color(i) }} />
+                    {items[i].name} · {fmt(r)} m<br />
+                    {fmt(v)} {unit}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="axis">半径 r (m)</div>
+    </section>
+  );
+}
+export function Charts({ items }: { items: CalculatedCase[] }) {
+  const [table, set] = useState(false);
+  return (
+    <>
+      <div className="chartHeader">
+        <h2>半径方向の分布</h2>
+        <div className="switch">
+          {[ChartSpline, TableProperties].map((Icon, i) => (
+            <button
+              key={i}
+              className={table === !!i ? "active" : ""}
+              onClick={() => set(!!i)}
+            >
+              <Icon size={15} />
+              {i ? "表" : "グラフ"}
+            </button>
+          ))}
+        </div>
+      </div>
+      {table ? (
+        items.map((item) => (
+          <div className="card scroll" key={item.id}>
+            <table>
+              <caption>{item.name}</caption>
+              <thead>
+                <tr>
+                  <th>r (m)</th>
+                  {fields.map((f) => (
+                    <th key={f[0]}>
+                      {f[1]} ({f[2]})
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {item.result.points.map((p, i) => (
+                  <tr key={i}>
+                    <td>{fmt(p.r)}</td>
+                    {fields.map(([key, , , factor]) => (
+                      <td key={key}>
+                        {key === "gamma" && missingGamma(item)
+                          ? "—"
+                          : fmt(p[key] * factor)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))
+      ) : (
+        <div className="charts">
+          {fields.map((field, i) => (
+            <Chart key={i} items={items} field={field} index={i} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

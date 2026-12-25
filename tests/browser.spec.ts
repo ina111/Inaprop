@@ -1,0 +1,112 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+test("Wasm design, export, compare and analysis", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".metric strong")).toHaveText([
+    "28.07",
+    "250.53",
+    "89.62",
+  ]);
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.getByTitle("複製して編集").click();
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByLabel("設計手法").selectOption("Larrabee");
+  await expect(page.locator(".export")).toBeDisabled();
+  await page.getByText("設計を計算").click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "28.56",
+    "255.10",
+    "89.55",
+  ]);
+  const download = page.waitForEvent("download");
+  await page.locator(".export").click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toContain("design METHOD,Larrabee");
+  expect(
+    csv.trim().split("theta(deg),alpha(deg)")[1].trim().split("\n"),
+  ).toHaveLength(50);
+  await page.getByText("比較", { exact: true }).click();
+  await expect(page.locator(".chart").first().locator("polyline")).toHaveCount(
+    2,
+  );
+  await page.getByText("性能解析", { exact: true }).click();
+  await page.getByLabel("回転数").fill("130");
+  await page.getByText("解析を実行").click();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator(".caseRow option")).toHaveCount(2);
+});
+test("small screen, validation and BEM", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByText("設計条件を編集").click();
+  await page.getByLabel("設計手法").selectOption("BEM");
+  await page.getByLabel("ハブ半径").fill("2");
+  await page.getByText("設計を計算").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByLabel("ハブ半径").fill("0");
+  await page.getByText("設計を計算").click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "27.56",
+    "249.97",
+    "88.19",
+  ]);
+  await page.getByText("表", { exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(50);
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390);
+});
+test("custom sections and multi-blade C# reference", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByLabel("設計手法").selectOption("BEM");
+  await page.getByLabel("ハブ半径").fill("0.15");
+  await page.getByLabel("回転数").fill("180");
+  await page.getByLabel("翼枚数").fill("3");
+  await page.locator("summary").last().click();
+  await page.getByTitle("断面を追加").click();
+  await page.getByLabel("位置 r/R").fill("0.4");
+  await page.getByLabel("設計 Cl").fill("0.8");
+  await page.getByLabel("最小 Cd", { exact: true }).fill("0.01");
+  await page.getByText("設計を計算").click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "27.72",
+    "249.99",
+    "88.70",
+  ]);
+  await expect(
+    page.getByText("BEM では循環を計算していません。"),
+  ).toBeVisible();
+});
+
+test("restores v1 designs and keeps drafts separate from saved results", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("inaprop.designs.v1") === null) {
+      localStorage.setItem(
+        "inaprop.designs.v1",
+        JSON.stringify([
+          { id: 45, name: "既存の設計", design: { method: "BEM", rpm: 120 } },
+        ]),
+      );
+    }
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "既存の設計" })).toBeVisible();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "27.56",
+    "249.97",
+    "88.19",
+  ]);
+  await page.getByLabel("回転数").fill("150");
+  await expect(page.getByText("変更前の結果")).toBeVisible();
+  await page.getByRole("button", { name: "変更を戻す" }).click();
+  await expect(page.getByLabel("回転数")).toHaveValue("120");
+  await page.getByLabel("設計名").fill("保存確認");
+  await page.getByLabel("回転数").fill("160");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "保存確認" })).toBeVisible();
+  await expect(page.getByLabel("回転数")).toHaveValue("120");
+});

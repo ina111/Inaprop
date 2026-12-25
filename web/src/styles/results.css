@@ -1,0 +1,204 @@
+.heading {
+  gap: 13px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  font-weight: 720;
+  overflow-wrap: anywhere;
+}
+.method {
+  padding: 4px 9px;
+  background: #e5ecfa;
+  font-weight: 550;
+  color: #46618e;
+  font-size: 12px;
+  border-radius: 5px;
+}
+.status {
+  gap: 6px;
+  margin-left: auto;
+  color: #08836b;
+  font-weight: 550;
+  font-size: 12px;
+}
+.pending {
+  color: #a25a0c;
+}
+.metrics,
+.charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.metric {
+  gap: 15px;
+  padding: 17px 21px;
+}
+.metric h3 {
+  font-size: 12px;
+  color: #617089;
+  margin-bottom: 2px;
+}
+.metric strong {
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -1px;
+  font-weight: 680;
+}
+.metric small {
+  font-size: 15px;
+  margin-left: 3px;
+}
+.badge {
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  border-radius: 11px;
+  flex: none;
+}
+.badge svg {
+  width: 22px;
+}
+.b0 {
+  background: #eaf2ff;
+  color: #2566ea;
+}
+.b1 {
+  background: #fff4e0;
+  color: #d88a14;
+}
+.b2 {
+  background: #e0f7f3;
+  color: #009784;
+}
+.chartHeader {
+  justify-content: space-between;
+  margin: 22px 0 13px;
+}
+.chartHeader h2 {
+  font-size: 17px;
+}
+.switch {
+  padding: 3px;
+  background: #e5eaf2;
+  border-radius: 8px;
+}
+.switch button {
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: #627089;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.switch .active {
+  background: white;
+  box-shadow: 0 1px 3px #1f324716;
+  color: #1e5fda;
+}
+.charts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.chart {
+  padding: 17px 19px 12px;
+}
+i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.chart i {
+  margin: 0;
+}
+.plot {
+  position: relative;
+  height: 160px;
+  margin: 24px 14px 28px 48px;
+  color: #718196;
+  font-size: 11px;
+}
+.hgrid,
+.vgrid {
+  position: absolute;
+}
+.hgrid {
+  width: 100%;
+  border-top: 1px dashed #dce4ee;
+}
+.vgrid {
+  height: 100%;
+  border-left: 1px dashed #e9edf4;
+}
+.hgrid span,
+.vgrid span {
+  position: absolute;
+}
+.hgrid span {
+  right: calc(100% + 9px);
+  transform: translateY(-50%);
+}
+.vgrid span {
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+}
+.axis {
+  text-align: center;
+  font-size: 11px;
+  color: #78869a;
+}
+.cursorLine {
+  position: absolute;
+  height: 100%;
+  border-left: 1px solid #8091ac;
+  pointer-events: none;
+}
+.cursorLine > div {
+  position: absolute;
+  top: 0;
+  background: #132541ef;
+  color: white;
+  padding: 8px 11px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.scroll {
+  overflow: auto;
+  max-height: 60vh;
+  margin-bottom: 15px;
+}
+table {
+  width: 100%;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+caption,
+td,
+th {
+  padding: 10px 14px;
+  border-bottom: 1px solid #edf1f6;
+}
+caption,
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  color: #56657a;
+}
+tr:hover {
+  background: #f5f9ff;
+}
+.metric strong {
+  overflow-wrap: anywhere;
+}

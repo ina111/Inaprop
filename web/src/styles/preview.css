@@ -1,0 +1,73 @@
+.preview {
+  height: clamp(285px, 35vh, 450px);
+  position: relative;
+  border-radius: 13px;
+  overflow: hidden;
+  color: white;
+  background: radial-gradient(ellipse at 50% 50%, #223f62, #0b182c 90%);
+}
+.preview:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#90baff42 0.8px, transparent 1px);
+  background-size: 19px 19px;
+  background-position: center;
+}
+.viewerTitle,
+.tools,
+.viewerInfo,
+.viewerHint {
+  position: absolute;
+}
+.viewerTitle {
+  left: 21px;
+  top: 19px;
+  gap: 8px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.viewerTitle svg {
+  color: #a8c8ed;
+}
+.tools {
+  right: 16px;
+  top: 14px;
+  gap: 4px;
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  background: #ffffff0d;
+  color: #d7e6fd;
+  border: 1px solid #dae9ff26;
+  border-radius: 7px;
+}
+.tools svg {
+  width: 16px;
+}
+.tools button:hover {
+  background: #ffffff30;
+}
+.viewerInfo,
+.viewerHint {
+  bottom: 16px;
+  color: #b3c7df;
+  font-size: 12px;
+  pointer-events: none;
+}
+.viewerInfo {
+  left: 21px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.viewerInfo span {
+  margin: 0 7px;
+  color: #6b89ab;
+}
+.viewerHint {
+  right: 20px;
+  font-size: 11px;
+}

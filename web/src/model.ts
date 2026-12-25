@@ -1,0 +1,69 @@
+export const foil = {
+  pos: 0,
+  name: "DAE51",
+  cl: 0.6,
+  zero: 0,
+  slope: 6.28,
+  min: -1.5,
+  max: 2,
+  cdmin: 0.014,
+  at: 0.5,
+  k: 0.004,
+  reference: 100000,
+  exponent: -0.4,
+  thickness: 0,
+  cm: -0.1,
+  mcrit: 0.62,
+};
+export const initial = {
+  pitch: 0,
+  method: "Harada",
+  blades: 2,
+  radius: 1.6,
+  hub: 0,
+  speed: 8,
+  rpm: 120,
+  power: 250,
+  rho: 1.225,
+  nu: 0.0000146,
+  sections: [foil, { ...foil, pos: 1 }],
+};
+export type Design = typeof initial;
+export type Point = Record<
+  | "r"
+  | "chord"
+  | "phi"
+  | "theta"
+  | "gamma"
+  | "re"
+  | "cl"
+  | "cd"
+  | "alpha"
+  | "thickness",
+  number
+>;
+export type Result = {
+  thrust: number;
+  power: number;
+  efficiency: number;
+  points: Point[];
+};
+export type Case = {
+  id: number;
+  name: string;
+  design: Design;
+  result?: Result;
+};
+export const methods: Record<string, string> = {
+  Harada: "Harada（渦法）",
+  Larrabee: "Larrabee",
+  BEM: "Adkins & Liebeck（BEM）",
+};
+export const degrees = 180 / Math.PI;
+export type CalculatedCase = Case & { result: Result };
+export function hasResult(c: Case): c is CalculatedCase {
+  return c.result !== undefined;
+}
+export const analysisId = -1;
+export const missingGamma = (c: Case) =>
+  c.design.method === "BEM" && c.id !== analysisId;
