@@ -21,6 +21,7 @@
 
 ## 動作確認
 
+- `bun run validate:theory --check` は[付録Bの数値例と理論曲線](theory.md)を検査します。通常の `bun run check` にも含まれます。
 - Rust だけなら `bun run test` で [計算テスト](../core/tests/design.rs)を実行します。
 - `bun run validate:physics --plot` は Wasm で[文献・風洞データとの比較](physics.md)を実行し、図を再生成します。
 - `bun run check` は Rust とブラウザ版をまとめて検査します。Rust を変更して開発サーバーに反映するときは `bun run wasm` を実行してページを再読み込みします。
