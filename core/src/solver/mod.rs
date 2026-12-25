@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 mod bem;
 mod larrabee;
+mod nal;
 mod performance;
 mod polar;
 mod sections;
@@ -114,19 +115,27 @@ impl Input {
     pub(super) fn solve(&self) -> Fallible<Output> {
         self.validate()?;
         self.validate_polar()?;
+        if self.method == "NAL" && (self.polar.is_some() || self.cd90.is_some() || self.hub <= 0.) {
+            return Err("NAL 付録B は内蔵の FX63-137 専用です。ハブ半径を正にしてください");
+        }
         let mut p;
         let (power, thrust) = if let Some(base) = &self.analysis {
-            if base.len() != N {
+            if base.len() != if self.method == "NAL" { nal::COUNT } else { N } {
                 return Err("設計データが不足しています");
             }
             p = base.clone();
             for a in &mut p {
-                a.theta += self.pitch.to_radians();
+                a.theta += if self.method == "NAL" {
+                    nal::radians(self.pitch)
+                } else {
+                    self.pitch.to_radians()
+                };
             }
             if p.iter().any(|a| a.chord < 0.) || p.windows(2).any(|pair| pair[1].r <= pair[0].r) {
                 return Err("解析形状の半径・翼弦を確認してください");
             }
             match self.method.as_str() {
+                "NAL" => nal::analyze(self, &mut p)?,
                 "Harada" => vortex::analyze(self, &mut p)?,
                 "Larrabee" | "BEM" => {
                     if (p[0].r - self.hub).abs() > self.radius * 1e-7
@@ -143,6 +152,7 @@ impl Input {
             match self.method.as_str() {
                 "Larrabee" => self.design_momentum(&mut p, bem::Model::Larrabee)?,
                 "BEM" => self.design_momentum(&mut p, bem::Model::Adkins)?,
+                "NAL" => nal::design(self, &mut p)?,
                 "Harada" => vortex::design(self, &mut p)?,
                 _ => return Err("設計法を選んでください"),
             }
@@ -165,7 +175,16 @@ impl Input {
             power,
             thrust,
             efficiency,
-            limited: p.iter().filter(|a| self.limits(a)).count(),
+            limited: p
+                .iter()
+                .filter(|a| {
+                    if self.method == "NAL" {
+                        nal::limited(a)
+                    } else {
+                        self.limits(a)
+                    }
+                })
+                .count(),
             extrapolated: p.iter().filter(|a| self.extrapolates(a)).count(),
             points: p,
         })

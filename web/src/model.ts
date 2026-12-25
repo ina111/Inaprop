@@ -34,6 +34,16 @@ export const initial = {
   sections: [foil, { ...foil, pos: 1 }],
 };
 export type Design = typeof initial;
+export const nalExample: Design = {
+  ...initial,
+  method: "NAL",
+  power: 1200,
+  radius: 1.287,
+  hub: 0.2574,
+  speed: 21.1976,
+  rpm: 300,
+  nu: 1.4607e-5,
+};
 export type Point = Record<
   | "r"
   | "chord"
@@ -64,6 +74,7 @@ export type Case = {
 export const methods: Record<string, string> = {
   Harada: "Harada（渦法）",
   Larrabee: "Larrabee",
+  NAL: "NAL TR-1071（付録B）",
   BEM: "Adkins & Liebeck（BEM）",
 };
 export const degrees = 180 / Math.PI;

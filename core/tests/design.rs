@@ -237,3 +237,31 @@ fn viterna_rejects_invalid_limits_and_reverse_incidence() {
         .unwrap_err()
         .contains("±90"));
 }
+
+#[test]
+fn nal_appendix_b() {
+    let mut d = inputs(false, "NAL");
+    for (key, n) in [
+        ("radius", 1.287),
+        ("hub", 0.2574),
+        ("speed", 21.1976),
+        ("rpm", 300.),
+        ("power", 1200.),
+        ("nu", 1.4607e-5),
+    ] {
+        d[key] = json!(n);
+    }
+    let r = solve(&d);
+    d["analysis"] = r["points"].clone();
+    let a = solve(&d);
+    // Last printed place of each Appendix B result (BASIC vs f64).
+    for (result, t, p, eta) in [
+        (&r, 50.8694, 1200., 89.8592),
+        (&a, 50.8281, 1199.04, 89.8581),
+    ] {
+        assert_eq!(result["points"].as_array().unwrap().len(), 41);
+        assert!((val(&result["thrust"]) - t).abs() < 0.0001);
+        assert!((val(&result["power"]) - p).abs() < 0.01);
+        assert!((val(&result["efficiency"]) - eta).abs() < 0.0001);
+    }
+}

@@ -21,11 +21,13 @@ export function serializeCsv(c: CalculatedCase) {
     ["Extrapolated stations", r.extrapolated],
     [
       "Polar model",
-      d.polar
-        ? d.polarName === "FX63-137"
-          ? "NAL FX63-137"
-          : "CSV"
-        : "analytic",
+      d.method === "NAL"
+        ? "NAL Appendix B FX63-137"
+        : d.polar
+          ? d.polarName === "FX63-137"
+            ? "NAL FX63-137"
+            : "CSV"
+          : "analytic",
     ],
     ["Cl search", !!(d.method === "Harada" && d.polar && d.optimizeCl)],
     ["===="],

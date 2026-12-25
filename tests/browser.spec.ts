@@ -180,3 +180,29 @@ test("Viterna is opt-in and flags extrapolated sections", async ({ page }) => {
   await page.getByText("解析を実行").click();
   await expect(page.locator(".limit")).toContainText("Viterna 式で外挿");
 });
+
+test("NAL Appendix B design and fixed blade replay", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByLabel("設計手法").selectOption("NAL");
+  await page.getByText("付録Bの標準条件を読込").click();
+  await page.getByText("設計を計算").click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "50.87",
+    "1200.00",
+    "89.86",
+  ]);
+  const download = page.waitForEvent("download");
+  await page.locator(".export").click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(
+    csv.trim().split("theta(deg),alpha(deg)")[1].trim().split("\n"),
+  ).toHaveLength(41);
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByText("解析を実行").click();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "50.83",
+    "1199.04",
+    "89.86",
+  ]);
+});

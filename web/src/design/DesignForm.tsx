@@ -8,7 +8,8 @@ import {
   Wind,
 } from "lucide-react";
 import { Sections } from "./Sections";
-import { methods, type Design } from "../model";
+import { Button } from "../components/ui/button";
+import { methods, nalExample, type Design } from "../model";
 export function DesignForm({
   current,
   draft,
@@ -55,7 +56,20 @@ export function DesignForm({
               設計手法
               <select
                 value={draft.method}
-                onChange={(e) => edit({ ...draft, method: e.target.value })}
+                onChange={(e) =>
+                  edit(
+                    e.target.value === "NAL"
+                      ? {
+                          ...draft,
+                          method: "NAL",
+                          polar: null,
+                          polarName: "",
+                          cd90: null,
+                          optimizeCl: false,
+                        }
+                      : { ...draft, method: e.target.value },
+                  )
+                }
               >
                 {Object.entries(methods).map(([v, name]) => (
                   <option key={v} value={v}>
@@ -64,6 +78,22 @@ export function DesignForm({
                 ))}
               </select>
             </label>
+            {draft.method === "NAL" && (
+              <div className="wide">
+                <p>
+                  FX63-137・設計迎角 0°・40
+                  分割。ハブ半径は正の値を指定してください。
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => edit({ ...nalExample })}
+                >
+                  付録Bの標準条件を読込
+                </Button>
+              </div>
+            )}
             {field("blades", "翼枚数", "枚")}
             {field("power", "入力動力", "W")}
             {field("radius", "半径", "m")}
@@ -79,7 +109,11 @@ export function DesignForm({
           </h2>
           <p>
             設計形状を固定し、
-            {draft.method === "Harada" ? "渦法" : "翼素運動量法"}
+            {draft.method === "Harada"
+              ? "渦法"
+              : draft.method === "NAL"
+                ? "付録Bの4回反復"
+                : "翼素運動量法"}
             で推力と軸動力を求めます。取付角の増分は全断面に加算されます。
           </p>
         </>
@@ -104,7 +138,7 @@ export function DesignForm({
           {field("nu", "動粘性係数", "m²/s")}
         </div>
       </details>
-      {!performance && (
+      {!performance && draft.method !== "NAL" && (
         <Sections key={current.id} design={draft} update={edit} />
       )}
     </fieldset>
