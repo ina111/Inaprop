@@ -1,0 +1,88 @@
+use serde_json::{json, Value};
+#[allow(clippy::approx_constant)] // Airfoil.cs specifies 6.28 for DCl_dAlpha.
+fn inputs(custom: bool, method: &str) -> Value {
+    let root = json!({"pos":0,"cl":0.6,"zero":0,"slope":6.28,"min":-1.5,"max":2,"cdmin":0.014,"at":0.5,"k":0.004,"reference":100000,"exponent":-0.4,"thickness":0});
+    let mut tip = root.clone();
+    tip["pos"] = json!(1);
+    let mut sections = vec![root.clone(), tip];
+    if custom {
+        let mut mid = root;
+        mid["pos"] = json!(0.4);
+        mid["cl"] = json!(0.8);
+        mid["cdmin"] = json!(0.01);
+        sections.insert(1, mid)
+    }
+    json!({"method":method,"speed":8,"rpm":if custom{180}else{120},"radius":1.6,"hub":if custom{0.15}else{0.},"power":250,"rho":1.225,"nu":1.46e-5,"blades":if custom{3}else{2},"sections":sections})
+}
+fn solve(input: &Value) -> Value {
+    serde_json::from_str(&inaprop::calculate(&input.to_string()).unwrap()).unwrap()
+}
+fn val(v: &Value) -> f64 {
+    v.as_f64().unwrap()
+}
+
+#[test]
+fn fixed_polar_independent_quadrature() {
+    // validation/reference.ts, 8192 midpoints, Cl=0.6 and Cd=0.01404.
+    for (m, hub, expected) in [
+        ("Larrabee", 0., 28.01905),
+        ("Larrabee", 0.32, 28.01110),
+        ("BEM", 0., 28.07496),
+        ("BEM", 0.32, 28.06863),
+    ] {
+        let mut d = inputs(false, m);
+        d["hub"] = json!(hub);
+        for s in d["sections"].as_array_mut().unwrap() {
+            s["exponent"] = json!(0);
+        }
+        let r = solve(&d);
+        assert!((val(&r["thrust"]) - expected).abs() < 2e-5);
+        assert!((val(&r["power"]) - 250.).abs() < 1e-6);
+        assert_eq!(val(&r["points"][49]["chord"]), 0.);
+        assert_eq!(val(&r["points"][49]["r"]), 1.6);
+        for p in r["points"].as_array().unwrap() {
+            assert!(
+                (2. * val(&p["gamma"]) - val(&p["re"]) * 1.46e-5 * val(&p["cl"])).abs() < 1e-12
+            );
+        }
+    }
+}
+#[test]
+fn adkins_table_one() {
+    // The paper does not provide its complete polar. Use Cd=0.01 as in the audit.
+    let mut d = inputs(false, "BEM");
+    d["hub"] = json!(0.1524);
+    d["radius"] = json!(0.8763);
+    d["rpm"] = json!(2400);
+    d["speed"] = json!(49.1744);
+    d["power"] = json!(52198.991);
+    for s in d["sections"].as_array_mut().unwrap() {
+        s["cl"] = json!(0.7);
+        s["cdmin"] = json!(0.01);
+        s["k"] = json!(0);
+        s["exponent"] = json!(0);
+    }
+    let r = solve(&d);
+    assert!((val(&r["thrust"]) / 923.49529 - 1.).abs() < 0.003);
+    assert!((val(&r["points"][0]["phi"]).to_degrees() - 54.8118).abs() < 0.2);
+}
+#[test]
+fn section_endpoints_and_power() {
+    for method in ["Larrabee", "BEM"] {
+        let mut d = inputs(true, method);
+        d["sections"][2]["cl"] = json!(0.73);
+        let r = solve(&d);
+        assert!((val(&r["power"]) - 250.).abs() < 1e-6);
+        assert_eq!(val(&r["points"][49]["cl"]), 0.73);
+        assert_eq!(val(&r["points"][0]["r"]), 0.15);
+    }
+}
+#[test]
+fn reject_invalid() {
+    let mut input = inputs(false, "BEM");
+    input["hub"] = json!(1.6);
+    assert!(inaprop::calculate(&input.to_string()).is_err());
+    input["hub"] = json!(0);
+    input["sections"][1]["pos"] = json!(0);
+    assert!(inaprop::calculate(&input.to_string()).is_err());
+}

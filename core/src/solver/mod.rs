@@ -3,7 +3,7 @@ use std::f64::consts::PI;
 mod bem;
 mod larrabee;
 mod sections;
-mod spline;
+
 mod vortex;
 const N: usize = 50;
 type Fallible<T> = Result<T, &'static str>;
@@ -69,10 +69,6 @@ impl Input {
     fn dr(&self) -> f64 {
         self.span() / (N - 1) as f64
     }
-    fn scale(&self) -> f64 {
-        0.5 * self.rho * self.speed.powi(2) * PI * self.span().powi(2)
-    }
-
     fn validate(&self) -> Fallible<()> {
         let s = &self.sections;
         if self.hub < 0. || self.span() <= 0.0001 {
@@ -121,8 +117,8 @@ impl Input {
         } else {
             p = self.sample_sections();
             match self.method.as_str() {
-                "Larrabee" => self.larrabee(&mut p),
-                "BEM" => self.bem(&mut p)?,
+                "Larrabee" => self.design_momentum(&mut p, bem::Model::Larrabee)?,
+                "BEM" => self.design_momentum(&mut p, bem::Model::Adkins)?,
                 "Harada" => vortex::design(self, &mut p)?,
                 _ => return Err("設計法を選んでください"),
             }

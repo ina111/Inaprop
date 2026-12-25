@@ -1,79 +1,113 @@
-use super::{spline::resample, Fallible, Input, Point, N, PI};
+// Adkins & Liebeck (1994), Eqs. 7–21. Integrate dimensional loads, so
+// the hub enters only as the inner integration limit, not a disk area.
+use super::{Fallible, Input, Point, PI};
+pub(super) fn loss(blades: f64, xi: f64, sin_tip: f64) -> f64 {
+    let f = blades * (1. - xi).max(0.) / (2. * sin_tip);
+    2. / PI * (-f).exp().acos()
+}
+#[derive(Clone, Copy)]
+pub(super) enum Model {
+    Adkins,
+    Larrabee,
+}
+
 impl Input {
-    pub(super) fn bem(&self, p: &mut [Point]) -> Fallible<(f64, f64)> {
-        const M: usize = 1000;
-        let (u, b) = (self.speed, self.blades as f64);
-        let l = u / self.omega() / self.radius;
-        let pc = self.power / self.scale() / u;
-        let radii: Vec<_> = p.iter().map(|a| a.r).collect();
-        let cl = resample(&radii, p.iter().map(|a| a.cl).collect(), M);
-        let cd = resample(&radii, p.iter().map(|a| a.cd).collect(), M);
-        let xi: Vec<_> = (0..M)
-            .map(|i| {
-                if i == 0 && self.hub == 0. {
-                    1e-6
-                } else {
-                    i as f64 / (M - 1) as f64 * (1. - self.hub / self.radius)
-                        + self.hub / self.radius
-                }
-            })
-            .collect();
-        let (mut z, mut step, mut last) = (0.129_f64, 0.01, 0);
-        let mut chord = vec![0.; M];
-        let mut phi = chord.clone();
-        let mut re = chord.clone();
-        for _ in 0..4096 {
-            let mut sums = [0.; 3];
-            let mut prev = [0.; 3];
-            for (i, &x) in xi.iter().enumerate() {
-                let tan = (1. + z / 2.) * l / x;
-                phi[i] = tan.atan();
-                let (s, c) = phi[i].sin_cos();
-                let f = b / 2. * (1. - x) / (((1. + z / 2.).atan()) * l).sin();
-                let loss = 2. / PI * (-f).exp().acos();
-                let eps = cd[i] / cl[i];
-                let aa = z / 2. * c * c * (1. - eps * tan);
-                let wc = 4. * PI * x * self.radius * loss * c * s * u * z / cl[i] / b;
-                re[i] = wc / self.nu;
-                chord[i] = wc / (u * (1. + aa) / s);
-                let g = 4. * x * loss * x / l * c * s;
-                let j = g * (1. + eps / tan);
-                let values = [j, j / 2. * (1. - eps * tan) * c * c, g * (1. - eps * tan)];
-                if i > 0 {
-                    for k in 0..3 {
-                        sums[k] += (prev[k] + values[k]) * (x - xi[i - 1]) / 2.;
-                    }
-                }
-                prev = values;
+    // Returns dP/dr and dT/dr. Both methods prescribe circulation but
+    // Larrabee uses uninduced flow for G and the light-load expansion.
+    fn station(&self, r: f64, z: f64, model: Model, p: &mut Point) -> (f64, f64) {
+        let foil = self.section(r);
+        let v = self.speed;
+        let b = self.blades as f64;
+        let wt = self.omega() * r;
+        let factor = 1. + z / 2.;
+        let light = matches!(model, Model::Larrabee);
+        let pitch = v * if light { 1. } else { factor };
+        let sin_tip = pitch / pitch.hypot(self.omega() * self.radius);
+        let f = loss(b, r / self.radius, sin_tip);
+        let w0 = pitch.hypot(wt);
+        let (s, c) = (pitch / w0, wt / w0);
+        let gamma = 2. * PI * r * f * c * s * v * z / b;
+        let wc = 2. * gamma / foil.cl;
+        let re = wc / self.nu;
+        let cd = foil.drag(foil.cl, re);
+        let e = cd / foil.cl;
+        let alpha = foil.zero + foil.cl / foil.slope;
+        let phi = (v * factor).atan2(wt);
+        let (axial, swirl, w) = if light {
+            let (a, ap) = super::larrabee::induction(z, s, c);
+            (a, ap, w0)
+        } else {
+            let a = z / 2. * c * (c - e * s);
+            // cos(phi)/x = sin(phi)/(1+z/2), regular even at r=0.
+            let ap = z / (2. * factor) * s * (s + e * c);
+            (a, ap, v * (1. + a) / s)
+        };
+        *p = Point {
+            r,
+            chord: wc / w,
+            phi,
+            theta: phi + alpha,
+            gamma,
+            re,
+            cl: foil.cl,
+            cd,
+            alpha,
+            thickness: foil.thickness,
+        };
+        let lift = self.rho * b * gamma;
+        // wt*(1-e*tan) is finite at the axis. The swirl term gives I2,
+        // distinct from the axial term J2 in the power equation.
+        (
+            lift * v * (1. + axial) * (1. + e * wt / pitch) * wt,
+            lift * (1. - swirl) * (wt - e * pitch),
+        )
+    }
+
+    pub(super) fn design_momentum(
+        &self,
+        points: &mut [Point],
+        model: Model,
+    ) -> Fallible<(f64, f64)> {
+        const M: usize = 2048;
+        let loads = |z: f64| {
+            let mut point = Point::default();
+            let (mut p, mut t) = (0., 0.);
+            // Cosine mesh resolves the square-root loss function near the tip.
+            let mut left = self.hub;
+            for i in 1..=M {
+                let right = self.hub + self.span() * 0.5 * (1. - (PI * i as f64 / M as f64).cos());
+                let (dp, dt) = self.station((left + right) / 2., z, model, &mut point);
+                p += dp * (right - left);
+                t += dt * (right - left);
+                left = right;
             }
-            let power = sums[0] * z + sums[1] * z * z;
-            // Preserve CulcBEM's use of J2 in Tc until the theory review.
-            let thrust = sums[2] * z - sums[1] * z * z;
+            (p, t)
+        };
+        let (mut lo, mut hi) = (0., 1.);
+        while hi < 128. && loads(hi).0 < self.power {
+            hi *= 2.;
+        }
+        for _ in 0..70 {
+            let z = (lo + hi) / 2.;
+            let (power, thrust) = loads(z);
             if !power.is_finite() {
                 break;
             }
-            if (pc - power).powi(2) <= 1e-9 {
-                let r: Vec<_> = xi.iter().map(|x| x * self.radius).collect();
-                let chord = resample(&r, chord, N);
-                let phi = resample(&r, phi, N);
-                let re = resample(&r, re, N);
-                for (i, a) in p.iter_mut().enumerate() {
-                    a.chord = chord[i];
-                    a.phi = phi[i];
-                    a.theta = a.phi + a.alpha;
-                    a.re = re[i];
+            if (power - self.power).abs() < 1e-9 * self.power {
+                if thrust <= 0. || thrust * self.speed > power {
+                    return Err("設計負荷が適用範囲外です");
                 }
-                return Ok((power * self.scale() * u, thrust * self.scale()));
+                for p in points {
+                    self.station(p.r, z, model, p);
+                }
+                return Ok((power, thrust));
             }
-            let dir = if pc > power { 1 } else { -1 };
-            if dir == -last {
-                step /= 2.;
-                last = 0
+            if power > self.power {
+                hi = z
             } else {
-                z += step * dir as f64;
-                last = dir
+                lo = z
             }
         }
-        Err("BEM が収束しません。回転数・速度・動力を確認してください")
+        Err("指定動力を満たす解が見つかりません")
     }
 }

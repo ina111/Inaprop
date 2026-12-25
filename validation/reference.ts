@@ -4,7 +4,8 @@ import type { Design } from "../web/src/model";
 export function reference(d: Design, count = 4096) {
   const { speed: v, radius: R, hub, blades: B, rpm, rho } = d;
   const { cl, cdmin, k, at } = d.sections[0];
-  const eps = (cdmin + k * (cl - at) ** 2) / cl;
+  const ratio = (cdmin + k * (cl - at) ** 2) / cl;
+  const { reference: ref, exponent } = d.sections[0];
   const w = (rpm * Math.PI) / 30,
     dr = (R - hub) / count;
   const bem = d.method === "BEM";
@@ -19,6 +20,12 @@ export function reference(d: Design, count = 4096) {
       const F =
         (2 / Math.PI) *
         Math.acos(Math.exp((-B * (1 - r / R)) / (2 * Math.sin(tip))));
+      // Eq. 16 and Larrabee Eq. 10 give Wc from circulation.
+      const pitchRatio = (bem ? 1 + z / 2 : 1) / x;
+      const re =
+        (((4 * Math.PI * r * F * pitchRatio) / (1 + pitchRatio ** 2)) * v * z) /
+        (cl * B * d.nu);
+      const eps = ratio * (Math.max(re, 10000) / ref) ** exponent;
       if (bem) {
         // Adkins & Liebeck (1994), Eqs. 1, 7–8 and 18–21. Angular momentum,
         // not the J and I integrals from the production implementation.
