@@ -8,13 +8,7 @@ export function App() {
   return (
     <>
       <Header {...workspace.header} />
-      <div
-        className={
-          "workspace " +
-          (workspace.panel ? "panelOpen" : "") +
-          (workspace.collapsed ? " collapsed" : "")
-        }
-      >
+      <div className={workspace.panel ? "workspace panelOpen" : "workspace"}>
         <Sidebar {...workspace.sidebar} />
         <Results {...workspace.results} />
       </div>

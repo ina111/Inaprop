@@ -95,30 +95,3 @@ main {
     scrollbar-gutter: stable;
   }
 }
-
-.panelToggle {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  color: #c2d1de;
-  border-radius: 5px;
-  margin: 0 calc(12px - 4vw) 0 -8px;
-}
-.panelToggle:hover {
-  background: #ffffff18;
-  color: white;
-}
-@media (width > 760px) {
-  .collapsed {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .collapsed aside {
-    display: none;
-  }
-}
-@media (width <= 760px) {
-  .panelToggle {
-    display: none;
-  }
-}

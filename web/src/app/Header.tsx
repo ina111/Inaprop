@@ -1,7 +1,5 @@
 import { Button } from "../components/ui/button";
 import {
-  PanelLeftOpen,
-  PanelLeftClose,
   HardDrive,
   Activity,
   Download,
@@ -17,8 +15,6 @@ const tabs = [
   ["compare", "比較", Layers],
 ] as const;
 export function Header({
-  collapsed,
-  collapse,
   mode,
   range,
   current,
@@ -35,19 +31,6 @@ export function Header({
   return (
     <>
       <header>
-        <button
-          type="button"
-          className="panelToggle"
-          title={collapsed ? "条件パネルを表示" : "条件パネルを隠す"}
-          aria-expanded={!collapsed}
-          onClick={() => collapse(!collapsed)}
-        >
-          {collapsed ? (
-            <PanelLeftOpen size={18} />
-          ) : (
-            <PanelLeftClose size={18} />
-          )}
-        </button>
         <div className="logo">
           <svg viewBox="0 0 40 40" width="35" fill="currentColor">
             {[0, 120, 240].map((a) => (

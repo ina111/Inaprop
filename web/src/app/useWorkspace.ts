@@ -24,7 +24,6 @@ export function useWorkspace() {
     kind: "delete" | "discard";
     proceed: () => void;
   }>();
-  const [collapsed, collapse] = useState(false);
   const [panel, openPanel] = useState(false);
   const [id, select] = useState(cases[0].id);
   const current = cases.find((c) => c.id === id)!;
@@ -114,7 +113,6 @@ export function useWorkspace() {
     document.querySelector("main")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
     openPanel(false);
-    collapse(false);
     document.querySelector("aside")?.scrollTo(0, 0);
     remember(undefined);
     storeRange(undefined);
@@ -192,10 +190,7 @@ export function useWorkspace() {
       },
     },
     panel,
-    collapsed,
     header: {
-      collapsed,
-      collapse,
       range,
       mode,
       current,

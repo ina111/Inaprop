@@ -512,9 +512,8 @@ test("翼端軌跡の前進量と通常回転の切り替え", async ({ page }) 
 
 test("固定形状の解析で空力分布を読み、設計点へ戻す", async ({ page }) => {
   await page.goto("/");
-  await page.getByTitle("条件パネルを隠す").click();
-  await expect(page.locator("aside")).toBeHidden();
-  await page.getByTitle("条件パネルを表示").click();
+  await expect(page.locator("aside")).toBeVisible();
+  await expect(page.getByTitle(/条件パネルを/)).toHaveCount(0);
   await page.getByText("性能解析", { exact: true }).first().click();
   await page.getByLabel("回転数").fill("145");
   await expect(page.locator(".conditions")).toContainText("145 rpm");

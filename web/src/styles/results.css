@@ -234,9 +234,6 @@ h1 {
 .reading small {
   font-size: 14px;
 }
-.metrics > div:nth-child(3) strong {
-  color: #007c70;
-}
 .subMetric {
   display: flex;
   gap: 7px;
