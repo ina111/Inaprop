@@ -8,7 +8,7 @@
     "build": "bun run wasm && tsc --noEmit && vp build",
     "test": "cargo test --release --manifest-path core/Cargo.toml",
     "test:e2e": "playwright test",
-    "check": "cargo fmt --manifest-path core/Cargo.toml --check && cargo clippy --manifest-path core/Cargo.toml --all-targets -- -D warnings && bun run test && bun run build && bun validation/theory.mjs --check",
+    "check": "cargo fmt --manifest-path core/Cargo.toml --check && cargo clippy --manifest-path core/Cargo.toml --all-targets -- -D warnings && bun run test && bun run build && bun validation/theory.mjs --check && bun validation/robust.mjs",
     "validate:theory": "bun run wasm && bun validation/theory.mjs",
     "validate:physics": "bun run wasm && bun validation/run.mjs"
   },
