@@ -37,36 +37,30 @@ export function trails(
     ),
   );
   const count = item.design.blades;
-  const bead = new T.SphereGeometry(0.032, 16, 12);
-  // Shared tubes rotate rigidly with the blades. Only the axial scenery moves.
-  const layers = [0.012, 0.036, 0.075].map((width, layer) => {
-    const geometry = new T.TubeGeometry(path, 360, width, 8, false);
-    const fade = [];
-    for (let i = 0; i < geometry.attributes.uv.count; i++) {
-      const t = geometry.attributes.uv.getX(i);
-      fade.push(1, 1, 1, (1 - t) ** 1.45 * [1, 0.16, 0.045][layer]);
-    }
-    geometry.setAttribute("color", new T.Float32BufferAttribute(fade, 4));
-    return geometry;
-  });
+  const bead = new T.SphereGeometry(0.022, 16, 12);
+  const trail = new T.TubeGeometry(path, 360, 0.009, 8, false);
+  const fade = [];
+  for (let i = 0; i < trail.attributes.uv.count; i++) {
+    const t = trail.attributes.uv.getX(i);
+    fade.push(1, 1, 1, (1 - t) ** 1.6);
+  }
+  trail.setAttribute("color", new T.Float32BufferAttribute(fade, 4));
   for (let i = 0; i < count; i++) {
     const arm = new T.Group();
     arm.rotation.z = (tau * i) / count;
-    const color = [0x48ffdf, 0x68acff, 0xffb96a, 0xcf97ff][i % 4];
-    for (const layer of layers) {
-      arm.add(
-        new T.Mesh(
-          layer,
-          new T.MeshBasicMaterial({
-            color,
-            transparent: true,
-            vertexColors: true,
-            depthWrite: false,
-            blending: T.AdditiveBlending,
-          }),
-        ),
-      );
-    }
+    const color = [0x85cfc3, 0x91b6df, 0xd8b990, 0xb9aad7][i % 4];
+    arm.add(
+      new T.Mesh(
+        trail,
+        new T.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.64,
+          vertexColors: true,
+          depthWrite: false,
+        }),
+      ),
+    );
     const tip = new T.Mesh(bead, new T.MeshBasicMaterial({ color }));
     tip.position.x = radius;
     arm.add(tip);
@@ -80,7 +74,7 @@ export function trails(
     new T.LineBasicMaterial({
       color: 0x98eaff,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.14,
       depthWrite: false,
     }),
   );
