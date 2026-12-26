@@ -26,6 +26,7 @@ for (const [name, { polar, thickness, width, camber }] of Object.entries(
     const design = {
       ...initial,
       method,
+      optimizeCl: method === "Harada",
       polar,
       sections: initial.sections.map((s) => ({ ...s, thickness })),
     };

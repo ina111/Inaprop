@@ -134,10 +134,10 @@ impl Input {
     pub(super) fn coefficients(&self, a: &Section, alpha: f64, re: f64) -> (f64, f64) {
         if let Some(slice) = self.slice(re) {
             let (cl, cd) = slice.coefficients(alpha, self.cd90);
-            return (cl, cd * self.drag_factor.unwrap_or(1.));
+            return (cl, cd);
         }
         let cl = ((alpha - a.zero) * a.slope).clamp(a.min, a.max);
-        (cl, a.drag(cl, re) * self.drag_factor.unwrap_or(1.))
+        (cl, a.drag(cl, re))
     }
     pub(super) fn operating_point(&self, a: &Section, re: f64) -> Fallible<(f64, f64)> {
         if let Some(slice) = self.slice(re) {
@@ -145,68 +145,18 @@ impl Input {
         }
         Ok((a.zero + a.cl / a.slope, a.drag(a.cl, re)))
     }
-    // Power balancing changes circulation after each lift search. Keep the
-    // updated chord inside the upper Reynolds limit throughout that iteration.
-    pub(super) fn bounded_lift(&self, s: &Section, gamma: f64) -> Section {
-        let mut a = s.clone();
-        if let Some(grid) = &self.polar {
-            if self.optimize_cl && grid.len() > 1 {
-                let floor = 2. * gamma / self.nu / grid.last().unwrap().re;
-                a.cl = a.cl.max(floor * (1. + 1e-12));
-            }
-        }
-        a
+    pub(super) fn polar_extent(&self) -> (f64, f64) {
+        let grid = self.polar.as_ref().unwrap();
+        (
+            grid.iter()
+                .flat_map(|c| &c.rows)
+                .map(|r| r[1])
+                .fold(0., f64::max),
+            grid.last().unwrap().re,
+        )
     }
-    // At fixed circulation K = Re Cl = 2 Gamma / nu. Blade drag is
-    // proportional to Cd/Cl, with Re changing for every trial Cl.
-    pub(super) fn best_lift(&self, a: &Section, gamma: f64) -> Fallible<f64> {
-        let Some(grid) = &self.polar else {
-            return Ok(a.cl);
-        };
-        if gamma == 0. {
-            return Ok(a.cl);
-        }
-        let k = 2. * gamma / self.nu;
-        let mut cl = a.cl;
-        let mut ratio = self.operating_point(a, k / cl)?.1 / cl;
-        let max = grid
-            .iter()
-            .flat_map(|c| &c.rows)
-            .map(|r| r[1])
-            .fold(0., f64::max);
-        // With multiple curves search only within the measured Reynolds
-        // interval. A single curve is explicitly independent of Reynolds.
-        let (min, max) = if grid.len() > 1 {
-            (k / grid.last().unwrap().re, max.min(k / grid[0].re))
-        } else {
-            (0., max)
-        };
-        if min >= max {
-            return Ok(a.cl);
-        }
-        // Scan globally before refining near the best positive-slope crossing.
-        let mut step = (max - min) / 256.;
-        for pass in 0..4 {
-            let (base, count) = if pass == 0 {
-                (min - step, 257)
-            } else {
-                (cl - 8. * step, 16)
-            };
-            for i in 1..=count {
-                let trial = base + i as f64 * step;
-                if trial <= 0. || trial < min || trial > max {
-                    continue;
-                }
-                if let Ok((_, cd)) = self.slice(k / trial).unwrap().inverse(trial) {
-                    if cd / trial < ratio {
-                        ratio = cd / trial;
-                        cl = trial;
-                    }
-                }
-            }
-            step /= 8.;
-        }
-        Ok(cl)
+    pub(super) fn drag_at(&self, cl: f64, re: f64) -> Option<f64> {
+        self.slice(re)?.inverse(cl).ok().map(|v| v.1)
     }
     pub(super) fn limits(&self, p: &Point) -> bool {
         if p.chord == 0. {

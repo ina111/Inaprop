@@ -54,10 +54,11 @@ export function fx63137(): Curve[] {
         );
       const alpha = i - 19;
       const [lo, hi, cd] = bucket[j];
+      // Discard engine-dependent cos roundoff before comparing local optima.
       return [
         alpha,
-        series(lift),
-        alpha >= lo && alpha <= hi ? cd : series(drag),
+        +series(lift).toFixed(10),
+        alpha >= lo && alpha <= hi ? cd : +series(drag).toFixed(10),
       ];
     }),
   }));

@@ -1,6 +1,7 @@
+mod lift;
 mod smooth;
 use super::*;
-pub(super) use smooth::Smooth;
+use lift::Lift;
 use std::{cell::RefCell, rc::Rc};
 type Vector = [f64; 3];
 fn sub(a: Vector, b: Vector) -> Vector {
@@ -125,6 +126,7 @@ fn velocity(row: &[[f64; 2]], g: &[f64], u: f64, w: f64) -> [f64; 2] {
 }
 struct Wake<'a> {
     d: &'a Input,
+    lift: Option<Lift>,
     k: Rc<Matrix>,
     sections: Vec<Section>,
     centers: Vec<f64>,
@@ -160,6 +162,7 @@ impl<'a> Wake<'a> {
         Ok(Self {
             d,
             k,
+            lift: None,
             sections,
             centers,
             dr,
@@ -175,8 +178,10 @@ impl<'a> Wake<'a> {
         self.k.iter().map(|row| velocity(row, g, 0., 0.)).collect()
     }
     fn drag_ratio(&self, s: &Section, gamma: f64) -> Fallible<f64> {
-        let a = self.d.bounded_lift(s, gamma);
-        Ok(self.d.operating_point(&a, 2. * gamma / a.cl / self.d.nu)?.1 / a.cl)
+        if let Some(table) = &self.lift {
+            return Ok(table.ratio(gamma, self.d.nu));
+        }
+        Ok(self.d.operating_point(s, 2. * gamma / s.cl / self.d.nu)?.1 / s.cl)
     }
     // Scale an entire candidate circulation distribution onto P=P_target.
     // Induced velocities are linear in circulation, drag is not.
@@ -250,14 +255,49 @@ impl<'a> Wake<'a> {
 
 pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
     let mut wake = Wake::new(d)?;
+    let multi = d.polar.as_ref().is_some_and(|grid| grid.len() > 1);
+    if !d.optimize_cl || d.polar.is_none() {
+        return optimise(&wake, p, 0, multi);
+    }
+    let global = Lift::new(d)?;
+    let local = multi.then(|| global.local(d));
+    let mut best = None;
+    for table in [Some(global), local].into_iter().flatten() {
+        wake.lift = Some(table);
+        // A steep rise in drag at low Re can trap a tip-loaded start at
+        // zero root circulation. Rank feasible blades after fixed-power replay.
+        for seed in 0..if multi { 4 } else { 1 } {
+            let mut trial = p.to_vec();
+            if let Ok((power, thrust)) = optimise(&wake, &mut trial, seed, multi) {
+                if best.as_ref().is_none_or(|&(_, t, _)| thrust > t) {
+                    best = Some((power, thrust, trial));
+                }
+            }
+        }
+    }
+    let (power, thrust, blade) = best.ok_or("渦法の翼型最適化が収束しません")?;
+    p.clone_from_slice(&blade);
+    Ok((power, thrust))
+}
+fn optimise(wake: &Wake, p: &mut [Point], seed: usize, smooth: bool) -> Fallible<(f64, f64)> {
+    let d = wake.d;
+    // Rising, falling, bell-shaped and flat circulation seeds.
     let mut g: Vec<_> = wake
         .centers
         .iter()
-        .map(|r| d.power * r / (d.radius.powi(3) * d.omega() * d.rho * d.speed * d.blades as f64))
+        .map(|r| {
+            let x = (r - d.hub) / d.span();
+            let shape = match seed {
+                1 => 1. - x,
+                2 => (x * (1. - x)).sqrt(),
+                3 => 1.,
+                _ => r / d.radius,
+            };
+            d.power * shape / (d.radius.powi(2) * d.omega() * d.rho * d.speed * d.blades as f64)
+        })
         .collect();
     let mut loads = wake.balance(&mut g)?;
     let mut step = wake.dr;
-    let mut lift_passes = 0;
     for _ in 0..1500 {
         let grad = wake.gradient(&g)?;
         let mut trial: Vec<_> = g
@@ -289,43 +329,25 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
         if loads.1 <= 0. {
             break;
         }
-        if d.optimize_cl && d.polar.is_some() {
-            // Alternate constrained circulation ascent and local drag reduction.
-            // Rebalance the whole blade before accepting any change in Cl.
-            let previous = wake.sections.clone();
-            for (s, &gamma) in wake.sections.iter_mut().zip(&g) {
-                s.cl = d.best_lift(&d.bounded_lift(s, gamma), gamma)?;
-            }
-            let mut trial = g.clone();
-            let next = wake.balance(&mut trial)?;
-            if next.1 > loads.1 * (1. + 1e-8) {
-                lift_passes += 1;
-                if lift_passes > 40 {
-                    return Err("設計 Cl の探索が収束しません");
-                }
-                g = trial;
-                loads = next;
-                step = wake.dr;
-                continue;
-            }
-            wake.sections = previous;
-        }
         for (i, a) in p.iter_mut().enumerate() {
             let [x, z] = velocity(&wake.k[i], &g, d.speed, wake.speed(i));
-            let s = &d.bounded_lift(&wake.sections[i], g[i]);
+            let mut s = wake.sections[i].clone();
+            if let Some(table) = &wake.lift {
+                s.cl = table.cl(g[i], d.nu);
+            }
             a.r = wake.centers[i];
             a.gamma = g[i];
             a.cl = s.cl;
             a.thickness = s.thickness;
             a.re = 2. * a.gamma / a.cl / d.nu;
-            (a.alpha, a.cd) = d.operating_point(s, a.re)?;
+            (a.alpha, a.cd) = d.operating_point(&s, a.re)?;
             a.phi = x.atan2(z);
             a.theta = a.alpha + a.phi;
 
             a.chord = a.re * d.nu / x.hypot(z);
         }
-        if let Some(settings) = &d.smooth {
-            return settings.fit(&wake, p);
+        if smooth {
+            return smooth::fit(wake, p);
         }
         return Ok(loads);
     }
@@ -342,9 +364,20 @@ fn analyze_mesh(wake: &Wake, p: &mut [Point]) -> Fallible<(f64, f64)> {
         if (a.r - wake.centers[i]).abs() > d.radius * 1e-7 {
             return Err("渦法の翼素位置が異なります。再設計してください");
         }
-        g[i] = 0.5 * a.chord * d.speed.hypot(wake.speed(i)) * wake.sections[i].cl;
+        let seed_cl = if d.optimize_cl && d.polar.is_some() {
+            0.6
+        } else {
+            wake.sections[i].cl
+        };
+        g[i] = 0.5 * a.chord * d.speed.hypot(wake.speed(i)) * seed_cl;
     }
-    let rate = (0.4 * wake.dr / p.iter().map(|a| a.chord).fold(0., f64::max)).min(0.4);
+    // Steep tabulated lift gradients need smaller circulation updates.
+    let damping = if d.polar.as_ref().is_some_and(|grid| grid.len() > 1) {
+        0.1
+    } else {
+        0.4
+    };
+    let rate = (damping * wake.dr / p.iter().map(|a| a.chord).fold(0., f64::max)).min(damping);
     for _ in 0..4000 {
         let (mut power, mut thrust, mut residual) = (0., 0., 0.0_f64);
         for (i, a) in p.iter_mut().enumerate() {
@@ -436,3 +469,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod harada_test;

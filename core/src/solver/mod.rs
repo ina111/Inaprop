@@ -55,12 +55,7 @@ pub(super) struct Input {
     optimize_cl: bool,
     #[serde(default, rename = "narrowBucket")]
     narrow_bucket: bool,
-    #[serde(rename = "dragFactor")]
-    drag_factor: Option<f64>,
     drive: Option<drive::Drive>,
-    #[serde(rename = "targetThrust")]
-    target_thrust: Option<f64>,
-    smooth: Option<vortex::Smooth>,
     analysis: Option<Vec<Point>>,
     #[serde(default)]
     pitch: f64,
@@ -80,11 +75,7 @@ struct Point {
 }
 #[derive(Serialize)]
 pub(super) struct Output {
-    #[serde(rename = "availablePower", skip_serializing_if = "Option::is_none")]
-    available_power: Option<f64>,
     rpm: f64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    secondary: Option<Secondary>,
     power: f64,
     thrust: f64,
     efficiency: Option<f64>,
@@ -93,13 +84,6 @@ pub(super) struct Output {
     extrapolated: usize,
 }
 
-#[derive(Serialize)]
-struct Secondary {
-    efficiency: f64,
-    power: f64,
-    thrust: f64,
-    limited: usize,
-}
 impl Input {
     fn omega(&self) -> f64 {
         self.rpm * PI / 30.
@@ -111,12 +95,6 @@ impl Input {
         self.span() / (N - 1) as f64
     }
     fn validate(&self) -> Fallible<()> {
-        if self
-            .drag_factor
-            .is_some_and(|f| f <= 0. || self.analysis.is_none())
-        {
-            return Err("抗力倍率は固定形状の解析で正の値を指定してください");
-        }
         let s = &self.sections;
         if self.hub < 0. || self.span() <= 0.0001 {
             return Err("半径はハブ半径より 0.0001 m 以上大きくしてください");
@@ -151,12 +129,6 @@ impl Input {
         Ok(())
     }
     pub(super) fn solve(mut self) -> Fallible<Output> {
-        if self
-            .target_thrust
-            .is_some_and(|t| t <= 0. || self.drive.is_none())
-        {
-            return Err("必要推力は正の値で、駆動側の上限を指定してください");
-        }
         if let Some(drive) = self.drive.take() {
             if self.analysis.is_none() {
                 return Err("駆動条件には解析形状が必要です");
@@ -226,28 +198,6 @@ impl Input {
         }
     }
 
-    fn secondary(&self, points: &[Point]) -> Fallible<Option<Secondary>> {
-        if self.analysis.is_some() || self.method != Method::Harada {
-            return Ok(None);
-        }
-        let Some(speed) = self.smooth.as_ref().and_then(|s| s.secondary) else {
-            return Ok(None);
-        };
-        let alt = Self {
-            speed,
-            pitch: 0.,
-            analysis: Some(points.to_vec()),
-            ..self.clone()
-        };
-        let result = alt.fixed()?;
-        Ok(Some(Secondary {
-            efficiency: result.efficiency.ok_or("第2速度の効率が未定義です")?,
-            power: result.power,
-            thrust: result.thrust,
-            limited: result.limited,
-        }))
-    }
-
     fn output(&self, p: Vec<Point>, power: f64, thrust: f64) -> Fallible<Output> {
         let efficiency = (power > 0. && thrust >= 0.).then(|| thrust * self.speed / power * 100.);
         if !thrust.is_finite()
@@ -264,8 +214,6 @@ impl Input {
             return Err("計算が収束しません。設計条件を変更してください");
         }
         Ok(Output {
-            available_power: None,
-            secondary: self.secondary(&p)?,
             rpm: self.rpm,
             power,
             thrust,
