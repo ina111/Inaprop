@@ -16,7 +16,15 @@ export const foil = {
   mcrit: 0.62,
 };
 export type Curve = { re: number; rows: [number, number, number][] };
+export type Weather = {
+  altitude: number;
+  temperature: number | null;
+  humidity: number;
+  pressure: number | null;
+};
 export const initial = {
+  weather: undefined as Weather | undefined,
+  directAir: false,
   polar: null as Curve[] | null,
   polarName: "",
   optimizeCl: false,

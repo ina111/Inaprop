@@ -238,3 +238,50 @@ summary small + svg:last-child {
     width: 100%;
   }
 }
+.atmosphere {
+  border-top: 1px solid #e4e9f0;
+  padding-bottom: 14px;
+}
+.atmosphere h2 small {
+  margin-left: auto;
+  font-size: 11px;
+  color: #00776e;
+}
+.atmosphere .airPresets {
+  margin-bottom: 10px;
+}
+.atmosphere .inputs {
+  margin-bottom: 0;
+}
+.atmosphere p {
+  font-size: 11.5px;
+  line-height: 1.65;
+  margin: 9px 0;
+}
+.atmosphere p button {
+  color: #006f66;
+  text-decoration: underline;
+}
+.airDetails {
+  border: 0;
+}
+.airDetails summary {
+  font-size: 12px;
+  height: 34px;
+  color: #45627d;
+}
+.airReadout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px;
+  background: #ecf6f6;
+  color: #195a59;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.manualAir {
+  display: grid;
+  gap: 9px;
+}

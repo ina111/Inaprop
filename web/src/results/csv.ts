@@ -1,9 +1,11 @@
+import { conditions } from "../design/weather";
 import { indicators } from "./performance";
 import { degrees, type CalculatedCase } from "../model";
 export function serializeCsv(c: CalculatedCase) {
   const d = c.design,
     r = c.result;
   const { torque, J, CT, CP } = indicators(c);
+  const w = d.weather && !d.directAir ? conditions(d.weather) : null;
   const lines = [
     ["Number of blades", d.blades],
     ["radius(m)", d.radius],
@@ -15,6 +17,14 @@ export function serializeCsv(c: CalculatedCase) {
     ["hub rad.(m)", d.hub],
     ["air density(kg/m3)", d.rho],
     ["kinematic viscosity(m2/s)", d.nu],
+    ...(w
+      ? [
+          ["altitude(m)", w.altitude],
+          ["temperature(C)", w.temperature],
+          ["relative humidity(%)", w.humidity],
+          ["pressure(hPa)", w.pressure],
+        ]
+      : []),
     ["design METHOD", d.method],
     ["Output power(W)", r.power],
     ["Torque(N m)", torque],

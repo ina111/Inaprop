@@ -1,7 +1,12 @@
+import { deriveAir } from "./weather";
 import type { Design } from "../model";
 
 // Fast checks while typing. Rust still validates every request.
 export function inputError(d: Design) {
+  if (d.weather && !d.directAir) {
+    const air = deriveAir(d.weather);
+    if ("message" in air) return air;
+  }
   const positive = {
     radius: "半径",
     power: "入力動力",

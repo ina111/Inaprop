@@ -101,8 +101,8 @@ export function Comparison({
                   <td>{Number(c.design.rpm.toPrecision(7))}</td>
                   <td>{c.design.radius * 2}</td>
                   <td>{c.design.pitch}</td>
-                  <td>{c.design.rho}</td>
-                  <td>{c.design.nu}</td>
+                  <td>{Number(c.design.rho.toPrecision(6))}</td>
+                  <td>{Number(c.design.nu.toPrecision(6))}</td>
                   <td>
                     <Button
                       title={c.name + " の CSV 出力"}

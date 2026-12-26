@@ -86,7 +86,7 @@ export function Results({
             <span>{d.blades} 枚翼</span>
             <span>{d.speed} m/s</span>
             <span>{d.rpm} rpm</span>
-            <span>ρ {d.rho} kg/m³</span>
+            <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>
             <span>
               {d.method === "NAL"
                 ? "FX63-137"

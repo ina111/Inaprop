@@ -1,15 +1,10 @@
+import { Atmosphere } from "./Atmosphere";
 import { NumberField } from "../components/ui/NumberField";
 import type { Workspace } from "../app/useWorkspace";
-import {
-  Activity,
-  ChevronDown,
-  Settings2,
-  SlidersHorizontal,
-  Wind,
-} from "lucide-react";
+import { Activity, SlidersHorizontal, Wind } from "lucide-react";
 import { Sections } from "./Sections";
 import { Button } from "../components/ui/button";
-import { initial, haps, methods, nalExample, type Design } from "../model";
+import { methods, nalExample, type Design } from "../model";
 export function DesignForm({
   current,
   draft,
@@ -21,6 +16,8 @@ export function DesignForm({
   function field(
     key: Exclude<
       keyof Design,
+      | "weather"
+      | "directAir"
       | "method"
       | "sections"
       | "polar"
@@ -157,37 +154,7 @@ export function DesignForm({
         {field("rpm", "回転数", "rpm")}
         {performance && field("pitch", "取付角の増分", "°")}
       </div>
-      <details open={performance}>
-        <summary>
-          <Settings2 />
-          空気物性{" "}
-          <small>
-            {draft.rho === haps.rho && draft.nu === haps.nu
-              ? "高度 20 km"
-              : draft.rho === initial.rho && draft.nu === initial.nu
-                ? "地上"
-                : "ρ " + draft.rho}
-          </small>
-          <ChevronDown />
-        </summary>
-        <div className="inputs">
-          <div className="airPresets">
-            {[initial, haps].map((data, i) => (
-              <Button
-                type="button"
-                key={i}
-                size="sm"
-                variant="outline"
-                onClick={() => edit({ ...draft, rho: data.rho, nu: data.nu })}
-              >
-                {i ? "20 km（NAL）" : "地上"}
-              </Button>
-            ))}
-          </div>
-          {field("rho", "空気密度", "kg/m³")}
-          {field("nu", "動粘性係数", "m²/s")}
-        </div>
-      </details>
+      <Atmosphere draft={draft} edit={edit} invalid={invalid} />
       {!performance && draft.method !== "NAL" && (
         <Sections key={current.id} design={draft} update={edit} />
       )}

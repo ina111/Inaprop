@@ -303,3 +303,42 @@ test("automatic edits validate, keep focus and save only the latest successful d
   await page.getByText("設計", { exact: true }).first().click();
   await expect(rpm).toHaveValue("130");
 });
+
+test("weather, altitude, saved properties and manual override", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const status = page.locator(".status");
+  await expect(status).toHaveText("計算済み");
+  await expect(page.getByLabel("空気密度")).toBeHidden();
+  await page.getByLabel("気温").fill("20");
+  await page.getByLabel("相対湿度").fill("50");
+  await expect(status).toHaveText("計算済み");
+  await expect(page.locator(".airReadout")).toContainText("1.198");
+  await page.getByLabel("相対湿度").fill("101");
+  await expect(page.getByRole("alert")).toContainText("相対湿度");
+  await expect(page.locator(".export")).toBeDisabled();
+  await page.reload();
+  await expect(page.getByLabel("相対湿度")).toHaveValue("50");
+  await page.getByText("詳細・物性値の直接入力").click();
+  await page.getByLabel("空気密度").fill("1.15");
+  await page.getByLabel("動粘性係数").fill("0.000016");
+  await expect(status).toHaveText("計算済み");
+  await page.reload();
+  await expect(page.getByLabel("空気密度")).toHaveValue("1.15");
+  await expect(page.getByLabel("動粘性係数")).toHaveValue("0.000016");
+  await page.getByText("気象条件から計算する").click();
+  await expect(page.getByLabel("気温")).toHaveValue("20");
+  await expect(status).toHaveText("計算済み");
+  await page.getByRole("button", { name: "HAPS 20 km" }).click();
+  await expect(page.getByLabel("飛行高度")).toHaveValue("20000");
+  await expect(page.locator(".metric strong").first()).toHaveText("136.00");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("飛行高度").fill("10000");
+  await expect(page.getByLabel("気温")).toHaveValue("-49.9");
+  expect(Number(await page.getByLabel("現地気圧").inputValue())).toBeCloseTo(
+    265,
+    1,
+  );
+  await expect(status).toHaveText("固定形状の解析値");
+});

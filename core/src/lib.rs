@@ -1,5 +1,6 @@
 //! JSON entry point used by the browser worker.
 use wasm_bindgen::prelude::*;
+mod air;
 mod solver;
 use solver::Input;
 
