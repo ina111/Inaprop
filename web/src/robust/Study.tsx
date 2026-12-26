@@ -1,4 +1,5 @@
-import { rank, Metrics, type Goal } from "./Choice";
+import { rank, type Goal } from "./rank";
+import { Metrics } from "./Choice";
 import { useMemo, useState, useRef } from "react";
 import { Download, Save, ArrowRight, ArrowLeft } from "lucide-react";
 import type { Workspace } from "../app/useWorkspace";

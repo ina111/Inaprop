@@ -1,7 +1,7 @@
-import { eligible, type Report } from "./evaluatePlan";
+import { type Report } from "./evaluatePlan";
 import { hasDemand, type Plan } from "./plan";
 import { fmt } from "./Report";
-export type Goal = "efficiency" | "floor" | "work";
+import type { Goal } from "./rank";
 export function GoalField({
   goal,
   p,
@@ -30,24 +30,6 @@ export function GoalField({
       </select>
     </label>
   );
-}
-export function rank(reports: Report[], goal: Goal) {
-  const score = (r: Report) =>
-    Number(
-      (goal === "work"
-        ? -r.energy!
-        : goal === "floor"
-          ? r.worst!
-          : r.mean!
-      ).toPrecision(6),
-    );
-  return reports
-    .filter(eligible)
-    .sort(
-      (a, b) =>
-        score(b) - score(a) ||
-        (goal === "floor" ? b.mean! - a.mean! : b.worst! - a.worst!),
-    );
 }
 export function Metrics({
   r,

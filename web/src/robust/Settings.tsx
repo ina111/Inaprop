@@ -1,4 +1,5 @@
-import { GoalField, type Goal } from "./Choice";
+import { type Goal } from "./rank";
+import { GoalField } from "./Choice";
 import { drives, DriveFields } from "../design/DriveFields";
 import { NumberField } from "../components/ui/NumberField";
 import type { CalculatedCase } from "../model";

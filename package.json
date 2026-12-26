@@ -3,12 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "inaprop": "bun cli/inaprop.mjs",
     "wasm": "wasm-pack build core --target web",
     "dev": "bun run wasm && vp dev",
     "build": "bun run wasm && tsc --noEmit && vp build",
     "test": "cargo test --release --manifest-path core/Cargo.toml",
     "test:e2e": "playwright test",
-    "check": "cargo fmt --manifest-path core/Cargo.toml --check && cargo clippy --manifest-path core/Cargo.toml --all-targets -- -D warnings && bun run test && bun run build && bun validation/theory.mjs --check && bun validation/robust.mjs",
+    "check": "cargo fmt --manifest-path core/Cargo.toml --check && cargo clippy --manifest-path core/Cargo.toml --all-targets -- -D warnings && bun run test && bun run build && bun validation/theory.mjs --check && bun validation/robust.mjs && bun validation/project.mjs",
     "validate:theory": "bun run wasm && bun validation/theory.mjs",
     "validate:physics": "bun run wasm && bun validation/run.mjs"
   },
@@ -23,7 +24,8 @@
     "replicad": "^1.2.2",
     "replicad-opencascadejs": "^1.2.1",
     "tailwind-merge": "^3.7.3",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

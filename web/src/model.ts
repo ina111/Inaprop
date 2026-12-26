@@ -110,6 +110,7 @@ export type Result = {
   extrapolated: number;
 };
 export type Case = {
+  analysis?: import("./project").AnalysisSettings;
   study?: import("./robust/plan").Plan;
   clockwise?: boolean;
   id: number;
