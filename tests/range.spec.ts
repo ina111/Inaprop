@@ -36,3 +36,69 @@ test("changing a running sweep preserves the final RPM grid in CSV", async ({
   expect(+rows[64][6]).toBeCloseTo(250, 3);
   expect(rows[64].at(-1)).toBe("ok");
 });
+
+test("気温と相対湿度の曲線で物性値を更新し、選択した気象値を引き継ぐ", async ({
+  page,
+}) => {
+  await openReference(page);
+  await page.getByText("性能解析", { exact: true }).first().click();
+  const axis = page.getByLabel("変化させる条件");
+  await axis.selectOption("temperature");
+  const temp = page.getByRole("slider", { name: "気温の選択" });
+  await expect(temp).toHaveAttribute("aria-valuenow", "15");
+  await page.getByRole("spinbutton", { name: "相対湿度" }).fill("50");
+  await temp.press("End");
+  await expect(page.locator(".sample strong")).toHaveText("30 °C");
+  await axis.selectOption("humidity");
+  await expect(page.getByRole("spinbutton", { name: "気温" })).toHaveValue(
+    "30",
+  );
+  const humidity = page.getByRole("slider", { name: "相対湿度の選択" });
+  await expect(humidity).toHaveAttribute("aria-valuenow", "50");
+  await page.getByLabel("上限", { exact: true }).fill("101");
+  await expect(page.locator("main .limit").first()).toContainText("0〜100");
+  await page.getByLabel("上限", { exact: true }).fill("100");
+  await humidity.press("End");
+  const download = page.waitForEvent("download");
+  await page.getByText("曲線 CSV").click();
+  const lines = (await readFile(await (await download).path(), "utf8")).split(
+    "\r\n",
+  );
+  const dry = lines[1].split(",").map(Number),
+    wet = lines.at(-1)!.split(",").map(Number);
+  expect(wet[3]).toBeLessThan(dry[3]);
+  expect(wet[4]).toBeGreaterThan(dry[4]);
+  expect(wet[5]).not.toEqual(dry[5]);
+  expect(wet.slice(-4, -1)).toEqual([30, 100, 1013.25]);
+  await axis.selectOption("speed");
+  await expect(page.getByRole("spinbutton", { name: "相対湿度" })).toHaveValue(
+    "100",
+  );
+});
+
+test("HAPSは標準大気の20 kmを中心に高度を比較する", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "新規作成" }).click();
+  await page.getByRole("button", { name: "HAPS 20 km" }).click();
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("変化させる条件").selectOption("altitude");
+  const height = page.getByRole("slider", { name: "飛行高度の選択" });
+  await expect(height).toHaveAttribute("aria-valuenow", "20000");
+  await expect(page.locator(".selectedAir")).toContainText("-56.5 °C");
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await height.press("Home");
+  await expect(page.locator(".sample strong")).toHaveText("18000 m");
+  await page.getByLabel("変化させる条件").selectOption("temperature");
+  await expect(page.getByRole("spinbutton", { name: "現地気圧" })).toHaveValue(
+    /^75\./,
+  );
+});

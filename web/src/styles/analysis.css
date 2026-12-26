@@ -311,3 +311,10 @@
 .comparison .caseLink:hover {
   text-decoration: underline;
 }
+
+.selectedAir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+}

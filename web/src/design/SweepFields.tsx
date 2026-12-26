@@ -2,6 +2,7 @@ import type { Design } from "../model";
 import {
   axes,
   operatingAxes,
+  environmentAxes,
   defaultRange,
   type RangeSettings,
   type Axis,
@@ -34,6 +35,13 @@ export function SweepFields({
                     {axes[k][0]}
                   </option>
                 ))}
+            </optgroup>
+            <optgroup label="飛行環境">
+              {environmentAxes.map((k) => (
+                <option key={k} value={k}>
+                  {axes[k][0]}
+                </option>
+              ))}
             </optgroup>
           </select>
         </label>

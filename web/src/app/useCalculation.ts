@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import type { Case, Design } from "../model";
 import { operatingDesign, snapshot } from "../project";
 import {
+  atValue,
+  axisValue,
+  environmental,
   curveSize,
   selectedIndex,
   defaultRange,
@@ -31,7 +34,7 @@ export function useCalculation(
     JSON.stringify(current.design) !== JSON.stringify(draft);
   const invalid = inputError(draft);
   const error =
-    invalid?.message ?? (range ? rangeError(range) : solverError);
+    invalid?.message ?? (range ? rangeError(range, draft) : solverError);
   const pending = mode === "design" && (dirty || !current.result) && !error;
 
   function edit(d: typeof draft) {
@@ -70,19 +73,36 @@ export function useCalculation(
   function changeRange(next: RangeSettings) {
     if (range && range.axis !== next.axis) {
       let fixed: Design = draft;
-      if (!rangeError(range)) {
+      if (!rangeError(range, draft)) {
         const count = curveSize(draft);
         const index = selectedIndex(
           range,
-          cursor ?? draft[range.axis],
+          cursor ?? axisValue(draft, range.axis),
           count,
         );
         const value =
           +range.lower + (+range.upper - +range.lower) * (index / (count - 1));
-        fixed = { ...draft, [range.axis]: +value.toPrecision(14) };
+        fixed = atValue(draft, range.axis, +value.toPrecision(14));
       }
       // A field hidden by the new axis must not leave an uneditable error.
-      if (invalid?.key === next.axis) {
+      if (environmental(next.axis)) {
+        if (
+          invalid?.key &&
+          [
+            "temperature",
+            "pressure",
+            "humidity",
+            "altitude",
+            "rho",
+            "nu",
+          ].includes(invalid.key)
+        ) {
+          const { weather, directAir, rho, nu } =
+            current.analysis ?? current.design;
+          fixed = { ...fixed, weather, directAir, rho, nu };
+        }
+        next = defaultRange(fixed, next.axis);
+      } else if (invalid?.key === next.axis) {
         fixed = { ...fixed, [next.axis]: current.design[next.axis] };
         next = defaultRange(fixed, next.axis);
       }

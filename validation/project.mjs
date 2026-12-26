@@ -75,3 +75,17 @@ for (const [name, optimizeCl] of [
     assert(bend("chord") < 0.003 && bend("theta") < 0.006, name + " at " + i);
   }
 }
+high.analysis.range = {
+  axis: "altitude",
+  lower: "18000",
+  upper: "22000",
+  count: 5,
+};
+const altitudes = cli(run, high).range.values;
+assert.deepEqual(
+  altitudes.map((v) => v.x),
+  [18000, 19000, 20000, 21000, 22000],
+);
+assert(altitudes[0].thrust > altitudes[4].thrust);
+high.analysis.range.upper = "32001";
+cli(run, high, true);

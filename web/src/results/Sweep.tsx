@@ -1,3 +1,4 @@
+import { conditions } from "../design/weather";
 import { HorizontalAxis } from "./HorizontalAxis";
 import { drives, operatingLabel } from "../design/DriveFields";
 import { verticalAxis } from "./axis";
@@ -11,6 +12,8 @@ import {
   axes,
   curveSize,
   selectedIndex,
+  axisValue,
+  environmental,
   operatingAxes,
   type RangeSettings,
 } from "../solver/range";
@@ -62,9 +65,9 @@ export function Sweep({
     hi,
     count,
   );
-  const index = selectedIndex(range, cursor ?? design[axis], count);
+  const index = selectedIndex(range, cursor ?? axisValue(design, axis), count);
   function pick(i: number) {
-    selectValue(rows[i].design[axis]);
+    selectValue(axisValue(rows[i].design, axis));
   }
   const sample = rows[index],
     value = sample?.values;
@@ -91,7 +94,11 @@ export function Sweep({
     reading == null
       ? "—"
       : fmt(reading) + (metric === "CT" || metric === "CP" ? "" : " " + suffix);
-  const position = sample && fmt(sample.design[axis]) + " " + unit;
+  const position = sample && fmt(axisValue(sample.design, axis)) + " " + unit;
+  const weather =
+    environmental(axis) && sample?.design.weather
+      ? conditions(sample.design.weather)
+      : null;
   function select(i: number) {
     pick(Math.max(0, Math.min(count - 1, Math.round(i))));
   }
@@ -147,7 +154,7 @@ export function Sweep({
             variant="ghost"
             size="sm"
             disabled={!rows.length}
-            onClick={() => exportCurve(base.name, rows)}
+            onClick={() => exportCurve(base.name, rows, axis)}
           >
             <Download />
             曲線 CSV
@@ -160,7 +167,17 @@ export function Sweep({
               .map((k) => axes[k][0] + " " + design[k] + " " + axes[k][1])
               .join("　")}
             {design.drive && "　" + drives[design.drive.kind]}
-            {"　"}ρ {Number(design.rho.toPrecision(5))} kg/m³
+            {environmental(axis) ? (
+              axis === "altitude" ? (
+                "　標準大気・乾燥空気"
+              ) : (
+                "　現地気圧と" +
+                (axis === "temperature" ? "相対湿度" : "気温") +
+                "を固定"
+              )
+            ) : (
+              <>　ρ {Number(design.rho.toPrecision(5))} kg/m³</>
+            )}
           </span>
         </div>
         {failure ? (
@@ -178,7 +195,7 @@ export function Sweep({
               aria-label={name + "の選択"}
               aria-valuemin={lo}
               aria-valuemax={hi}
-              aria-valuenow={sample.design[axis]}
+              aria-valuenow={axisValue(sample.design, axis)}
               aria-valuetext={position + "、" + label + " " + formatted}
               onPointerDown={(e) => {
                 if (!e.isPrimary || e.button !== 0) return;
@@ -302,6 +319,19 @@ export function Sweep({
                 </div>
               )}
             </div>
+            {weather && (
+              <div className="sweepSummary selectedAir">
+                {axis !== "temperature" && (
+                  <span>気温 {fmt(weather.temperature)} °C</span>
+                )}
+                {axis !== "humidity" && (
+                  <span>相対湿度 {fmt(weather.humidity)} %</span>
+                )}
+                <span>現地気圧 {weather.pressure} hPa</span>
+                <span>ρ {fmt(sample.design.rho)} kg/m³</span>
+                <span>ν {sample.design.nu.toExponential(4)} m²/s</span>
+              </div>
+            )}
             <div className="curveNotes">
               {allLimited ? (
                 <span className="curveWarning">
@@ -334,7 +364,7 @@ export function Sweep({
       {selected && rows.length === count && (
         <>
           <h2 className="selectedTitle">
-            解析結果　{name} {fmt(selected.design[axis])} {unit}　
+            解析結果　{name} {fmt(axisValue(selected.design, axis))} {unit}　
             {operatingLabel(selected.design)}
           </h2>
           {children(selected)}

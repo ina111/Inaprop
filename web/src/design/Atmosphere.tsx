@@ -4,7 +4,11 @@ import { NumberField } from "../components/ui/NumberField";
 import { initial, haps, nalExample, type Weather, type Design } from "../model";
 import type { Workspace } from "../app/useWorkspace";
 import { conditions, deriveAir, standard } from "./weather";
-type Props = Pick<Workspace["sidebar"]["form"], "draft" | "edit" | "invalid">;
+import { environmental, referenceWeather, type Axis } from "../solver/range";
+type Props = { axis?: Axis } & Pick<
+  Workspace["sidebar"]["form"],
+  "draft" | "edit" | "invalid"
+>;
 const modes = {
   altitude: "高度から",
   weather: "気象値から",
@@ -12,11 +16,11 @@ const modes = {
 };
 type Mode = keyof typeof modes;
 type Air = Pick<Design, "weather" | "directAir" | "rho" | "nu">;
-export function Atmosphere({ draft: d, edit, invalid }: Props) {
+export function Atmosphere({ draft: d, edit, invalid, axis }: Props) {
   const preset = [initial, haps, nalExample].find(
     (p) => p.rho === d.rho && p.nu === d.nu,
   );
-  const w = d.weather ?? standard(preset === haps ? 20000 : 0);
+  const w = referenceWeather(d);
   const values = conditions(w);
   const mode: Mode =
     d.directAir || (!d.weather && !preset)
@@ -75,6 +79,39 @@ export function Atmosphere({ draft: d, edit, invalid }: Props) {
       />
     );
   }
+  if (axis && environmental(axis))
+    return (
+      <section className="atmosphere">
+        <h2>
+          <CloudSun />
+          飛行環境
+        </h2>
+        {axis === "altitude" ? (
+          <p>
+            標準大気を使い、高度に応じて気温と気圧を変えます。相対湿度は 0 %
+            です。
+          </p>
+        ) : (
+          <>
+            <p>
+              {axis === "temperature" ? "相対湿度" : "気温"}
+              と現地気圧を固定します。
+            </p>
+            <div className="inputs">
+              {axis === "temperature"
+                ? field("humidity", "相対湿度", "%")
+                : field("temperature", "気温", "°C")}
+              {field("pressure", "現地気圧", "hPa")}
+            </div>
+          </>
+        )}
+        {(!d.weather || d.directAir) && (
+          <p>
+            設計時の物性値は使わず、各条件で空気密度と動粘性係数を計算します。
+          </p>
+        )}
+      </section>
+    );
   const fixed = !d.weather && preset && mode === "altitude";
   return (
     <section className="atmosphere">

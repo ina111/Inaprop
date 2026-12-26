@@ -11,7 +11,7 @@ import {
   maxBytes,
 } from "../web/src/project.ts";
 import { evaluate } from "../web/src/solver/evaluate.ts";
-import { rangeDesigns } from "../web/src/solver/range.ts";
+import { axisValue, rangeDesigns } from "../web/src/solver/range.ts";
 import { performanceValues } from "../web/src/results/performance.ts";
 
 const help = `bun run inaprop <command> [file|-]
@@ -70,7 +70,7 @@ function run(p, result, full) {
   if (!r) return { ...output, analysis: point(d) };
   const values = rangeDesigns(d, r.axis, +r.lower, +r.upper, r.count).map(
     (design) => {
-      const x = design[r.axis];
+      const x = axisValue(design, r.axis);
       try {
         return { x, ...point(design) };
       } catch (error) {

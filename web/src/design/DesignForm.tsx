@@ -194,7 +194,8 @@ export function DesignForm({
             field("pitch", "取付角の増分", "°")}
         </div>
         <Atmosphere
-          key={current.id + ":" + performance}
+          key={current.id + ":" + performance + ":" + range?.axis}
+          axis={range?.axis}
           draft={draft}
           edit={edit}
           invalid={invalid}

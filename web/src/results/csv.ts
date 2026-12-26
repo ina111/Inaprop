@@ -1,3 +1,4 @@
+import { environmental, type Axis } from "../solver/range";
 import type { Sample } from "../solver/useCurve";
 import { download } from "../download";
 import { conditions } from "../design/weather";
@@ -114,11 +115,24 @@ export function downloadCsv(c: CalculatedCase) {
 export function saveCsv(name: string, content: string) {
   download(new Blob([content], { type: "text/csv" }), name + ".csv");
 }
-export function exportCurve(name: string, rows: Sample[]) {
+export function exportCurve(name: string, rows: Sample[], axis: Axis) {
+  const air = environmental(axis);
+  function weatherColumns(d: CalculatedCase["design"]) {
+    if (!air || !d.weather) return [];
+    const w = conditions(d.weather);
+    return [
+      axis === "altitude" ? w.altitude : "",
+      w.temperature,
+      w.humidity,
+      w.pressure,
+    ];
+  }
   saveCsv(
     name + "-curve",
     [
-      "speed(m/s),rpm,pitch(deg),rho,nu,thrust(N),power(W),efficiency(%),torque(N m),J,CT,CP,limited,extrapolated,status",
+      "speed(m/s),rpm,pitch(deg),rho,nu,thrust(N),power(W),efficiency(%),torque(N m),J,CT,CP,limited,extrapolated," +
+        (air ? "altitude(m),temperature(C),humidity(%),pressure(hPa)," : "") +
+        "status",
       ...rows.map(({ design: d, values: v }) =>
         [
           d.speed,
@@ -135,6 +149,7 @@ export function exportCurve(name: string, rows: Sample[]) {
           v?.CP,
           v?.limited,
           v?.extrapolated,
+          ...weatherColumns(d),
           v ? "ok" : "failed",
         ].join(","),
       ),

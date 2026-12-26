@@ -5,6 +5,7 @@ import { inputError } from "./design/validate";
 import { deriveAir } from "./design/weather";
 import {
   operatingAxes,
+  environmentAxes,
   curveSize,
   rangeError,
   sampleCounts,
@@ -87,7 +88,7 @@ const design = z.strictObject({
   catalogThickness: num.optional(),
 });
 const range = z.strictObject({
-  axis: z.enum(operatingAxes),
+  axis: z.enum([...operatingAxes, ...environmentAxes]),
   lower: str,
   upper: str,
   count: z.literal(sampleCounts),
@@ -225,7 +226,7 @@ export function parseProject(value: unknown): Project {
     normalize(d);
     const r = p.analysis.range;
     if (r) {
-      const error = rangeError(r);
+      const error = rangeError(r, d);
       if (error) throw new Error(error);
       if (r.axis === "rpm" && d.drive)
         throw new Error("駆動特性の指定中は回転数を掃引できません。");
