@@ -1,4 +1,4 @@
-// UIUC Propeller Database Vol. 1, APC Slow Flyer 10x4.7. Source URLs in docs/physics.md.
+// UIUC Propeller Database Vol. 1, APC Slow Flyer 10x4.7. Source URLs in validation/reports/physics.md.
 // r/R, c/R, beta (deg)
 export const geometry = [
   [0.15, 0.109, 21.11],

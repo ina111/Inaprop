@@ -14,7 +14,7 @@ bun run validate:physics --plot
 bun run validate:physics --strict
 ```
 
-[検証コード](../validation/audit.ts)は本番と同じ Wasm の calculate を呼ぶ。通常は結果を標準出力に表示し、--plot で図も更新する。--strict は不合格項目があれば終了コード 1 を返す。今回の結果は **21 項目中 4 項目合格、17 項目不合格**。関連する項目を含むので独立した不具合の個数ではない。1% は差を見つけるために今回置いた数値チェックの閾値であり、論文の精度保証や風洞試験の不確かさではない。
+[検証コード](../../validation/audit.ts)は本番と同じ Wasm の calculate を呼ぶ。通常は結果を標準出力に表示し、--plot で図も更新する。--strict は不合格項目があれば終了コード 1 を返す。今回の結果は **21 項目中 4 項目合格、17 項目不合格**。関連する項目を含むので独立した不具合の個数ではない。1% は差を見つけるために今回置いた数値チェックの閾値であり、論文の精度保証や風洞試験の不確かさではない。
 
 ## 1. 同一条件での再解析
 
@@ -30,7 +30,7 @@ bun run validate:physics --strict
 
 ## 2. 性能解析と風洞試験
 
-[性能解析](../core/src/solver/vortex.rs)の analyze は α = θ − φ を算出するが、荷重には全断面で Cl = 0.6、Cd = 0.014、翼枚数 2 を使用する。入力した翼型特性や局所 Re は荷重に戻らない。原田法の標準形状で取付角を −3°、0°、+3° と変えても、すべて **28.06740 N、250.50507 W** だった。翼枚数を 3、動粘性係数を 2 倍、翼型設定を Cl = 0.8、Cd = 0.03 に個別変更しても推力・軸動力は変わらなかった。翼枚数の変更は検証コードから直接与えた。
+[性能解析](../../core/src/solver/vortex.rs)の analyze は α = θ − φ を算出するが、荷重には全断面で Cl = 0.6、Cd = 0.014、翼枚数 2 を使用する。入力した翼型特性や局所 Re は荷重に戻らない。原田法の標準形状で取付角を −3°、0°、+3° と変えても、すべて **28.06740 N、250.50507 W** だった。翼枚数を 3、動粘性係数を 2 倍、翼型設定を Cl = 0.8、Cd = 0.03 に個別変更しても推力・軸動力は変わらなかった。翼枚数の変更は検証コードから直接与えた。
 
 Adkins & Liebeck pp. 679–680、式 (22)–(25) は既知の翼弦・取付角から局所迎角と翼型特性を使って誘導速度を解く。Larrabee pp. 291–294 の設計点外計算も翼素荷重と誘導速度を整合させる。現行の反復は新しい循環を即時に次の速度計算に使い、緩和した循環は停止判定と出力に使うだけである。収束の判定量と反復に使う状態が違う。
 
@@ -38,7 +38,7 @@ Adkins & Liebeck pp. 679–680、式 (22)–(25) は既知の翼弦・取付角�
 
 ![前進率に対する推力係数・動力係数の実測と計算](wind-tunnel-baseline.svg)
 
-[UIUC Propeller Database Vol. 1](https://m-selig.ae.illinois.edu/props/volume-1/propDB-volume-1.html) の APC Slow Flyer 10×4.7 を使用した。出典は Brandt & Selig, AIAA 2011-1255。オンライン補正済みの[近似形状](https://m-selig.ae.illinois.edu/props/volume-1/data/apcsf_10x4.7_geom.txt)、[4014 rpm](https://m-selig.ae.illinois.edu/props/volume-1/data/apcsf_10x4.7_kt0836_4014.txt)、[6020 rpm](https://m-selig.ae.illinois.edu/props/volume-1/data/apcsf_10x4.7_rd0840_6020.txt) の数値を[検証用データ](../validation/uiuc.ts)に収録した。
+[UIUC Propeller Database Vol. 1](https://m-selig.ae.illinois.edu/props/volume-1/propDB-volume-1.html) の APC Slow Flyer 10×4.7 を使用した。出典は Brandt & Selig, AIAA 2011-1255。オンライン補正済みの[近似形状](https://m-selig.ae.illinois.edu/props/volume-1/data/apcsf_10x4.7_geom.txt)、[4014 rpm](https://m-selig.ae.illinois.edu/props/volume-1/data/apcsf_10x4.7_kt0836_4014.txt)、[6020 rpm](https://m-selig.ae.illinois.edu/props/volume-1/data/apcsf_10x4.7_rd0840_6020.txt) の数値を[検証用データ](../../validation/uiuc.ts)に収録した。
 
 公称 D = 0.254 m、最初の形状点 r/R = 0.15 を計算開始位置とし、翼弦比と取付角を 50 点に線形補間した。設計処理を通さず、各測定の前進率 J と系列の代表回転数 n (rev/s) から V = JnD を与えた。CT = T/(ρn²D⁴)、CP = P/(ρn³D⁵) を比較した。後述の設計用 Tc・Pc とは定義が異なる。
 
@@ -57,7 +57,7 @@ Adkins & Liebeck pp. 679–680、式 (22)–(25) は既知の翼弦・取付角�
 
 ## 3. 設計式の照合
 
-[独立計算](../validation/reference.ts)では標準断面の Cl・Cd を固定し、ハブから外端まで 8192 区間の中点積分、二分法で入力動力を満たすように解いた。4096 区間からの推力変化は下記各ケースで 0.001% 未満。積分の安定性の確認であり、空力モデルの精度を示すものではない。
+[独立計算](../../validation/reference.ts)では標準断面の Cl・Cd を固定し、ハブから外端まで 8192 区間の中点積分、二分法で入力動力を満たすように解いた。4096 区間からの推力変化は下記各ケースで 0.001% 未満。積分の安定性の確認であり、空力モデルの精度を示すものではない。
 
 | 手法 | ハブ半径 (m) | 現行推力 (N) | 独立計算 (N) | 推力差 | 現行軸動力 (W) |
 |---|---:|---:|---:|---:|---:|
@@ -68,9 +68,9 @@ Adkins & Liebeck pp. 679–680、式 (22)–(25) は既知の翼弦・取付角�
 
 ### Adkins & Liebeck
 
-[Design of Optimum Propellers (1994)](https://www.humanpoweredflight.co.uk/hpfMedia/media/7/Adkins-and-Liebeck-paper.pdf) pp. 678–681 と [bem.rs](../core/src/solver/bem.rs) を照合した。独立計算は式 (1)、(7)、(8)、(18)–(21) で環状要素の軸方向運動量と角運動量を直接積分した。
+[Design of Optimum Propellers (1994)](https://www.humanpoweredflight.co.uk/hpfMedia/media/7/Adkins-and-Liebeck-paper.pdf) pp. 678–681 と [bem.rs](../../core/src/solver/bem.rs) を照合した。独立計算は式 (1)、(7)、(8)、(18)–(21) で環状要素の軸方向運動量と角運動量を直接積分した。
 
-- 式 (9) の基準面積は πR²。現行の [scale](../core/src/solver/mod.rs) は π(R−Rhub)²。ハブによる除外は ξ = r/R の積分下限に反映する。
+- 式 (9) の基準面積は πR²。現行の [scale](../../core/src/solver/mod.rs) は π(R−Rhub)²。ハブによる除外は ξ = r/R の積分下限に反映する。
 - 式 (10)、(11)、(15) では Tc = I₁ζ − I₂ζ²。実装は I₂ を計算せず J₂ を代入している。I₂ の被積分関数は λI₁′(1+ε/tanφ)sinφ cosφ/(2ξ)。J₂ とは一般に等しくない。
 - 式 (18)–(21) では翼端角 φt = atan(λ(1+ζ/2))。現行は λ atan(1+ζ/2) を sin に渡しており翼端損失係数が変わる。
 - 式 (16) では有限の Cl なら翼端の翼弦はゼロ。再標本化（旧版の `git show cde2446:core/src/solver/spline.rs`）の刻みは区間長を出力点数で割るため最終点を含まず、標準例では翼端と表示される位置で **51.6 mm**。循環も未出力。
@@ -79,7 +79,7 @@ Adkins & Liebeck pp. 679–680、式 (22)–(25) は既知の翼弦・取付角�
 
 ### Larrabee
 
-[Design of Propellers for Motorsoarers (NASA, 1979)](https://ntrs.nasa.gov/api/citations/19790015732/downloads/19790015732.pdf) 式 (3)–(20) と [larrabee.rs](../core/src/solver/larrabee.rs) を照合した。軽負荷近似の F、G、動力から ζ を求める二次式は対応する。独立計算では式 (15)–(19) を半径方向に積分した。
+[Design of Propellers for Motorsoarers (NASA, 1979)](https://ntrs.nasa.gov/api/citations/19790015732/downloads/19790015732.pdf) 式 (3)–(20) と [larrabee.rs](../../core/src/solver/larrabee.rs) を照合した。軽負荷近似の F、G、動力から ζ を求める二次式は対応する。独立計算では式 (15)–(19) を半径方向に積分した。
 
 現行は J の積分に 1/N、荷重に (R−Rhub)/(N−1) を使う。さらに面積の定義が異なる。両方の和で同じ標本を使うので、現行の出力動力と入力動力の比は **N/(N−1) × R/(R−Rhub)** になる。50 点、ハブ比 0.2 なら 1.27551。反復の誤差ではなく、入力 250 W が 318.88 W になる原因を式から説明できる。
 
@@ -87,10 +87,10 @@ Adkins & Liebeck pp. 679–680、式 (22)–(25) は既知の翼弦・取付角�
 
 ### 原田法
 
-[原田正志『低レイノルズ数プロペラの設計法』](https://jaxa.repo.nii.ac.jp/record/2199/files/63471000.pdf) §§3.1–3.7、4.1 と [vortex.rs](../core/src/solver/vortex.rs) を照合した。有限渦線の誘導速度、循環からの揚力、推力・軸動力への射影は式 (1)–(13) と対応する。標準例で戻り値の Re、翼弦、流入角から式 (9)–(13) の荷重を再集計すると現行出力と一致する。ただしこれは後流の誘導速度そのものの独立検証ではない。
+[原田正志『低レイノルズ数プロペラの設計法』](https://jaxa.repo.nii.ac.jp/record/2199/files/63471000.pdf) §§3.1–3.7、4.1 と [vortex.rs](../../core/src/solver/vortex.rs) を照合した。有限渦線の誘導速度、循環からの揚力、推力・軸動力への射影は式 (1)–(13) と対応する。標準例で戻り値の Re、翼弦、流入角から式 (9)–(13) の荷重を再集計すると現行出力と一致する。ただしこれは後流の誘導速度そのものの独立検証ではない。
 
 - N 個の翼素に N−1 分割の幅を使い、最終評価点は半径 1.6 m を越える 1.61633 m。表示半径とも半区間ずれる。後流は常に対向 2 枚分で、設計の荷重倍率だけが翼枚数に連動する。
-- §§3.5–3.6 の実験極曲線からの抗力最小化は未実装。[断面補間](../core/src/solver/sections.rs)は Cl を指定し、Cd の Re 補正に 100000 を固定する。補間位置も i/50 で、最終断面の位置は 0.98 相当。
+- §§3.5–3.6 の実験極曲線からの抗力最小化は未実装。[断面補間](../../core/src/solver/sections.rs)は Cl を指定し、Cd の Re 補正に 100000 を固定する。補間位置も i/50 で、最終断面の位置は 0.98 相当。
 - §4.1 の例は D = 3.2 m、4 Hz、7.2 m/s、指定推力 30 N、DAE51、効率 88.2%。現行は動力指定なので公表効率から換算した 244.90 W、Cl = 1、Cd = 0.014 固定で試すと 31.10 N、91.21%。これは異なる制約と翼型特性を使った感度確認に限られる。
 
 ## 4. 修正後の判定順

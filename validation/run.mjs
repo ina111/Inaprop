@@ -10,11 +10,11 @@ if (process.argv.includes("--plot")) {
   const { writeFileSync } = await import("node:fs");
   const { plotNal } = await import("./plot.ts");
   writeFileSync(
-    new URL("../docs/nal.svg", import.meta.url),
+    new URL("./reports/nal.svg", import.meta.url),
     plotNal(nalSeries),
   );
   writeFileSync(
-    new URL("../docs/nal.csv", import.meta.url),
+    new URL("./reports/nal.csv", import.meta.url),
     [
       "coefficient,pitch_deg,J,observed,computed,limited_stations",
       ...nalSeries.flatMap(({ name, pitch, points }) =>
@@ -26,7 +26,7 @@ if (process.argv.includes("--plot")) {
   );
   const { plot } = await import("./plot.ts");
   writeFileSync(
-    new URL("../docs/wind-tunnel.svg", import.meta.url),
+    new URL("./reports/wind-tunnel.svg", import.meta.url),
     plot(curves),
   );
 }

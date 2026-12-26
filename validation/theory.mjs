@@ -194,7 +194,7 @@ if (rows.length !== 225 || rows.some((row) => !Number.isFinite(row.normalPx)))
   throw Error("incomplete theory sweep");
 if (process.argv.includes("--check")) {
   const [header, ...baseline] = readFileSync(
-    new URL("../docs/theory.csv", import.meta.url),
+    new URL("./reports/theory.csv", import.meta.url),
     "utf8",
   )
     .trim()
@@ -219,11 +219,11 @@ if (process.argv.includes("--check")) {
 if (process.argv.includes("--plot")) {
   const { plotTheory } = await import("./theoryPlot.mjs");
   writeFileSync(
-    new URL("../docs/theory.svg", import.meta.url),
+    new URL("./reports/theory.svg", import.meta.url),
     plotTheory(rows),
   );
   writeFileSync(
-    new URL("../docs/theory-shape.csv", import.meta.url),
+    new URL("./reports/theory-shape.csv", import.meta.url),
     [
       "radius_m,table_chord_m,computed_chord_m,table_beta_rad,computed_beta_rad",
       ...stations.map((row) => row.map(fmt).join(",")),
@@ -231,7 +231,7 @@ if (process.argv.includes("--plot")) {
   );
   const cols = Object.keys(rows[0]);
   writeFileSync(
-    new URL("../docs/theory.csv", import.meta.url),
+    new URL("./reports/theory.csv", import.meta.url),
     [
       cols.join(","),
       ...rows.map((r) =>

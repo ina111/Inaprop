@@ -16,13 +16,13 @@
 | `Case.design` と `Case.result` | 設計入力と、その条件で生成した形状・性能 |
 | `Case.analysis` | 再開用の運転条件と任意の範囲。設計形状を上書きしない |
 | `Request.analysis` | Rust に固定形状の再解析を指示する断面配列。省略すると設計計算になる |
-| `Case.study` | 最適化で使う飛行区間、制約、変動幅。探索結果は含まない |
+| `Case.study` | ロバスト設計で使う飛行区間、制約、変動幅。探索結果は含まない |
 
 取付角増分は度、計算した断面角は rad、推進効率は %。駆動特性を使うときは解いた回転数からトルク・前進率を求める。通常の断面数は 50。NAL では独自の 41 断面を使い、BEM で再解析する場合も元の格子を保つ。
 
 ### 翼型データの読み込み
 
-[生成スクリプト](../validation/generate_airfoils.py)は断面形状と翼厚比を `airfoils.json`、Re 別の揚抗力表を `polars.json` に出力する。形状が必要な箇所では [outlines.ts](../web/src/design/outlines.ts) を参照する。全翼型のポーラを結合する [catalog.ts](../web/src/design/catalog.ts) は「翼型・断面」を初めて開くときに読み込む。計算と最適化の Worker には選択中の表が入力に含まれる。
+[生成スクリプト](../validation/generate_airfoils.py)は断面形状と翼厚比を `airfoils.json`、Re 別の揚抗力表を `polars.json` に出力する。形状が必要な箇所では [outlines.ts](../web/src/design/outlines.ts) を参照する。全翼型のポーラを結合する [catalog.ts](../web/src/design/catalog.ts) は「翼型・断面」を初めて開くときに読み込む。計算とロバスト設計の Worker には選択中の表が入力に含まれる。
 
 ## 変更先の早見表
 
@@ -30,16 +30,16 @@
 | --- | --- |
 | 設計法・翼型 | [Rust の解法](../core/src/solver/) と [型・手法一覧](../web/src/model.ts)、[プロジェクト形式](../web/src/project.ts)、[断面入力](../web/src/design/Sections.tsx) |
 | 範囲解析と指標 | [評価点](../web/src/solver/range.ts)、[性能指標](../web/src/results/performance.ts)、[グラフ](../web/src/results/Sweep.tsx)、[CSV](../web/src/results/csv.ts) |
-| 最適化 | [計画・候補反映](../web/src/robust/plan.ts)、[評価とパレート判定](../web/src/robust/evaluatePlan.ts)、[順位](../web/src/robust/rank.ts)、[並列実行](../web/src/robust/useStudy.ts) |
+| ロバスト設計 | [計画・候補反映](../web/src/robust/plan.ts)、[評価とパレート判定](../web/src/robust/evaluatePlan.ts)、[順位](../web/src/robust/rank.ts)、[並列実行](../web/src/robust/useStudy.ts) |
 | 候補の表示 | [候補一覧](../web/src/robust/Candidates.tsx)、[区間別結果](../web/src/robust/Breakdown.tsx)、[評価 CSV](../web/src/robust/csv.ts) |
 | 3D と CAD | [共通の断面配置](../web/src/cad/geometry.ts)、[シーン](../web/src/preview/scene.ts)、[カメラ・描画・解放](../web/src/preview/viewer.ts)、[操作部](../web/src/preview/Preview.tsx) |
 | 画面とスタイル | [画面構成](../web/src/app/App.tsx)、[結果の表示](../web/src/results/Results.tsx)、[共通 UI](../web/src/components/ui/)、[CSS 読み込み順](../web/src/style.css) |
 
 ## 検証の選び方
 
-- 通常は `bun run check` を実行する。Rust の整形・Clippy・テスト、Wasm 生成、型検査、本番ビルド、NAL 理論値、最適化、CLI を確認する。Rust のみなら `bun run test`。開発中の Rust の変更は `bun run wasm` 後に再読み込みする。
+- 通常は `bun run check` を実行する。Rust の整形・Clippy・テスト、Wasm 生成、型検査、本番ビルド、NAL 理論値、ロバスト設計、CLI を確認する。Rust のみなら `bun run test`。開発中の Rust の変更は `bun run wasm` 後に再読み込みする。
 - 画面と保存形式の変更後は `bun run test:e2e` を実行する。初回は `bun run playwright install chromium` が必要。ポート 5199 で本番ビルドを起動し、PC・スマホ操作、保存と復元、ブラウザの曲線 CSV と CLI 出力の一致を検査する。
 - Wasm 生成後、翼型ライブラリは `bun validation/airfoils.mjs`、CAD は `bun validation/cad.mjs` で追加検査できる。
-- [理論値・実測値の検証一覧](README.md)には基準値の出典と既知の不一致を記載する。風洞データとの比較は通常の回帰検査と別に実行する。図を更新する場合のみ `bun run validate:physics --plot` を使う。
+- [理論値・実測値の検証一覧](verification.md)には基準値の出典と既知の不一致を記載する。風洞データとの比較は通常の回帰検査と別に実行する。図を更新する場合のみ `bun run validate:physics --plot` を使う。
 
 生成物は `core/pkg/`、`core/target/`、`dist/`。静的配信に使うのは `dist/` のみ。
