@@ -5,6 +5,10 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
   let reply: Response;
   try {
     await ready;
+    // Override only the worker copy so switching back restores custom sections.
+    if (data.catalogThickness)
+      for (const section of data.sections)
+        section.thickness = data.catalogThickness;
     reply = { result: JSON.parse(calculate(JSON.stringify(data))) };
   } catch (error) {
     reply = { error: String(error) };

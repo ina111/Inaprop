@@ -1,3 +1,4 @@
+import { catalog, selectedFoil } from "./catalog";
 import { NumberField } from "../components/ui/NumberField";
 import { useState, useRef } from "react";
 import { Button } from "../components/ui/button";
@@ -53,28 +54,83 @@ export function PolarInput({
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const { polar, polarName } = design;
-  function set(grid: Curve[] | null, name: string) {
+  const selected = selectedFoil(design);
+  function set(grid: Curve[] | null, name: string, catalogThickness?: number) {
     setError("");
-    update({ ...design, polar: grid, polarName: name, cd90: null });
+    update({
+      ...design,
+      catalogThickness,
+      polar: grid,
+      polarName: name,
+      cd90: null,
+    });
   }
   return (
     <div className="polar">
       <label>
         翼型特性
         <select
-          value={polar ? (polarName === "FX63-137" ? "nal" : "file") : "model"}
+          value={
+            selected
+              ? polarName
+              : polar
+                ? polarName === "FX63-137"
+                  ? "nal"
+                  : "file"
+                : "model"
+          }
           onChange={(e) => {
             if (e.target.value === "nal") set(fx63137(), "FX63-137");
-            else set(null, "");
+            else if (Object.hasOwn(catalog, e.target.value)) {
+              const f = catalog[e.target.value];
+              set(f.polar, e.target.value, f.thickness);
+            } else set(null, "");
           }}
         >
           <option value="model">近似式（断面ごと）</option>
           <option value="nal">FX63-137（NAL TR-1071）</option>
-          {polar && polarName !== "FX63-137" && (
+          <optgroup label="NeuralFoil 推定値 · 翼厚比">
+            {Object.entries(catalog).map(([name, f]) => (
+              <option value={name} key={name}>
+                {name}　{(100 * f.thickness).toFixed(1)}%
+              </option>
+            ))}
+          </optgroup>
+          {polar && !selected && polarName !== "FX63-137" && (
             <option value="file">{polarName}</option>
           )}
         </select>
       </label>
+      {selected && (
+        <div className="foilCard">
+          <svg
+            role="img"
+            aria-label={polarName + " の翼型"}
+            viewBox="-3 -25 206 47"
+          >
+            <polygon
+              fill="#bce9e5"
+              stroke="#007a70"
+              strokeWidth="1.3"
+              points={[1, -1]
+                .flatMap((sign) =>
+                  selected.camber.map((_, j) => {
+                    const i = sign === 1 ? j : 48 - j;
+                    return [
+                      100 * (1 - Math.cos((Math.PI * i) / 48)),
+                      -200 *
+                        (selected.camber[i] + (sign * selected.width[i]) / 2),
+                    ].join(",");
+                  }),
+                )
+                .join(" ")}
+            />
+          </svg>
+          <b>NeuralFoil 推定 · 全断面</b>
+          <br />
+          Re 3万〜100万　迎角 −12°〜16°
+        </div>
+      )}
       <div className="flex items-center justify-between gap-2 mt-2">
         <small>
           {polar
@@ -140,10 +196,10 @@ export function PolarInput({
         </>
       )}
       {error && <div role="alert">{error}</div>}
-      <p>
-        CSV は Re,alpha_deg,Cl,Cd の4列です。実測表は全断面に適用し、Re
-        範囲外は端の値を使います。
-      </p>
+      {error && <p>CSV は Re,alpha_deg,Cl,Cd の4列です。</p>}
+      {polar && !selected && (
+        <p>全断面に適用します。Re 範囲外は端の値を使います。</p>
+      )}
     </div>
   );
 }

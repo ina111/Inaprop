@@ -19,7 +19,14 @@ export function serializeCsv(c: CalculatedCase) {
     ["kinematic viscosity(m2/s)", d.nu],
     ...(w
       ? [
-          ["altitude(m)", w.altitude],
+          [
+            "altitude(m)",
+            d.weather?.temperature === null &&
+            d.weather.pressure === null &&
+            w.humidity === 0
+              ? w.altitude
+              : "",
+          ],
           ["temperature(C)", w.temperature],
           ["relative humidity(%)", w.humidity],
           ["pressure(hPa)", w.pressure],
@@ -42,9 +49,11 @@ export function serializeCsv(c: CalculatedCase) {
           ? "NAL Fig.24 FX63-137"
           : "NAL Appendix B FX63-137"
         : d.polar
-          ? d.polarName === "FX63-137"
-            ? "NAL FX63-137"
-            : "CSV"
+          ? d.catalogThickness
+            ? "NeuralFoil 0.4.3 " + d.polarName
+            : d.polarName === "FX63-137"
+              ? "NAL FX63-137"
+              : "CSV"
           : "analytic",
     ],
     ["Cl search", !!(d.method === "Harada" && d.polar && d.optimizeCl)],

@@ -1,20 +1,54 @@
-import { CloudSun, ChevronDown } from "lucide-react";
+import { CloudSun, LockKeyhole } from "lucide-react";
+import { useRef } from "react";
 import { NumberField } from "../components/ui/NumberField";
-import { Button } from "../components/ui/button";
-import { initial, haps, nalExample, type Weather } from "../model";
+import { initial, haps, nalExample, type Weather, type Design } from "../model";
 import type { Workspace } from "../app/useWorkspace";
 import { conditions, deriveAir, standard } from "./weather";
 type Props = Pick<Workspace["sidebar"]["form"], "draft" | "edit" | "invalid">;
+const modes = {
+  altitude: "高度から",
+  weather: "気象値から",
+  direct: "物性値を直接",
+};
+type Mode = keyof typeof modes;
+type Air = Pick<Design, "weather" | "directAir" | "rho" | "nu">;
 export function Atmosphere({ draft: d, edit, invalid }: Props) {
   const preset = [initial, haps, nalExample].find(
     (p) => p.rho === d.rho && p.nu === d.nu,
   );
-  const direct = d.directAir || (!d.weather && !preset);
   const w = d.weather ?? standard(preset === haps ? 20000 : 0);
   const values = conditions(w);
+  const mode: Mode =
+    d.directAir || (!d.weather && !preset)
+      ? "direct"
+      : w.temperature !== null || w.pressure !== null || w.humidity !== 0
+        ? "weather"
+        : "altitude";
+  const saved = useRef<Partial<Record<Mode, Air>>>({});
+  const bad =
+    mode === "direct" ? !(d.rho > 0 && d.nu > 0) : "message" in deriveAir(w);
   function update(weather: Weather) {
     const air = deriveAir(weather);
     edit({ ...d, weather, directAir: false, ...("message" in air ? {} : air) });
+  }
+  function switchMode(next: Mode) {
+    if (next === mode) return;
+    if (!bad)
+      saved.current[mode] = {
+        weather: d.weather,
+        directAir: d.directAir,
+        rho: d.rho,
+        nu: d.nu,
+      };
+    const prior = saved.current[next];
+    if (prior) {
+      edit({ ...d, ...prior });
+      return;
+    }
+    const base = bad ? standard(0) : w;
+    if (next === "direct") edit({ ...d, weather: base, directAir: true });
+    else if (next === "weather") update(conditions(base));
+    else update(standard(base.altitude));
   }
   function field(key: keyof Weather, label: string, unit: string) {
     return (
@@ -24,11 +58,7 @@ export function Atmosphere({ draft: d, edit, invalid }: Props) {
         invalid={invalid?.key === key}
         value={values[key]}
         change={(n) =>
-          update(
-            key === "altitude"
-              ? { ...w, altitude: n, temperature: null, pressure: null }
-              : { ...w, [key]: n },
-          )
+          update(key === "altitude" ? standard(n) : { ...values, [key]: n })
         }
       />
     );
@@ -39,105 +69,113 @@ export function Atmosphere({ draft: d, edit, invalid }: Props) {
         label={label}
         unit={unit}
         value={d[key]}
+        precision={8}
         invalid={invalid?.key === key}
-        change={(n) =>
-          edit({
-            ...d,
-            weather: invalidWeather ? undefined : w,
-            directAir: true,
-            [key]: n,
-          })
-        }
+        change={(n) => edit({ ...d, directAir: true, [key]: n })}
       />
     );
   }
-  const invalidWeather = !direct && !!d.weather && "message" in deriveAir(w);
+  const fixed = !d.weather && preset && mode === "altitude";
   return (
     <section className="atmosphere">
       <h2>
         <CloudSun />
         飛行環境
-        <small>
-          {direct
-            ? "物性を直接指定"
-            : d.weather
-              ? "気象条件から算出"
-              : preset === initial
-                ? "地上・既定値"
-                : "NAL 規定値"}
-        </small>
       </h2>
-      <div className="airPresets">
-        <Button size="sm" variant="outline" onClick={() => update(standard(0))}>
-          地上
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => update(standard(20000))}
-        >
-          高度 20 km
-        </Button>
-      </div>
-      {direct ? (
-        <p>
-          密度と動粘性係数を直接指定中です。
-          <button type="button" onClick={() => update(w)}>
-            気象条件から計算する
+      <div className="airModes" role="group" aria-label="空気物性の指定方法">
+        {(Object.keys(modes) as Mode[]).map((m) => (
+          <button
+            type="button"
+            key={m}
+            aria-pressed={mode === m}
+            onClick={() => switchMode(m)}
+          >
+            {modes[m]}
           </button>
-        </p>
-      ) : (
+        ))}
+      </div>
+      {mode === "altitude" ? (
         <>
-          <div className="inputs">
+          <p>高度を入力すると、気温と気圧が決まります。湿度は 0 % 固定です。</p>
+          <div className="altRow">
             {field("altitude", "飛行高度", "m")}
+            <button type="button" onClick={() => update(standard(0))}>
+              地上
+            </button>
+            <button type="button" onClick={() => update(standard(20000))}>
+              20 km
+            </button>
+          </div>
+        </>
+      ) : mode === "weather" ? (
+        <>
+          <p>3つの気象値を入力します。高度は使いません。</p>
+          <div className="inputs">
             {field("temperature", "気温", "°C")}
             {field("humidity", "相対湿度", "%")}
-            {field("pressure", "現地気圧", "hPa")}
+            <div className="wide">
+              {field("pressure", "現地気圧（海面更正前）", "hPa")}
+            </div>
           </div>
-          <p>
-            高度を変えると気温・気圧を標準大気に戻します。
-            {!d.weather && "編集するまで元の物性値を保持します。"}
-          </p>
+        </>
+      ) : (
+        <>
+          <p>この2値を計算に使います。高度・気象値は反映されません。</p>
+          <div className="manualAir">
+            {manual("rho", "空気密度", "kg/m³")}
+            {manual("nu", "動粘性係数", "m²/s")}
+          </div>
+          <div className="referenceAir">
+            規定値を入力
+            {[initial, haps].map((p, i) => (
+              <button
+                type="button"
+                key={i}
+                onClick={() =>
+                  edit({ ...d, directAir: true, rho: p.rho, nu: p.nu })
+                }
+              >
+                {i ? "20 km（NAL）" : "地上"}
+              </button>
+            ))}
+          </div>
         </>
       )}
-      <details className="airDetails" open={direct}>
-        <summary>
-          詳細・物性値の直接入力
-          <ChevronDown />
-        </summary>
-        <div className="manualAir">
-          {manual("rho", "空気密度", "kg/m³")}
-          {manual("nu", "動粘性係数", "m²/s")}
-        </div>
-        <p>
-          物性値を編集すると直接指定に切り替わります。気象条件からの計算では湿度を密度に反映し、粘度は乾燥空気で近似します。
-        </p>
-        <div className="airPresets">
-          {[initial, haps].map((p, i) => (
-            <Button
-              key={i}
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                edit({
-                  ...d,
-                  weather: undefined,
-                  directAir: false,
-                  rho: p.rho,
-                  nu: p.nu,
-                })
-              }
-            >
-              {i ? "20 km（NAL）" : "地上・既定値"}
-            </Button>
-          ))}
-        </div>
-      </details>
-      {!invalidWeather && Number.isFinite(d.rho) && Number.isFinite(d.nu) && (
+      {mode !== "direct" && (
         <div className="airReadout">
-          <span>ρ {d.rho.toFixed(5)} kg/m³</span>
-          <span>ν {d.nu.toExponential(4)} m²/s</span>
+          <b>
+            <LockKeyhole size={12} />
+            {fixed
+              ? preset === initial
+                ? "地上の既定値"
+                : "NAL 規定値"
+              : "自動算出"}{" "}
+            · 読み取り専用
+          </b>
+          {bad ? (
+            <span>入力を確認してください</span>
+          ) : (
+            <dl>
+              {mode === "altitude" && (
+                <>
+                  <dt>気温</dt>
+                  <dd>{values.temperature} °C</dd>
+                  <dt>現地気圧</dt>
+                  <dd>{values.pressure} hPa</dd>
+                </>
+              )}
+              <dt>空気密度 ρ</dt>
+              <dd>{Number(d.rho.toPrecision(6))} kg/m³</dd>
+              <dt>動粘性係数 ν</dt>
+              <dd>{d.nu.toExponential(4)} m²/s</dd>
+            </dl>
+          )}
         </div>
+      )}
+      {fixed && (
+        <p>
+          気温・気圧は参考値です。高度を編集するまで規定の密度と動粘性係数を使います。
+        </p>
       )}
     </section>
   );

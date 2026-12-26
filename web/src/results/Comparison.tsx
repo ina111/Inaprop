@@ -88,6 +88,14 @@ export function Comparison({
                     <i style={{ background: colors[i % colors.length] }} />
                     {c.name}
                     <small>
+                      {c.design.method === "NAL"
+                        ? "FX63-137"
+                        : c.design.polar
+                          ? c.design.polarName +
+                            (c.design.catalogThickness ? "（推定）" : "")
+                          : "翼型近似式"}
+                    </small>
+                    <small>
                       {c.design.method}
                       {c === base ? " ・ 基準" : ""}
                       {c.result.limited ? " ・ 制限あり" : ""}

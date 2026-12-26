@@ -311,6 +311,9 @@ test("weather, altitude, saved properties and manual override", async ({
   const status = page.locator(".status");
   await expect(status).toHaveText("計算済み");
   await expect(page.getByLabel("空気密度")).toBeHidden();
+  await expect(page.getByLabel("気温")).toBeHidden();
+  await page.getByText("気象値から", { exact: true }).click();
+  await expect(page.getByLabel("飛行高度")).toBeHidden();
   await page.getByLabel("気温").fill("20");
   await page.getByLabel("相対湿度").fill("50");
   await expect(status).toHaveText("計算済み");
@@ -320,14 +323,14 @@ test("weather, altitude, saved properties and manual override", async ({
   await expect(page.locator(".export")).toBeDisabled();
   await page.reload();
   await expect(page.getByLabel("相対湿度")).toHaveValue("50");
-  await page.getByText("詳細・物性値の直接入力").click();
+  await page.getByText("物性値を直接", { exact: true }).click();
   await page.getByLabel("空気密度").fill("1.15");
   await page.getByLabel("動粘性係数").fill("0.000016");
   await expect(status).toHaveText("計算済み");
   await page.reload();
   await expect(page.getByLabel("空気密度")).toHaveValue("1.15");
   await expect(page.getByLabel("動粘性係数")).toHaveValue("0.000016");
-  await page.getByText("気象条件から計算する").click();
+  await page.getByText("気象値から", { exact: true }).click();
   await expect(page.getByLabel("気温")).toHaveValue("20");
   await expect(status).toHaveText("計算済み");
   await page.getByRole("button", { name: "HAPS 20 km" }).click();
@@ -335,10 +338,42 @@ test("weather, altitude, saved properties and manual override", async ({
   await expect(page.locator(".metric strong").first()).toHaveText("136.00");
   await page.getByText("性能解析", { exact: true }).first().click();
   await page.getByLabel("飛行高度").fill("10000");
+  await expect(page.locator(".airReadout")).toContainText("-49.9 °C");
+  await expect(page.locator(".airReadout")).toContainText("264.998 hPa");
+  await expect(page.getByLabel("気温")).toBeHidden();
+  await page.getByRole("button", { name: "気象値から" }).click();
   await expect(page.getByLabel("気温")).toHaveValue("-49.9");
-  expect(Number(await page.getByLabel("現地気圧").inputValue())).toBeCloseTo(
-    265,
-    1,
-  );
+  await expect(page.getByLabel("現地気圧")).toHaveValue("264.998");
   await expect(status).toHaveText("固定形状の解析値");
+});
+
+test("catalog drives polar, section shape, CSV and saved design", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const select = page.getByLabel("翼型特性");
+  await expect(select.locator("optgroup option")).toHaveCount(23);
+  await select.selectOption("DAE51");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.34");
+  await expect(page.locator(".foilCard")).toContainText("NeuralFoil");
+  const outline = page.locator(".foilPlot polygon");
+  const before = await outline.getAttribute("points");
+  await select.selectOption("AG24");
+  await expect(page.locator(".metric strong").last()).toHaveText("90.19");
+  await expect(outline).not.toHaveAttribute("points", before!);
+  const download = page.waitForEvent("download");
+  await page.locator(".export").click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toContain("NeuralFoil 0.4.3 AG24");
+  const row = csv
+    .split("theta(deg),alpha(deg)")[1]
+    .trim()
+    .split("\n")[25]
+    .split(",")
+    .map(Number);
+  expect(row[7] / row[1]).toBeCloseTo(0.0841, 3);
+  await page.reload();
+  await expect(select).toHaveValue("AG24");
+  await select.selectOption("model");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.84");
 });

@@ -27,6 +27,7 @@ export const initial = {
   directAir: false,
   polar: null as Curve[] | null,
   polarName: "",
+  catalogThickness: undefined as number | undefined,
   optimizeCl: false,
   narrowBucket: false,
   cd90: null as number | null,

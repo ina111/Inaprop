@@ -15,7 +15,7 @@ export function Inspector({
     d = item.design;
   const angle = p.theta * degrees;
   const outline = Array.from({ length: 96 }, (_, i) => {
-    const [x, h] = profile((i * Math.PI) / 48, p.thickness);
+    const [x, h] = profile((i * Math.PI) / 48, p.thickness, d);
     return [172 * (x - 0.5), -172 * h].join(",");
   }).join(" ");
   const scale = Math.min(1, 74 / (172 * Math.abs(Math.sin(p.theta)) + 30));
@@ -51,7 +51,7 @@ export function Inspector({
           </text>
         )}
         <text x="219" y="81" textAnchor="end" fill="#687c8e" fontSize="10">
-          模式図
+          {d.catalogThickness ? d.polarName : "模式図"}
         </text>
       </svg>
       <div className="station">

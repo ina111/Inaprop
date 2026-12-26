@@ -1,6 +1,13 @@
-// Shared schematic envelope. The lift/drag model does not supply coordinates.
-export function profile(angle: number, thickness: number) {
+import { selectedFoil } from "../design/catalog";
+import type { Design } from "../model";
+// Both views sample the same cosine grid. Other models use a schematic envelope.
+export function profile(angle: number, thickness: number, d: Design) {
   const x = (1 - Math.cos(angle)) / 2;
+  const f = selectedFoil(d);
+  if (f) {
+    const i = Math.round((Math.acos(1 - 2 * x) / Math.PI) * 48);
+    return [x, f.camber[i] + ((angle < Math.PI ? 1 : -1) * f.width[i]) / 2];
+  }
   const h =
     5 *
       (thickness || 0.12) *

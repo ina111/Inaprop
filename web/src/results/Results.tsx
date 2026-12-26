@@ -91,7 +91,7 @@ export function Results({
               {d.method === "NAL"
                 ? "FX63-137"
                 : d.polar
-                  ? d.polarName
+                  ? d.polarName + (d.catalogThickness ? "（推定）" : "")
                   : "翼型近似式"}
             </span>
           </div>

@@ -42,85 +42,102 @@ export function Sections({
     pick(j);
   }
   return (
-    <details>
-      <summary>
+    <section className="foilSection">
+      <h2>
         <Layers />
-        翼断面 <small>{s.length} 断面</small>
-        <ChevronDown />
-      </summary>
+        翼型<small>{d.polar ? "全断面に適用" : "断面ごとに設定"}</small>
+      </h2>
       <PolarInput design={d} update={update} />
-      {d.method === "Harada" && d.polar && (
-        <label className="mb-3 block">
-          循環に応じた設計 Cl
-          <select
-            value={d.optimizeCl ? "search" : "fixed"}
-            onChange={(e) =>
-              update({ ...d, optimizeCl: e.target.value === "search" })
-            }
-          >
-            <option value="fixed">断面の指定値を使用</option>
-            <option value="search">指定値から抗力最小を探索</option>
-          </select>
-        </label>
-      )}
-      <div className="flex gap-2 mb-3">
-        <select
-          aria-label="翼断面"
-          value={i}
-          onChange={(e) => pick(+e.target.value)}
-        >
-          {s.map((a, j) => (
-            <option key={j} value={j}>
-              {a.name} · 翼幅比 = {a.pos}
-            </option>
-          ))}
-        </select>
-        <Button size="icon" variant="outline" title="断面を追加" onClick={add}>
-          <Plus />
-        </Button>
-        <Button
-          size="icon"
-          variant="outline"
-          title="断面を削除"
-          disabled={!i || i === s.length - 1}
-          onClick={() => {
-            update({ ...d, sections: s.filter((_, j) => j !== i) });
-            pick(0);
-          }}
-        >
-          <Trash2 />
-        </Button>
-      </div>
-      <div className="inputs">
-        <label>
-          翼型名
-          <input
-            value={section.name}
-            onChange={(e) => patch({ name: e.target.value })}
-          />
-        </label>
-        <NumberField
-          label="翼幅比 (0〜1)"
-          value={section.pos}
-          disabled={!i || i === s.length - 1}
-          change={(pos) => patch({ pos })}
-        />
-        {(Object.keys(sectionFields) as (keyof typeof sectionFields)[]).map(
-          (k) =>
-            (!d.polar || k === "cl" || k === "thickness") && (
-              <NumberField
-                key={k}
-                label={sectionFields[k]}
-                value={section[k]}
-                change={(n) => patch({ [k]: n })}
-              />
-            ),
+      <details>
+        <summary>
+          断面ごとの設定 <small>{s.length} 断面</small>
+          <ChevronDown />
+        </summary>
+
+        {d.method === "Harada" && d.polar && (
+          <label className="mb-3 block">
+            循環に応じた設計 Cl
+            <select
+              value={d.optimizeCl ? "search" : "fixed"}
+              onChange={(e) =>
+                update({ ...d, optimizeCl: e.target.value === "search" })
+              }
+            >
+              <option value="fixed">断面の指定値を使用</option>
+              <option value="search">指定値から抗力最小を探索</option>
+            </select>
+          </label>
         )}
-      </div>
-      <p>
-        翼幅比はハブ端で 0、翼端で 1 です。Cm・臨界マッハ数は記録用です。翼厚比
-        0 の場合は表示にのみ 12% を使います。
-      </p>
-    </details>
+        <div className="flex gap-2 mb-3">
+          <select
+            aria-label="翼断面"
+            value={i}
+            onChange={(e) => pick(+e.target.value)}
+          >
+            {s.map((a, j) => (
+              <option key={j} value={j}>
+                {d.polar ? d.polarName : a.name} · 翼幅比 = {a.pos}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="icon"
+            variant="outline"
+            title="断面を追加"
+            onClick={add}
+          >
+            <Plus />
+          </Button>
+          <Button
+            size="icon"
+            variant="outline"
+            title="断面を削除"
+            disabled={!i || i === s.length - 1}
+            onClick={() => {
+              update({ ...d, sections: s.filter((_, j) => j !== i) });
+              pick(0);
+            }}
+          >
+            <Trash2 />
+          </Button>
+        </div>
+        <div className="inputs">
+          {!d.polar && (
+            <label>
+              翼型名（ラベル）
+              <input
+                value={section.name}
+                onChange={(e) => patch({ name: e.target.value })}
+              />
+            </label>
+          )}
+          <NumberField
+            label="翼幅比 (0〜1)"
+            value={section.pos}
+            disabled={!i || i === s.length - 1}
+            change={(pos) => patch({ pos })}
+          />
+          {(Object.keys(sectionFields) as (keyof typeof sectionFields)[]).map(
+            (k) =>
+              (!d.polar ||
+                k === "cl" ||
+                (k === "thickness" && !d.catalogThickness)) && (
+                <NumberField
+                  key={k}
+                  label={sectionFields[k]}
+                  value={section[k]}
+                  change={(n) => patch({ [k]: n })}
+                />
+              ),
+          )}
+        </div>
+        <p>
+          翼幅比はハブ端で 0、翼端で 1 です。
+          {d.catalogThickness
+            ? "翼厚比は選択した翼型で固定します。"
+            : "翼厚比 0 の場合は表示にのみ 12% を使います。"}
+        </p>
+      </details>
+    </section>
   );
 }

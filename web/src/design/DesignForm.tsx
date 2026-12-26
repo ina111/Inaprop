@@ -22,6 +22,7 @@ export function DesignForm({
       | "sections"
       | "polar"
       | "polarName"
+      | "catalogThickness"
       | "optimizeCl"
       | "cd90"
       | "narrowBucket"
@@ -68,6 +69,7 @@ export function DesignForm({
                           method: "NAL",
                           polar: null,
                           polarName: "",
+                          catalogThickness: undefined,
                           cd90: null,
                           optimizeCl: false,
                         }
@@ -154,7 +156,12 @@ export function DesignForm({
         {field("rpm", "回転数", "rpm")}
         {performance && field("pitch", "取付角の増分", "°")}
       </div>
-      <Atmosphere draft={draft} edit={edit} invalid={invalid} />
+      <Atmosphere
+        key={current.id + ":" + performance}
+        draft={draft}
+        edit={edit}
+        invalid={invalid}
+      />
       {!performance && draft.method !== "NAL" && (
         <Sections key={current.id} design={draft} update={edit} />
       )}

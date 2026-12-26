@@ -2,14 +2,18 @@ import { profile } from "./profile";
 import * as T from "three";
 import type { CalculatedCase, Point } from "../model";
 
-function blade(points: Point[], radius: number) {
+function blade(
+  points: Point[],
+  radius: number,
+  design: CalculatedCase["design"],
+) {
   const mesh = new T.BufferGeometry(),
     vertices: number[] = [],
     indices: number[] = [];
   const n = 48;
   points.forEach(({ r, chord, theta, thickness }, i) => {
     for (let j = 0; j < n; j++) {
-      const [x, h] = profile((j * 2 * Math.PI) / n, thickness);
+      const [x, h] = profile((j * 2 * Math.PI) / n, thickness, design);
       const y = x - 0.45;
       vertices.push(
         r / radius,
@@ -39,7 +43,7 @@ export function sceneFor(c: CalculatedCase) {
   scene.add(pivot);
   pivot.add(rotor);
   const { radius, blades, hub } = c.design;
-  const geometry = blade(c.result.points, radius);
+  const geometry = blade(c.result.points, radius, c.design);
   const metal = new T.MeshPhongMaterial({
     color: 0xd2e4ed,
     side: T.DoubleSide,
