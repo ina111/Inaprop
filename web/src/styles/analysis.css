@@ -312,6 +312,72 @@
   text-decoration: underline;
 }
 
+.performanceGuide {
+  margin: 12px 0;
+  padding: 3px 12px;
+  border-left: 3px solid #88aece;
+  color: #425972;
+  line-height: 1.65;
+  font-size: 13px;
+}
+.performanceGuide b {
+  color: var(--ink);
+}
+.performanceGuide details {
+  border: 0;
+}
+.performanceGuide summary {
+  width: fit-content;
+  height: auto;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--color-primary);
+}
+.pedalLoad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+.pedalLoad b {
+  color: var(--color-primary);
+}
+.performanceGuide .humanGuide li > b {
+  display: block;
+}
+.performanceGuide .humanGuide li + li {
+  margin-top: 8px;
+}
+.performanceGuide ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+  margin: 6px 0;
+}
+.performanceGuide li + li {
+  margin-top: 4px;
+}
+.performanceGuide[data-reverse="true"] {
+  border-color: #cb761d;
+}
+.loadWarning {
+  color: #924708;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .performanceGuide {
+    padding: 0 0 0 9px;
+    font-size: 12px;
+  }
+  .sample:has(.pairedLoad) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 4px;
+  }
+  .sample:has(.pairedLoad) :is(b, strong) {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
 .selectedAir {
   display: flex;
   flex-wrap: wrap;

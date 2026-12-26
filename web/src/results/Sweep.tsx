@@ -1,4 +1,5 @@
 import { conditions } from "../design/weather";
+import { PerformanceGuide } from "./PerformanceGuide";
 import { HorizontalAxis } from "./HorizontalAxis";
 import { drives, operatingLabel } from "../design/DriveFields";
 import { verticalAxis } from "./axis";
@@ -357,6 +358,9 @@ export function Sweep({
               <div className="curveGap">
                 斜線部は計算不能または{label}が未定義です。
               </div>
+            )}
+            {selected && (
+              <PerformanceGuide item={selected} axis={axis} metric={metric} />
             )}
           </>
         )}

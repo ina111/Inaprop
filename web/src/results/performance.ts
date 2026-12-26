@@ -31,3 +31,15 @@ export function performanceValues(d: Design, result: Result) {
     ...indicators({ design, result }),
   };
 }
+
+// Mean crank torque over a revolution, not the peak load on either pedal.
+export function pedalLoad({
+  design,
+  result,
+}: Pick<CalculatedCase, "design" | "result">) {
+  const drive = design.drive;
+  if (drive?.kind !== "human" || result.power <= 0 || result.rpm <= 0) return;
+  const cadence = result.rpm / drive.ratio;
+  const power = result.power / (drive.efficiency / 100);
+  return { cadence, power, torque: power / (2 * Math.PI * (cadence / 60)) };
+}

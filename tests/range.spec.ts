@@ -37,6 +37,62 @@ test("changing a running sweep preserves the final RPM grid in CSV", async ({
   expect(rows[64].at(-1)).toBe("ok");
 });
 
+test("プロペラの負荷と全機の必要動力を区別し、負の推力と軸動力を別々に説明する", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByLabel("ハブ半径")).toHaveValue("0.1");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  const guide = page.getByRole("region", { name: "性能の読み方" });
+  await expect(guide).toContainText("全機抗力");
+  await expect(guide).toContainText("最高効率でも");
+  await page.getByLabel("表示指標").selectOption("power");
+  await expect(guide).toContainText(
+    "水平飛行に必要な動力が減ったとは限りません",
+  );
+  await expect(page.locator(".pairedLoad")).toContainText("25.621 N");
+  await guide.getByText("水平飛行に必要な動力の求め方").click();
+  await expect(guide.locator("details[open] ol")).toContainText(
+    "全機抗力 [N] × 飛行速度",
+  );
+  const plot = page.getByRole("slider", { name: "飛行速度の選択" });
+  await plot.press("End");
+  await expect(guide).toContainText("推力が負");
+  await expect(guide).not.toContainText("軸動力が負");
+  await page.getByLabel("上限", { exact: true }).fill("11");
+  await plot.press("End");
+  await expect(guide).toContainText("軸動力が負");
+});
+
+test("人力特性の運転点からクランク負荷を求め、解析条件に合わせて説明を変える", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  const guide = page.getByRole("region", { name: "性能の読み方" });
+  const load = guide.locator(".pedalLoad");
+  await guide.getByText("人力飛行機で確認すること").click();
+  await expect(guide.getByText(/離陸後に加速/)).toBeVisible();
+  await expect(load).toHaveCount(0);
+  await page.getByLabel("駆動条件").selectOption("human");
+  await expect(load).toContainText("223.2 W");
+  await expect(load).toContainText("90.0 rpm");
+  await expect(load).toContainText("23.7 N·m");
+  await page.getByLabel("変化させる条件").selectOption("pitch");
+  await guide.getByText("人力飛行機で確認すること").click();
+  await expect(guide.getByText(/固定ピッチ機/)).toBeVisible();
+  await expect(load).toContainText("223.2 W");
+  await page
+    .getByRole("slider", { name: "取付角の増分の選択" })
+    .press("PageUp");
+  await expect(load).not.toContainText("90.0 rpm");
+  await page.getByLabel("駆動条件").selectOption("motor");
+  await expect(page.locator(".selectedTitle")).toContainText("モーター");
+  await expect(guide).toBeVisible();
+  await expect(guide.locator(".humanGuide")).toHaveCount(0);
+  await expect(load).toHaveCount(0);
+});
+
 test("気温と相対湿度の曲線で物性値を更新し、選択した気象値を引き継ぐ", async ({
   page,
 }) => {
