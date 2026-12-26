@@ -1,3 +1,4 @@
+import type { Plan } from "../robust/plan";
 import {
   defaultRange,
   rangeError,
@@ -13,9 +14,10 @@ import {
   initial,
   haps,
   type Case,
+  type Design,
   type CalculatedCase,
 } from "../model";
-export type Mode = "design" | "analysis" | "compare";
+export type Mode = "robust" | "design" | "analysis" | "compare";
 export type Workspace = ReturnType<typeof useWorkspace>;
 export function useWorkspace() {
   const { cases, save, storageError } = useCases();
@@ -144,6 +146,7 @@ export function useWorkspace() {
       id: Date.now(),
       name: name(),
       clockwise: copy && !!current.clockwise,
+      study: copy ? current.study : undefined,
       design: copy ? draft : high ? haps : initial,
     };
     save([...cases, next]);
@@ -215,6 +218,33 @@ export function useWorkspace() {
       openPanel,
       performance,
       storageError,
+    },
+    robust: {
+      cases,
+      current,
+      selectCase: (c: CalculatedCase) => switchTo(c, "robust"),
+      openPanel,
+      storageError,
+      store: (study: Plan) =>
+        save((prev) => prev.map((c) => (c.id === id ? { ...c, study } : c))),
+      inspect: (c: CalculatedCase, d: Design) => {
+        switchTo(c, "analysis");
+        edit(d);
+      },
+      adopt: (design: Design, study: Plan) => {
+        let i = 1;
+        const prefix = current.name + " 探索案 ";
+        while (cases.some((c) => c.name === prefix + i)) i++;
+        const next: Case = {
+          name: prefix + i,
+          id: Date.now(),
+          clockwise: current.clockwise,
+          design,
+          study,
+        };
+        save([...cases, next]);
+        switchTo(next, "design");
+      },
     },
     sidebar: {
       range,

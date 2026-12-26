@@ -1,0 +1,144 @@
+import type { Adjustment, Design, Drive } from "../model";
+import { inputError } from "../design/validate";
+
+export type Stage = {
+  name: string;
+  speed: number;
+  min: number;
+  altitude: number | null;
+  demand: number | null;
+  required: boolean;
+  setting: number;
+  prior?: Partial<Record<Drive["kind"] | "rpm", number>>;
+};
+export type Plan = {
+  stages: Stage[];
+  drive?: Drive;
+  maxPower: number | null;
+  maxRpm: number | null;
+  strict: boolean;
+  drag: number;
+  angle: number;
+  loss: number;
+  chord: number;
+  twist: number;
+  ratio: number;
+  midpoints: boolean;
+};
+export type Variant = Adjustment & { ratio: number };
+export type Stress = { angle: number; drag: number; loss: number };
+export function defaultPlan(d: Design): Plan {
+  return {
+    stages: [0.9, 1, 1.1].map((x, i) => ({
+      name: ["低速", "設計点", "高速"][i],
+      speed: +(x * d.speed).toPrecision(6),
+      min: 1,
+      altitude: null,
+      demand: null,
+      required: true,
+      setting: d.rpm,
+    })),
+    maxPower: null,
+    maxRpm: null,
+    strict: false,
+    drag: 0,
+    angle: 0,
+    loss: 0,
+    chord: 5,
+    twist: 1,
+    ratio: 0,
+    midpoints: false,
+  };
+}
+export function hasDemand(plan: Plan) {
+  return plan.stages.every((s) => !s.required || s.demand != null);
+}
+export function planError(plan: Plan, d: Design) {
+  const error = inputError({ ...d, drive: plan.drive });
+  if (error) return error.message;
+  if (!plan.stages.some((s) => s.required))
+    return "必須区間を1つ以上指定してください。";
+  for (const [i, s] of plan.stages.entries()) {
+    if (
+      !s.name.trim() ||
+      !(s.speed > 0 && s.min > 0 && s.setting > 0) ||
+      !(s.demand == null || s.demand >= 0) ||
+      !(s.altitude == null || (s.altitude >= -500 && s.altitude <= 32000))
+    )
+      return (
+        i +
+        1 +
+        "行目の区間名、正の速度・時間・駆動値、必要推力、高度を確認してください。"
+      );
+  }
+  if ([plan.maxPower, plan.maxRpm].some((x) => x != null && !(x > 0)))
+    return "上限は正の数か空欄にしてください。";
+  if (
+    [plan.drag, plan.angle, plan.loss, plan.chord, plan.twist, plan.ratio].some(
+      (x) => !Number.isFinite(x) || x < 0,
+    ) ||
+    Math.max(plan.loss, plan.chord, plan.ratio) >= 100
+  )
+    return "変動幅は0以上、出力低下・翼弦・変速比は100%未満にしてください。";
+  if (
+    plan.midpoints &&
+    plan.stages.some((s) => s.altitude === null) &&
+    plan.stages.some((s) => s.altitude !== null)
+  )
+    return "中間点の検証には高度を全行で指定するか、全行空欄にしてください。";
+}
+const both = (v: number) => (v ? [0, -v, v] : [0]);
+export function variants(p: Plan) {
+  const all: Variant[] = [];
+  for (const chord of both(p.chord))
+    for (const twist of both(p.twist))
+      for (const ratio of both(p.drive && "ratio" in p.drive ? p.ratio : 0))
+        all.push({ chord, twist, ratio });
+  return all;
+}
+export function stresses(p: Plan) {
+  const all: Stress[] = [];
+  for (const angle of both(p.angle))
+    for (const drag of p.drag ? [0, p.drag] : [0])
+      for (const loss of p.loss && p.drive ? [0, p.loss] : [0])
+        all.push({ angle, drag, loss });
+  return all;
+}
+export function stages(p: Plan): Stage[] {
+  if (!p.midpoints) return p.stages;
+  return [
+    ...p.stages,
+    ...p.stages.slice(1).map((s, i) => {
+      const a = p.stages[i];
+      return {
+        name: a.name + " → " + s.name,
+        speed: (s.speed + a.speed) / 2,
+        min: 0,
+        required: s.required && a.required,
+        altitude:
+          a.altitude == null || s.altitude == null
+            ? null
+            : (a.altitude + s.altitude) / 2,
+        demand:
+          a.demand == null || s.demand == null
+            ? null
+            : (a.demand + s.demand) / 2,
+        setting: (s.setting + a.setting) / 2,
+      };
+    }),
+  ];
+}
+export function transmission(d: Drive | undefined, v: Variant) {
+  return d && "ratio" in d ? { ...d, ratio: d.ratio * (1 + v.ratio / 100) } : d;
+}
+export function adjusted(d: Design, v: Variant): Design {
+  if (!v.chord && !v.twist) return d;
+  const a = d.adjustment ?? { chord: 0, twist: 0 };
+  return {
+    ...d,
+    adjustment: {
+      chord: (100 + a.chord) * (1 + v.chord / 100) - 100,
+      twist: a.twist + v.twist,
+    },
+  };
+}

@@ -23,6 +23,7 @@ export function DesignForm({
   function field(
     key: Exclude<
       keyof Design,
+      | "adjustment"
       | "drive"
       | "smooth"
       | "weather"
@@ -79,6 +80,23 @@ export function DesignForm({
               設計条件
             </h2>
             <div className="inputs">
+              {draft.adjustment && (
+                <div className="wide">
+                  <p>
+                    探索で得た補正を基準形状に適用中。翼弦{" "}
+                    {draft.adjustment.chord.toFixed(2)} %、翼端ねじり{" "}
+                    {draft.adjustment.twist.toFixed(2)}
+                    °。動力は補正後に再計算します。
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => edit({ ...draft, adjustment: undefined })}
+                  >
+                    補正を解除
+                  </Button>
+                </div>
+              )}
               <label className="wide">
                 設計手法
                 <select
@@ -141,7 +159,11 @@ export function DesignForm({
                 </details>
               )}
               {field("blades", "翼枚数", "枚")}
-              {field("power", "入力動力", "W")}
+              {field(
+                "power",
+                draft.adjustment ? "補正前の動力" : "入力動力",
+                "W",
+              )}
               {field("radius", "半径", "m")}
               {field("hub", "ハブ半径", "m")}
             </div>

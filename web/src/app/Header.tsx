@@ -1,6 +1,7 @@
 import { Button } from "../components/ui/button";
 import {
   HardDrive,
+  ScatterChart,
   Activity,
   Download,
   Layers,
@@ -12,6 +13,7 @@ import type { Workspace } from "./useWorkspace";
 const tabs = [
   ["design", "設計", SlidersHorizontal],
   ["analysis", "性能解析", Activity],
+  ["robust", "最適化", ScatterChart],
   ["compare", "比較", Layers],
 ] as const;
 export function Header({
@@ -39,7 +41,10 @@ export function Header({
           {tabs.map(([key, label, Icon]) => (
             <button
               key={key}
-              disabled={busy || (!current.result && key === "analysis")}
+              disabled={
+                busy ||
+                (!current.result && (key === "analysis" || key === "robust"))
+              }
               aria-current={mode === key ? "page" : undefined}
               className={mode === key ? "active" : ""}
               onClick={() => changeMode(key)}
@@ -59,7 +64,7 @@ export function Header({
                 ? "解析結果は一時表示"
                 : "ブラウザ内に保存"}
         </span>
-        {!compare && !range && (
+        {mode !== "robust" && !compare && !range && (
           <Button
             variant="outline"
             className="export"
@@ -84,13 +89,15 @@ export function Header({
             <SlidersHorizontal />
             {panel
               ? "結果に戻る"
-              : compare
-                ? "比較する案を選択"
-                : performance
-                  ? range
-                    ? "範囲・固定条件を編集"
-                    : "解析条件を編集"
-                  : "設計条件を編集"}
+              : mode === "robust"
+                ? "探索条件を編集"
+                : compare
+                  ? "比較する案を選択"
+                  : performance
+                    ? range
+                      ? "範囲・固定条件を編集"
+                      : "解析条件を編集"
+                    : "設計条件を編集"}
           </Button>
         </div>
       )}

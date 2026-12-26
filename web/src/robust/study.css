@@ -1,0 +1,277 @@
+.studyPanel .inputs {
+  margin: 10px 0;
+}
+.studyPanel .check {
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 12px 0;
+}
+.studyPanel details {
+  margin-top: 12px;
+}
+.studyPanel summary {
+  height: 40px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.studyPanel summary::after {
+  content: "＋";
+  font-size: 15px;
+  color: var(--muted);
+}
+.studyPanel details[open] summary::after {
+  content: "−";
+}
+.studyPanel details > .inputs {
+  margin-top: 2px;
+}
+.studyPanel details p {
+  line-height: 1.6;
+}
+.studyPanel .action {
+  margin-top: 12px;
+}
+.studyTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.studyTitle span,
+.studyTitle b {
+  font-size: 12px;
+  color: var(--muted);
+}
+.studyTitle h2 {
+  overflow-wrap: anywhere;
+}
+.studyGroup {
+  margin-top: 20px;
+}
+.studyGroup > .studyTitle {
+  margin-bottom: 10px;
+}
+.study p {
+  line-height: 1.6;
+  margin: 8px 0 14px;
+  overflow-wrap: anywhere;
+}
+.studyScroll {
+  overflow: auto;
+  max-height: 390px;
+  scrollbar-width: thin;
+}
+.studyScroll table {
+  font-size: 12px;
+}
+.studyScroll :is(th, td) {
+  padding: 9px 10px;
+}
+.studyScroll tr:last-child td {
+  border-bottom: 0;
+}
+.studyScroll th {
+  z-index: 1;
+  font-weight: 600;
+}
+.studyScroll th small {
+  font-size: 11px;
+}
+.studyScroll td.issue {
+  max-width: 230px;
+  white-space: normal;
+  min-width: 85px;
+}
+.studyScroll [data-active="true"] {
+  background: var(--color-accent);
+}
+.studyScroll [data-warn="true"] {
+  color: #99501d;
+  background: #fffbf5;
+}
+.studyScroll [data-active] {
+  cursor: pointer;
+}
+.studyScroll [data-active] button {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+.studyScroll input[type="number"],
+.studyScroll input:not([type]) {
+  height: 34px;
+  padding-inline: 7px;
+  margin: 0;
+  min-width: 76px;
+  font-size: 13px;
+}
+.studyScroll input[type="number"] {
+  text-align: right;
+}
+.studyScroll input:not([type]) {
+  min-width: 96px;
+}
+.studyScroll:has(input) :is(th, td) {
+  padding: 7px 6px;
+}
+.studyScroll:has(input) :is(th, td):first-child {
+  padding-left: 14px;
+  text-align: center;
+}
+.studyScroll:has(input) th:nth-child(2) {
+  text-align: left;
+}
+.studyScroll:has(input) input[type="checkbox"] {
+  display: block;
+  margin: auto;
+}
+.studyStatus {
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  min-height: 54px;
+  justify-content: flex-start;
+}
+.studyStatus progress {
+  accent-color: var(--color-primary);
+  width: min(30%, 240px);
+  height: 6px;
+}
+.studyStatus button {
+  margin-left: auto;
+}
+.pareto {
+  padding: 14px 18px 12px;
+  margin-bottom: 12px;
+}
+.pareto .plot {
+  margin: 20px 22px 32px 53px;
+  height: 178px;
+}
+.pareto .dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  background: #8295a8;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+.pareto .dot[data-bad="true"] {
+  background: var(--plot-secondary);
+}
+.pareto .dot[data-front="true"] {
+  background: var(--plot);
+}
+.pareto .dot[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.pareto .dot:hover {
+  outline: 2px solid var(--plot);
+  outline-offset: 2px;
+}
+.pareto .axis {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (max-width: 1150px) {
+  header nav button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 840px) {
+  header nav button {
+    padding-inline: 6px;
+  }
+  header {
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  header nav button {
+    gap: 4px;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  header nav button svg {
+    width: 14px;
+  }
+  .study .studyTitle h1 {
+    font-size: 18px;
+  }
+  .study .metrics .reading strong {
+    font-size: 19px;
+  }
+  .study .studyScroll {
+    max-height: 320px;
+  }
+  .study .pareto .vgrid:nth-of-type(even) span {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  header nav button svg {
+    display: none;
+  }
+  header nav button {
+    flex: 1;
+  }
+}
+.studyPanel .driveFields {
+  border: 0;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+.studyPanel .driveFields .inputs {
+  margin: 0;
+}
+.studyTitle > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.studyTitle > label select {
+  width: auto;
+  margin: 0;
+  font-size: 12px;
+  height: 32px;
+}
+.study .sensitivity summary {
+  font-size: 13px;
+  color: var(--color-primary);
+  height: 36px;
+}
+.study .sensitivity summary::after {
+  content: "＋";
+}
+.study .sensitivity[open] summary::after {
+  content: "−";
+}
+@media (min-width: 761px) {
+  .studyPanel .panelSearch {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .study .studyScroll:has(input) table :is(td, th):nth-child(2) {
+    position: sticky;
+    left: 0;
+    background: white;
+    box-shadow: 1px 0 var(--line);
+  }
+  .study .studyScroll:not(:has(input)) table :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    max-width: 115px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: 1px 0 var(--line);
+  }
+  .study .studyScroll:not(:has(input)) tr[data-active="true"] td:first-child {
+    background: var(--color-accent);
+  }
+}

@@ -12,10 +12,12 @@ export const drives = {
 export function DriveFields({
   d,
   reference,
+  perStage = false,
   set,
 }: {
   d: Design;
   reference: Design;
+  perStage?: boolean;
   set: (drive?: Drive) => void;
 }) {
   const a = d.drive;
@@ -66,12 +68,14 @@ export function DriveFields({
       {a && (
         <>
           {"value" in a ? (
-            <NumberField
-              label={a.kind === "power" ? "供給軸動力" : "供給軸トルク"}
-              unit={a.kind === "power" ? "W" : "N·m"}
-              value={a.value}
-              change={(value) => set({ ...a, value })}
-            />
+            perStage ? null : (
+              <NumberField
+                label={a.kind === "power" ? "供給軸動力" : "供給軸トルク"}
+                unit={a.kind === "power" ? "W" : "N·m"}
+                value={a.value}
+                change={(value) => set({ ...a, value })}
+              />
+            )
           ) : (
             <>
               <div className="inputs">

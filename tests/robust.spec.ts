@@ -1,0 +1,122 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+async function openStudy(page: Page) {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByRole("button", { name: "最適化", exact: true }).click();
+  await expect(page.locator(".studyStatus")).toContainText("評価完了");
+}
+
+test("frozen-blade study, margins, independent sensitivity, interval and drive replay", async ({
+  page,
+}) => {
+  await openStudy(page);
+  const rows = page
+    .getByRole("table", { name: "区間別の結果" })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  await page.getByLabel("区間を削除 3").click();
+  await page.getByText("区間を追加").click();
+  await page.getByLabel("対気速度 3").fill("10");
+  await page.getByLabel("必要推力 3").fill("20");
+  await expect(rows.last()).toContainText("推力不足");
+  await page.getByLabel("駆動条件").selectOption("power");
+  await page.getByLabel("必要推力 1").fill("20");
+  await page.getByLabel("必要推力 2").fill("20");
+  await expect(rows.last()).toContainText("134.6", { timeout: 12000 });
+  await expect(page.locator(".metrics")).toContainText("最小推力余裕");
+  await expect(page.locator(".metrics strong").nth(1)).toHaveText("2.58");
+  await page.getByLabel("抗力係数 +").fill("10");
+  await page.getByLabel("隣接区間の中間点も検証").check();
+  await expect(page.locator(".studyStatus")).toContainText("10 / 10", {
+    timeout: 18000,
+  });
+  await page.getByText("変動要因ごとの感度").click();
+  await expect(page.locator(".sensitivity")).toContainText("Cd +10%");
+  await page.getByLabel("全変動を表示").check();
+  await expect(rows).toHaveCount(10);
+  await rows.nth(4).getByText("単点解析").click();
+  await expect(page.locator(".conditions")).toContainText("134.59 rpm", {
+    timeout: 12000,
+  });
+});
+
+test("pareto selection, CSV, case replay and comparison", async ({ page }) => {
+  await openStudy(page);
+  for (let i = 1; i <= 3; i++)
+    await page.getByLabel("必要推力 " + i).fill("10");
+  await page.getByRole("button", { name: "候補を探索", exact: true }).click();
+  await expect(page.locator(".studyStatus")).toContainText("探索完了", {
+    timeout: 18000,
+  });
+  await expect(page.locator(".dot")).toHaveCount(9);
+  await page.getByLabel("比較軸").selectOption("work");
+  await expect(page.locator(".dot[data-front=true]").first()).toBeVisible();
+  await page.getByRole("button", { name: "候補 2", exact: true }).click();
+  const eta = await page.locator(".metrics strong").first().textContent();
+  const download = page.waitForEvent("download");
+  await page.getByText("評価 CSV").click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv.trim().split("\n")).toHaveLength(28);
+  await page.getByText("別案として保存").click();
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await expect(page.locator("h1")).toContainText("探索案 1");
+  await openStudy(page);
+  await page
+    .getByLabel("基準案", { exact: true })
+    .selectOption({ label: "人力飛行機 01 探索案 1" });
+  await expect(page.locator(".metrics strong").first()).toHaveText(eta!);
+  await expect(page.getByLabel("必要推力 1")).toHaveValue("10");
+  await page.getByText(/同じ条件で比較/).click();
+  const other = page.locator(".studyPanel details").first().locator("input");
+  await other.check();
+  await expect(
+    page.getByRole("table", { name: "探索候補" }).locator("tbody tr"),
+  ).toHaveCount(2);
+  await other.uncheck();
+  await expect(page.getByRole("table", { name: "探索候補" })).toHaveCount(0);
+  await expect(page.locator(".studyStatus")).toContainText("評価完了");
+});
+test("study mobile navigation, constraints and HAPS", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("HAPS 20 km", { exact: true }).click();
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByText("最適化", { exact: true }).click();
+  await page.getByLabel("高度 1").fill("20000");
+  await page.getByText("探索条件を編集").click();
+  await page.getByLabel("回転数上限").fill("500");
+  await page.getByRole("button", { name: "結果に戻る", exact: true }).click();
+  await expect(page.getByText("回転数超過").first()).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.body.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+});
+
+test("source rpm, switched settings, cancellation and missing equilibria", async ({
+  page,
+}) => {
+  await openStudy(page);
+  await page.getByLabel("回転数 1", { exact: true }).fill("115");
+  const mode = page.getByLabel("駆動条件");
+  await mode.selectOption("human");
+  await expect(
+    page.getByRole("columnheader", { name: "ケイデンス rpm" }),
+  ).toBeVisible({ timeout: 12000 });
+  await page.getByLabel("変速比 ±").fill("5");
+  await page.getByRole("button", { name: "候補を探索", exact: true }).click();
+  await page.getByRole("button", { name: "停止", exact: true }).click();
+  await expect(page.locator(".studyStatus")).toContainText("停止しました");
+  await page.getByLabel("変速比", { exact: true }).fill("5");
+  await expect(page.locator(".studyStatus")).toContainText("評価完了", {
+    timeout: 14000,
+  });
+  await expect(page.getByRole("table", { name: "区間別の結果" })).toContainText(
+    "運転点が見つかりません",
+  );
+  await mode.selectOption("rpm");
+  await expect(page.getByLabel("回転数 1", { exact: true })).toHaveValue("115");
+});
