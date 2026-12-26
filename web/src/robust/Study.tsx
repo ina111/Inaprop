@@ -172,7 +172,7 @@ function Editor({
       <main ref={main} className="study">
         <div className="mainInner">
           <div className="studyTitle">
-            <h1>{results ? "候補の比較" : "プロペラの最適化"}</h1>
+            <h1>{results ? "候補の比較" : "基準案の評価"}</h1>
             <Button
               size="sm"
               variant="outline"
@@ -186,7 +186,7 @@ function Editor({
           <p className="intro">
             {results
               ? base.name + " を基準に、同じ飛行条件で各案を比較します。"
-              : "基準案の翼弦長やねじりを変え、指定した飛行条件で性能を比べます。"}
+              : "飛行条件や製作誤差による性能の変化を確認し、翼弦長やねじりを変えた案と比べます。"}
           </p>
           {results && (
             <div className="studyTitle resultNav">

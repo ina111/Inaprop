@@ -95,7 +95,7 @@ test("CLI project, single point and study persist without replacing the design",
   const saved = JSON.parse(await save(page));
   expect(saved.design.rpm).toBe(120);
   expect(saved.analysis.rpm).toBe(130);
-  await button(page, "最適化").click();
+  await button(page, "ロバスト設計").click();
   await expect(page.getByLabel("必要推力 1")).toHaveValue("12");
   await page.getByLabel("必要推力 1").fill("16");
   const updated = await save(page);
@@ -148,6 +148,10 @@ test("one file entry separates saved conditions and CSV results", async ({
   await button(page, "ファイル").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("ブラウザに自動保存済み");
+  const source = dialog.getByRole("link", { name: "GitHub でソースを見る" });
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute("href", "https://github.com/ina111/Inaprop");
+  await expect(source).toHaveAttribute("target", "_blank");
   await expect(button(page, "CSV 出力")).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "性能解析").click();

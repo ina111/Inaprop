@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 async function openStudy(page: Page) {
   await page.goto("/");
   await expect(page.locator(".status")).toHaveText("計算済み");
-  await page.getByRole("button", { name: "最適化", exact: true }).click();
+  await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
   await expect(page.locator(".studyStatus")).toContainText("評価完了");
 }
 
@@ -96,7 +96,7 @@ test("study mobile navigation, constraints and HAPS", async ({ page }) => {
   await page.getByText("HAPS 20 km", { exact: true }).click();
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByText("最適化", { exact: true }).click();
+  await page.getByText("ロバスト設計", { exact: true }).click();
   await page.getByText(/高度・時間・必須区分/).click();
   await page.getByLabel("高度 1").fill("20000");
   await page.getByText("探索条件を編集").click();
@@ -156,4 +156,26 @@ test("no feasible design is recommended when thrust is insufficient", async ({
       .locator(".candidateList")
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
+});
+
+test("ロバスト設計を含む全タブが小さい画面でも一行に収まる", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  for (const width of [320, 375, 391, 761, 841, 1151]) {
+    await page.setViewportSize({ width, height: 800 });
+    const fits = await page.locator("nav button").evaluateAll((buttons) =>
+      buttons.every((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button.lastChild!);
+        return (
+          range.getClientRects().length === 1 &&
+          button.scrollWidth <= button.clientWidth &&
+          button.getBoundingClientRect().right <= document.documentElement.clientWidth
+        );
+      }),
+    );
+    expect(fits, String(width)).toBe(true);
+  }
 });

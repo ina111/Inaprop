@@ -10,7 +10,7 @@ import type { Workspace } from "./useWorkspace";
 const tabs = [
   ["design", "設計", SlidersHorizontal],
   ["analysis", "性能解析", Activity],
-  ["robust", "最適化", ScatterChart],
+  ["robust", "ロバスト設計", ScatterChart],
   ["compare", "比較", Layers],
 ] as const;
 export function Header({

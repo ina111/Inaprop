@@ -40,3 +40,16 @@
 .fileRow:focus-visible {
   background: var(--color-accent);
 }
+.projectFiles .sourceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 6px 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sourceLink:hover {
+  color: var(--plot);
+  text-decoration: underline;
+}

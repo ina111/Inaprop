@@ -1,6 +1,7 @@
 import { download } from "../download";
 import { useRef, useState } from "react";
 import {
+  ExternalLink,
   FolderOpen,
   FileDown,
   Folder,
@@ -139,7 +140,7 @@ export function ProjectFiles({
                   ? "・範囲解析"
                   : "・単点解析"
                 : ""}
-              {data.study ? "・最適化" : ""}の条件（.inaprop.json）
+              {data.study ? "・ロバスト設計" : ""}の条件（.inaprop.json）
             </small>
           </span>
         </button>
@@ -189,6 +190,15 @@ export function ProjectFiles({
           </button>
         )}
         {error && <p role="alert">{error}</p>}
+        <a
+          className="sourceLink"
+          href="https://github.com/ina111/Inaprop"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub でソースを見る
+          <ExternalLink size={14} aria-hidden="true" />
+        </a>
       </dialog>
     </>
   );
