@@ -276,3 +276,37 @@ aside :is(h2, .caseTitle) svg {
     margin-top: 0;
   }
 }
+
+.confirmation {
+  margin: auto;
+  width: min(400px, calc(100% - 32px));
+  max-height: 90dvh;
+  padding: 22px;
+  border-radius: 9px;
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 16px 50px #091d3633;
+  overscroll-behavior: contain;
+}
+.confirmation::backdrop {
+  background: #0c203380;
+}
+.confirmation h2 {
+  font-size: 17px;
+}
+.confirmation p {
+  margin: 10px 0 22px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.confirmation [data-variant="destructive"] {
+  background: #b5322d;
+}
+.confirmation [data-variant="destructive"]:hover {
+  background: #922520;
+}
+.confirmation button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}

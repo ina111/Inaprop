@@ -20,6 +20,10 @@ export type Workspace = ReturnType<typeof useWorkspace>;
 export function useWorkspace() {
   const { cases, save, storageError } = useCases();
   const { busy, calculate, cancel } = useSolver();
+  const [confirmation, ask] = useState<{
+    kind: "delete" | "discard";
+    proceed: () => void;
+  }>();
   const [collapsed, collapse] = useState(false);
   const [panel, openPanel] = useState(false);
   const [id, select] = useState(cases[0].id);
@@ -61,7 +65,8 @@ export function useWorkspace() {
     setDraft(d);
   }
   useEffect(() => {
-    if (!pending) return;
+    // Keep the draft and saved case stable until the user decides.
+    if (!pending || confirmation) return;
     const timer = setTimeout(
       () => {
         calculate(
@@ -95,6 +100,7 @@ export function useWorkspace() {
     };
   }, [
     pending,
+    confirmation,
     draft,
     current,
     output,
@@ -134,7 +140,7 @@ export function useWorkspace() {
     switchTo(next, "design");
   }
   function remove() {
-    if (!confirm(current.name + " を削除しますか？")) return;
+    if (cases.length < 2) return;
     const next = cases.filter((c) => c !== current);
     save(next);
     switchTo(next[0], "design");
@@ -148,8 +154,9 @@ export function useWorkspace() {
         ? [current, analysis]
         : [current]
       : [];
-  function discard() {
-    return !dirty || confirm("未計算の変更を破棄しますか？");
+  function leaveDraft(proceed: () => void) {
+    if (dirty) ask({ kind: "discard", proceed });
+    else proceed();
   }
   function rename(name: string) {
     save((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)));
@@ -167,12 +174,23 @@ export function useWorkspace() {
   }
 
   function changeMode(m: Mode) {
-    if (mode !== m && discard()) switchTo(current, m);
+    if (mode !== m) leaveDraft(() => switchTo(current, m));
   }
   function selectCase(c: Case) {
-    if (discard()) switchTo(c, performance && c.result ? "analysis" : "design");
+    leaveDraft(() =>
+      switchTo(c, performance && c.result ? "analysis" : "design"),
+    );
   }
   return {
+    confirmation: confirmation && {
+      kind: confirmation.kind,
+      name: current.name || "名称未設定",
+      dismiss: () => ask(undefined),
+      accept: () => {
+        ask(undefined);
+        confirmation.proceed();
+      },
+    },
     panel,
     collapsed,
     header: {
@@ -197,11 +215,12 @@ export function useWorkspace() {
       cases,
       selectCase,
       create: (copy: boolean, high = false) => {
-        if (copy || discard()) create(copy, high);
+        if (copy) create(true);
+        else leaveDraft(() => create(false, high));
       },
       performance,
       busy,
-      remove,
+      remove: () => ask({ kind: "delete", proceed: remove }),
       storageError,
       compare,
       ready,
