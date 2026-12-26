@@ -4,6 +4,12 @@
 
 **初めて使う方へ**　画面の推力や効率は、指定した条件での推定値です。実機では翼の仕上がりや空気の流れによって変わります。[計算結果の読み方](docs/README.md#計算と実機の違い)
 
+## 公開版
+
+[Inaprop をブラウザで開く](https://inaprop.ina111.org/)
+
+`master` への push で [GitHub Actions](https://github.com/ina111/Inaprop/actions/workflows/pages.yml) がビルドし、`dist/` を GitHub Pages に公開します。独自ドメインは [ina111.org の Cloudflare Worker](https://github.com/ina111/ina111.org/blob/main/worker.js) が [Pages](https://ina111.github.io/Inaprop/) から配信します。Pages 側のカスタムドメインは空欄にしてください。
+
 ## 起動
 
 Bun、Node.js、Rust（rustup）を用意し、リポジトリのルートで実行します。
