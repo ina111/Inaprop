@@ -31,7 +31,7 @@ export type Drive =
       curve: number[][];
     };
 export type LayoutDesign = {
-  spar?: { height: number; position: number; end: number };
+  spar?: { diameter: number; allowance: number; position: number; end: number };
   secondary?: number;
 };
 export const initial = {
@@ -62,6 +62,8 @@ export type Design = typeof initial;
 // imports and solver comparisons. See validation/reports/methods.md.
 export const humanAircraft: Design = {
   ...initial,
+  smooth: {},
+  optimizeCl: true,
   speed: 7.45,
   radius: 1.58,
   hub: 0.0325,

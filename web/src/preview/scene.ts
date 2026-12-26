@@ -1,4 +1,4 @@
-import { sections, type Layout } from "../cad/geometry";
+import { section, sections, type Layout } from "../cad/geometry";
 import * as T from "three";
 import type { CalculatedCase, Point } from "../model";
 
@@ -32,6 +32,34 @@ export function sceneFor(c: CalculatedCase, layout: Layout) {
     specular: 0xeef8ff,
     shininess: 30,
   });
+  const spar = c.design.smooth?.spar;
+  const rods = new T.Group();
+  rotor.add(rods);
+  if (spar) {
+    const r = spar.diameter / (2000 * radius);
+    const length = ((1 - hub / radius) * spar.end) / 100;
+    const tube = new T.CylinderGeometry(r, r, length, 40);
+    tube.rotateZ(-Math.PI / 2);
+    tube.translate(hub / radius + length / 2, 0, 0);
+    const finish = new T.MeshPhongMaterial({
+      color: 0xdf955b,
+      specular: 0x4a3225,
+      shininess: 18,
+    });
+    for (let i = 0; i < blades; i++) {
+      const rod = new T.Mesh(tube, finish);
+      rod.rotation.z = (2 * Math.PI * i) / blades;
+      rods.add(rod);
+    }
+  }
+  function showSpar(visible: boolean) {
+    rods.visible = visible;
+    metal.transparent = visible;
+    metal.opacity = visible ? 0.29 : 1;
+    metal.depthWrite = !visible;
+    metal.needsUpdate = true;
+  }
+  showSpar(false);
   for (let i = 0; i < blades; i++) {
     const b = new T.Mesh(geometry, metal);
     b.rotation.z = (2 * Math.PI * i) / blades;
@@ -140,11 +168,11 @@ export function sceneFor(c: CalculatedCase, layout: Layout) {
     marker.position.x = point.r / radius;
     const sign = layout.clockwise ? -1 : 1;
     marker.rotation.x = sign * point.theta;
-    const offset = (point.chord / radius) * (layout.stack / 100 - 0.5);
-    marker.position.y = sign * Math.cos(point.theta) * offset;
-    marker.position.z = Math.sin(point.theta) * offset;
+    const ring = section(point, c.design, layout).points;
+    marker.position.y = (ring[0][1] + ring[48][1]) / (2000 * radius);
+    marker.position.z = (ring[0][2] + ring[48][2]) / (2000 * radius);
     band.scale.y = point.chord / radius + 0.05;
     dot.position.y = sign * band.scale.y * 0.5;
   }
-  return { scene, pivot, rotor, mark, marker, ring, arrow };
+  return { showSpar, scene, pivot, rotor, mark, marker, ring, arrow };
 }

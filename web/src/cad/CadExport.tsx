@@ -187,9 +187,10 @@ export function CadExport({
           {item.design.smooth?.spar && (
             <p className="cadWarning">
               {custom
-                ? "翼型を差し替えたため、桁位置の厚みを再確認してください。"
-                : "桁位置の翼厚は設計断面で評価しています。"}
-              桁の通りと断面間の余裕は CAD で確認してください。
+                ? "翼型を差し替えたため、桁の収まりを再確認してください。"
+                : "桁中心を半径方向の軸に揃えています。"}
+              桁と穴は出力に含みません。ロフト後の隙間は CAD
+              で確認してください。
             </p>
           )}
           {!custom && !hasFX(item.design) && !item.design.catalogThickness && (
@@ -311,6 +312,7 @@ export function CadExport({
                 max={100}
                 step="any"
                 aria-label="翼弦の基準位置"
+                disabled={!!item.design.smooth?.spar}
                 value={stack}
                 onChange={(e) => setStack(e.target.value)}
               />

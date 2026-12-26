@@ -23,17 +23,23 @@ export function inputError(d: Design) {
           "変速比は正、効率は0%超〜100%、特性値は0以上で回転数を昇順にしてください。",
       };
   }
+  if (d.smooth && d.method !== "Harada")
+    return {
+      key: "smooth",
+      message: "滑らかな形状と桁の設計には原田法を指定してください。",
+    };
   const spar = d.smooth?.spar;
   if (
     spar &&
-    (!(spar.height > 0) ||
+    (!(spar.diameter > 0) ||
+      !(spar.allowance >= 0) ||
       !(spar.position > 0 && spar.position < 100) ||
       !(spar.end > 0 && spar.end <= 100))
   )
     return {
       key: "smooth",
       message:
-        "桁の翼厚は正の値、位置は0〜100%の内側、範囲は0%より大きく100%以下で指定してください。",
+        "桁外径は正の値、片側の余裕は0以上、位置は0〜100%の内側、範囲は0%より大きく100%以下で指定してください。",
     };
   if (d.smooth?.secondary !== undefined && !(d.smooth.secondary > 0))
     return { key: "smooth", message: "第2速度には正の値を入力してください。" };

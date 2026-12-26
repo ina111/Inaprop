@@ -22,21 +22,27 @@ export function ShapeSettings({
           onChange={(e) =>
             set({
               spar: e.target.checked
-                ? { height: 20, position: 30, end: 35 }
+                ? { diameter: 30, allowance: 1, position: 30, end: 40 }
                 : undefined,
             })
           }
         />
-        桁に必要な厚みを確保
+        桁を考慮
       </label>
       {spar && (
         <>
           <div className="dimensionRows">
             <NumberField
-              label="必要な翼厚"
+              label="桁外径"
               unit="mm"
-              value={spar.height}
-              change={(height) => set({ spar: { ...spar, height } })}
+              value={spar.diameter}
+              change={(diameter) => set({ spar: { ...spar, diameter } })}
+            />
+            <NumberField
+              label="外皮・余裕（片側）"
+              unit="mm"
+              value={spar.allowance}
+              change={(allowance) => set({ spar: { ...spar, allowance } })}
             />
             <NumberField
               label="前縁からの位置"
@@ -52,9 +58,9 @@ export function ShapeSettings({
             />
           </div>
           <p>
-            外皮と余裕を含めた厚みを指定します。範囲はハブ端から翼端までを100%とします。
+            円筒桁の中心を各断面の厚みの中央に揃えます。ハブ端から翼端までが100%です。
             {!d.catalogThickness && !hasFX(d) && "近似形状での評価です。"}
-            桁幅と強度は未評価です。
+            強度は未評価です。
           </p>
         </>
       )}

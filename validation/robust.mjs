@@ -1,4 +1,6 @@
 // Exercise the same scheduling-independent calculation used by the browser worker.
+import { sections, sparClearance } from "../web/src/cad/geometry.ts";
+import { sparSection } from "../web/src/design/spar.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { initSync } from "../core/pkg/inaprop.js";
@@ -113,10 +115,64 @@ const bad = run({
 assert(!eligible(bad));
 const sparDesign = {
   ...initial,
-  smooth: { spar: { height: 24, position: 30, end: 35 } },
+  smooth: { spar: { diameter: 22, allowance: 1, position: 30, end: 35 } },
 };
 const blade = { ...item, design: sparDesign, result: evaluate(sparDesign) };
 assert(!run(p, v[0], blade).blocked);
+// A round spar can foul a sloping skin even if the vertical thickness fits.
+const offCenter = sparSection(sparDesign, 0.12, 8);
+assert(2 * offCenter.radius < offCenter.depth);
+const spar = sparDesign.smooth.spar;
+const gap = sparClearance(sparDesign, blade.result.points);
+assert(gap >= spar.allowance - 1e-7);
+const first = blade.result.points[0];
+const local = sparSection(sparDesign, first.thickness, spar.position);
+close(
+  sparClearance(sparDesign, [first]),
+  1000 * first.chord * local.radius - spar.diameter / 2,
+);
+// Both profiles clear the tube, but a half-turn connects opposite vertices.
+const opposite = {
+  ...first,
+  r: blade.result.points[1].r,
+  theta: first.theta + Math.PI,
+};
+assert(sparClearance(sparDesign, [opposite]) > 0);
+assert(sparClearance(sparDesign, [first, opposite]) < 0);
+for (const clockwise of [true, false]) {
+  const rings = sections(blade, { clockwise, stack: spar.position });
+  close(rings[0].radius, sparDesign.hub * 1000);
+  for (const ring of rings) {
+    if (
+      ring.radius >
+      1000 *
+        (sparDesign.hub +
+          ((sparDesign.radius - sparDesign.hub) * spar.end) / 100)
+    )
+      break;
+    // Intersect the CAD polygon with the line through the spar at x/c.
+    const angle = (ring.angle * Math.PI) / 180;
+    const xy = ring.points.map(([, y, z]) => {
+      if (clockwise) y = -y;
+      return [
+        y * Math.cos(angle) + z * Math.sin(angle),
+        -y * Math.sin(angle) + z * Math.cos(angle),
+      ];
+    });
+    const heights = [];
+    xy.forEach(([x, y], i) => {
+      const [u, v] = xy[(i + 1) % xy.length];
+      if (x > 0 != u > 0) heights.push(y - (x * (v - y)) / (u - x));
+    });
+    assert.equal(heights.length, 2);
+    close(heights[0] + heights[1], 0);
+    assert(Math.abs(heights[0]) >= spar.diameter / 2 + spar.allowance - 1e-7);
+  }
+}
+console.log(
+  "Verified circular spar, twisted panels and CAD axis, minimum clearance (mm)",
+  gap,
+);
 const thin = {
   ...blade,
   result: {
@@ -158,8 +214,8 @@ for (const design of [humanAircraft, haps]) {
   const fixed = variants(defaults).map((v) => run(defaults, v, base));
   verify(fixed);
   const best = rank(fixed, "work")[0];
-  close(best.energy, design === haps ? 8708.268832412887 : 60.71166744366417);
-  close(best.worst, design === haps ? 302.03750268242584 : 18.399567221290397);
+  close(best.energy, design === haps ? 8708.268832412887 : 60.51201249483479);
+  close(best.worst, design === haps ? 302.03750268242584 : 18.551816410609405);
   assert.equal(best.designPower, design.power * 0.9);
   assert.equal(best.designSpeed, design.speed * 1.05);
   assert.equal(best.radius, design.radius);
@@ -178,14 +234,14 @@ for (const design of [humanAircraft, haps]) {
     verify(subset);
     const front = frontier(subset);
     if (levels === 5) {
-      assert.equal(front.length, design === haps ? 1 : 3);
+      assert.equal(front.length, design === haps ? 1 : 4);
       close(
         front.at(-1).energy,
-        design === haps ? 8694.512582748874 : 60.44854451846568,
+        design === haps ? 8694.512582748874 : 60.15100856221456,
       );
       close(
         front[0].worst,
-        design === haps ? 311.25862398842946 : 25.715721978458987,
+        design === haps ? 311.25862398842946 : 26.2668791547934,
       );
     }
     console.log(

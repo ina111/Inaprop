@@ -82,7 +82,14 @@ const design = z.strictObject({
   catalogThickness: num.optional(),
   smooth: z
     .strictObject({
-      spar: z.strictObject({ height: num, position: num, end: num }).optional(),
+      spar: z
+        .strictObject({
+          diameter: num.positive(),
+          allowance: num.nonnegative(),
+          position: num,
+          end: num,
+        })
+        .optional(),
       secondary: num.optional(),
     })
     .optional(),

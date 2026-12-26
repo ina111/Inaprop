@@ -50,13 +50,13 @@ test("spar and drive controls keep their spacing in a narrow panel", async ({
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByRole("button", { name: "翼型・断面" }).click();
   await page.getByLabel("循環に応じた設計 Cl").selectOption("smooth");
-  await page.getByLabel("桁に必要な厚みを確保").check();
+  await page.getByLabel("桁を考慮").check();
   await page.getByLabel("別の飛行速度も評価").check();
   await expect(page.locator(".status")).toHaveText("計算済み");
   const fields = await page
     .locator(".dimensionRows .field")
     .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left));
-  expect(fields).toHaveLength(4);
+  expect(fields).toHaveLength(5);
   expect(new Set(fields).size).toBe(1);
   const footer = page.locator(".action");
   expect(await footer.evaluate((el) => el.clientHeight)).toBeLessThan(65);

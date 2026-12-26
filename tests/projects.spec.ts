@@ -128,7 +128,7 @@ test("catalog polar and orientation round-trip as a new design", async ({
 }) => {
   await button(page, "翼型・断面").click();
   await page.getByLabel("翼型特性").selectOption("AG24");
-  await expect(page.locator(".metric strong").last()).toHaveText("89.90");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.91");
   const text = await save(page);
   const data = JSON.parse(text);
   expect(data.design.polar.length).toBeGreaterThan(0);
@@ -136,7 +136,7 @@ test("catalog polar and orientation round-trip as a new design", async ({
   await expect(
     page.getByLabel("設計案", { exact: true }).locator("option"),
   ).toHaveCount(2);
-  await expect(page.locator(".metric strong").last()).toHaveText("89.90");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.91");
   const copy = JSON.parse(await save(page));
   expect(copy.clockwise).toBe(true);
   expect(copy.design).toEqual(data.design);
@@ -196,4 +196,34 @@ test("独自設計はその設計点から開始する", async ({ page }) => {
   await expect(page.getByLabel("時間 1")).toHaveValue("60");
   await expect(page.getByLabel("必要推力 2")).toHaveCount(0);
   await expect(page.locator(".intro").last()).toContainText("設計点での飛行");
+});
+
+test("円筒桁の寸法と直線軸をファイルから復元する", async ({ page }) => {
+  await button(page, "翼型・断面").click();
+  await expect(page.getByLabel("循環に応じた設計 Cl")).toHaveValue("smooth");
+  await page.getByLabel("桁を考慮").check();
+  await page.getByLabel("外皮・余裕（片側）").fill("1.5");
+  await expect(page.locator(".inspector [data-spar]")).toBeVisible();
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  const text = await save(page);
+  expect(JSON.parse(text).design.smooth.spar).toEqual({
+    diameter: 30,
+    allowance: 1.5,
+    position: 30,
+    end: 40,
+  });
+  await load(page, text);
+  await expect(
+    page.getByLabel("設計案", { exact: true }).locator("option"),
+  ).toHaveCount(2);
+  await button(page, "翼型・断面").click();
+  await expect(page.getByLabel("外皮・余裕（片側）")).toHaveValue("1.5");
+  await page.getByLabel("翼断面の半径位置").press("Home");
+  const value = page
+    .locator(".inspector dl div")
+    .filter({ hasText: "桁と外形の隙間" })
+    .locator("dd");
+  expect(parseFloat(await value.innerText())).toBeGreaterThanOrEqual(1.5);
+  await page.getByLabel("翼断面の半径位置").press("End");
+  await expect(page.locator(".inspector [data-spar]")).toHaveCount(0);
 });

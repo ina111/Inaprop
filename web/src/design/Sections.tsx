@@ -166,7 +166,7 @@ export function Sections({
             }
           >
             <option value="fixed">指定した Cl を使用</option>
-            <option value="smooth">滑らかな形状を探索・桁を考慮</option>
+            <option value="smooth">滑らかな形状（標準）</option>
             {d.polar && (
               <option value="search">断面ごとに抗力を最小化（研究用）</option>
             )}

@@ -220,17 +220,17 @@ test("必要推力で再設計して出力余裕と直径を比較し、候補�
   await page.getByLabel("設計回転数 ±").fill("5");
   await page.getByLabel("探索の細かさ").selectOption("3");
   await expect(page.getByLabel("必要推力 1")).toHaveValue("21");
-  await expect(page.locator(".metrics")).toContainText("60.92", {
+  await expect(page.locator(".metrics")).toContainText("60.67", {
     timeout: 30000,
   });
   await page.getByRole("button", { name: "候補を探索", exact: true }).click();
-  await expect(page.locator(".trade")).toContainText("3.51 W", {
+  await expect(page.locator(".trade")).toContainText("3.47 W", {
     timeout: 60000,
   });
   await expect(page.locator(".dot[data-front=true]")).toHaveCount(3);
   await expect(page.locator(".rangeNote")).toContainText("半径上限");
   await page.getByLabel("比較軸").selectOption("floor");
-  await expect(page.locator(".metrics")).toContainText("20.77");
+  await expect(page.locator(".metrics")).toContainText("21.32");
   await page.locator(".studyDetails > summary").click();
   await expect(page.getByRole("table", { name: "区間別の結果" })).toContainText(
     "ペダル W",
@@ -254,7 +254,7 @@ test("必要推力で再設計して出力余裕と直径を比較し、候補�
   await page.getByRole("button", { name: "別案として保存" }).click();
   await expect(page.getByLabel("回転数", { exact: true })).toHaveValue("114");
   await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
-  await expect(page.locator(".metrics")).toContainText("20.77", {
+  await expect(page.locator(".metrics")).toContainText("21.32", {
     timeout: 30000,
   });
 });

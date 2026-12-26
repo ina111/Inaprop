@@ -90,8 +90,9 @@ export function DesignForm({
                           }
                         : {
                             ...draft,
-                            smooth: undefined,
-                            optimizeCl: false,
+                            smooth:
+                              e.target.value === "Harada" ? {} : undefined,
+                            optimizeCl: e.target.value === "Harada",
                             method: e.target.value,
                           },
                     )

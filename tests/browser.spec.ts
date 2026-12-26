@@ -661,8 +661,8 @@ test("smooth design respects the spar and replays the geometry", async ({
   await page.getByRole("button", { name: "翼型・断面" }).click();
   await page.getByLabel("翼型特性").selectOption("nal");
   await page.getByLabel("循環に応じた設計 Cl").selectOption("smooth");
-  await page.getByLabel("桁に必要な厚みを確保").check();
-  await page.getByLabel("必要な翼厚").fill("24");
+  await page.getByLabel("桁を考慮").check();
+  await page.getByLabel("桁外径").fill("24");
   await page.getByLabel("別の飛行速度も評価").check();
   await expect(page.locator(".status")).toHaveText("計算済み", {
     timeout: 15000,
@@ -674,7 +674,12 @@ test("smooth design respects the spar and replays the geometry", async ({
     .locator(".inspector dl div")
     .filter({ hasText: "桁位置の翼厚" })
     .locator("dd");
-  expect(parseFloat(await depth.innerText())).toBeGreaterThanOrEqual(24);
+  expect(parseFloat(await depth.innerText())).toBeGreaterThanOrEqual(26);
+  await expect(page.locator(".inspector [data-spar] circle")).toHaveCount(2);
+  await expect(page.locator(".inspector")).toContainText("桁と外形の隙間");
+  const toggle = page.getByRole("button", { name: "桁", exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   const readings = await page.locator(".metric strong").allTextContents();
   await page.getByText("性能解析", { exact: true }).first().click();
   await expect(page.locator(".status")).toHaveText("固定形状の解析値");
@@ -724,9 +729,9 @@ test("shaft speed is a result for driven operating points", async ({
 test("人力飛行機の巡航点とペダル出力が整合する", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".metric strong")).toHaveText([
-    "25.63",
+    "25.71",
     "212.00",
-    "90.05",
+    "90.34",
   ]);
   await page.getByText("性能解析", { exact: true }).first().click();
   await page.getByLabel("駆動条件").selectOption("human");

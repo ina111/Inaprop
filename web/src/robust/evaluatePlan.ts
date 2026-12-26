@@ -1,4 +1,4 @@
-import { sparDepth } from "../design/spar";
+import { sparClearance } from "../cad/geometry";
 import { deriveAir, standard } from "../design/weather";
 import type { CalculatedCase, Design } from "../model";
 import { adjust, evaluate } from "../solver/evaluate";
@@ -107,15 +107,8 @@ export function evaluatePlan(
     const spar = d.smooth?.spar;
     if (
       spar &&
-      geometry.some(
-        (point) =>
-          (point.r - d.hub) / (d.radius - d.hub) <= spar.end / 100 &&
-          point.chord *
-            1000 *
-            sparDepth(d, point.thickness, spar.position).depth +
-            1e-8 <
-            spar.height,
-      )
+      d === item.design &&
+      sparClearance(d, geometry) + 1e-7 < spar.allowance
     )
       return { ...r, blocked: "桁位置の翼厚不足" };
   } catch (e) {

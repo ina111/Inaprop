@@ -19,7 +19,7 @@ const p = cli(["init"]);
 assert.equal(cli(["schema"]).properties.version.const, 2);
 const run = ["run", "-"];
 const baseline = cli(run, p);
-assert(Math.abs(baseline.design.thrust - 25.625975) < 1e-5);
+assert(Math.abs(baseline.design.thrust - 25.70797188757) < 1e-5);
 assert(Math.abs(baseline.analysis.thrust - baseline.design.thrust) < 1e-5);
 const high = cli(["init", "haps"]);
 assert(cli([...run, "--full"], high).analysis.points.length > 1);
