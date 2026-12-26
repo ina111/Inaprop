@@ -1,13 +1,9 @@
-import { operatingDesign, project, snapshot, type Project } from "../project";
-import { defaultPlan } from "../robust/plan";
-import type { Plan } from "../robust/plan";
-import { defaultRange, rangeError, type RangeSettings } from "../solver/range";
-import { inputError } from "../design/validate";
-import { useState, useEffect } from "react";
+import { project, snapshot, type Project } from "../project";
+import { defaultPlan, type Plan } from "../robust/plan";
+import { useState } from "react";
 import { useCases } from "./useCases";
-import { useSolver } from "../solver/useSolver";
+import { useCalculation } from "./useCalculation";
 import {
-  analysisId,
   hasResult,
   initial,
   haps,
@@ -18,8 +14,7 @@ import {
 export type Mode = "robust" | "design" | "analysis" | "compare";
 export type Workspace = ReturnType<typeof useWorkspace>;
 export function useWorkspace() {
-  const { cases, save, storageError } = useCases();
-  const { busy, calculate, cancel } = useSolver();
+  const { cases, update, add, remove, storageError } = useCases();
   const [confirmation, ask] = useState<{
     kind: "delete" | "discard";
     proceed: () => void;
@@ -28,156 +23,64 @@ export function useWorkspace() {
   const [panel, openPanel] = useState(false);
   const [id, select] = useState(cases[0].id);
   const current = cases.find((c) => c.id === id)!;
-  const [draft, setDraft] = useState(current.design);
   const [mode, tab] = useState<Mode>("design");
-  const [solverError, warn] = useState("");
-  const [analysis, analyze] = useState<CalculatedCase>();
   const [invalidStudy, setInvalidStudy] = useState(false);
   const [hidden, hide] = useState<number[]>([]);
   const compare = mode === "compare",
     performance = mode === "analysis";
-  const output = performance && analysis ? analysis : current;
-  const [lastRange, storeRange] = useState<RangeSettings>();
-  const [range, setRange] = useState<RangeSettings>();
-  function changeRange(next?: RangeSettings) {
-    cancel();
-    warn("");
-    if (next && !rangeError(next)) storeRange(next);
-    setRange(next);
-    document.querySelector("main")?.scrollTo(0, 0);
-  }
-  function toggleRange() {
-    changeRange(
-      range
-        ? undefined
-        : draft.drive && lastRange?.axis === "rpm"
-          ? defaultRange(draft)
-          : (lastRange ?? defaultRange(draft)),
-    );
-  }
-  const dirty =
-    !range && JSON.stringify(output.design) !== JSON.stringify(draft);
-
-  const invalid = inputError(draft);
-  const error = invalid?.message ?? (range ? rangeError(range) : solverError);
-  const [previous, remember] = useState<typeof draft>();
-  const needsRun =
-    !range &&
-    !compare &&
-    (dirty || !current.result || (performance && !analysis));
-  const pending = needsRun && !error;
-  function edit(d: typeof draft) {
-    cancel();
-    warn("");
-    setDraft(d);
-  }
-  useEffect(() => {
-    // Keep the draft and saved case stable until the user decides.
-    if (!pending || confirmation) return;
-    const timer = setTimeout(
-      () => {
-        calculate(
-          {
-            ...draft,
-            analysis: performance ? current.result?.points : undefined,
-          },
-          (data) => {
-            if ("error" in data) {
-              warn(data.error);
-              return;
-            }
-            if (dirty) remember(output.design);
-            const design = draft.drive
-              ? { ...draft, rpm: data.result.rpm }
-              : draft;
-            if (draft.drive) setDraft(design);
-            const next = { ...current, design, result: data.result };
-            if (performance)
-              analyze({ ...next, id: analysisId, name: "性能解析" });
-            else
-              save((prev) =>
-                prev.map((a) =>
-                  a.id === current.id ? { ...next, name: a.name } : a,
-                ),
-              );
-          },
-        );
-      },
-      dirty ? 180 : 0,
-    );
-    return () => {
-      clearTimeout(timer);
-      cancel();
-    };
-  }, [
-    pending,
-    confirmation,
-    draft,
-    current,
-    output,
-    performance,
-    dirty,
-    calculate,
-    cancel,
-    save,
-  ]);
-  // A saved operating point must never replace the blade's design inputs.
-  useEffect(() => {
-    if (!performance || error || (!range && (!analysis || dirty))) return;
-    const settings = snapshot(draft, range);
-    if (JSON.stringify(settings) === JSON.stringify(current.analysis)) return;
-    save((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, analysis: settings } : c)),
-    );
-  }, [
-    performance,
-    error,
+  const {
+    busy,
     range,
-    analysis,
-    dirty,
     draft,
-    current.analysis,
-    id,
-    save,
-  ]);
-
-  function switchTo(c: Case, m = mode, restore = true) {
+    output,
+    dirty,
+    invalid,
+    error,
+    previous,
+    pending,
+    analysis,
+    edit,
+    reset,
+    load,
+    toggleRange,
+    changeRange,
+    applyPoint,
+  } = useCalculation(current, mode, !!confirmation, update);
+  function switchTo(c: Case, m: Mode, point?: Design) {
     document.querySelector("main")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
     openPanel(false);
     document.querySelector("aside")?.scrollTo(0, 0);
-    remember(undefined);
-    const saved = m === "analysis" && restore ? c.analysis : undefined;
-    storeRange(saved?.range);
-    setRange(saved?.range);
     select(c.id);
     tab(m);
-    edit(saved ? operatingDesign(c.design, saved) : c.design);
-    analyze(undefined);
+    load(c, m, point);
   }
-  function create(copy: boolean, high = false) {
-    let n = 1;
-    const name = () =>
-      copy
-        ? current.name + " 複製 " + n
-        : (high ? "HAPS 20 km " : "人力飛行機 ") + String(n).padStart(2, "0");
-    while (cases.some((c) => c.name === name())) n++;
-    const next = {
-      id: Date.now(),
-      name: name(),
-      clockwise: copy && !!current.clockwise,
-      analysis: copy ? current.analysis : undefined,
-      study: copy ? current.study : undefined,
-      design: copy ? draft : high ? haps : initial,
-    };
-    save([...cases, next]);
-    switchTo(next, "design");
+  function duplicate() {
+    const { clockwise, analysis, study } = current;
+    switchTo(
+      add(
+        { design: draft, clockwise: !!clockwise, analysis, study },
+        (n) => current.name + " 複製 " + n,
+      ),
+      "design",
+    );
   }
-  function remove() {
-    if (cases.length < 2) return;
-    const next = cases.filter((c) => c !== current);
-    save(next);
-    switchTo(next[0], "design");
+  function create(preset: "human" | "haps") {
+    const high = preset === "haps";
+    leaveDraft(() =>
+      switchTo(
+        add(
+          { design: high ? haps : initial, clockwise: false },
+          (n) =>
+            (high ? "HAPS 20 km " : "人力飛行機 ") + String(n).padStart(2, "0"),
+        ),
+        "design",
+      ),
+    );
+  }
+  function deleteCurrent() {
+    const next = remove(id);
+    if (next) switchTo(next, "design");
   }
 
   const ready = cases.filter(hasResult);
@@ -192,13 +95,6 @@ export function useWorkspace() {
     if (dirty) ask({ kind: "discard", proceed });
     else proceed();
   }
-  function rename(name: string) {
-    save((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)));
-  }
-  function reset() {
-    edit(dirty ? output.design : (previous ?? output.design));
-    remember(undefined);
-  }
   function toggle(caseId: number) {
     hide((prev) =>
       prev.includes(caseId)
@@ -209,22 +105,15 @@ export function useWorkspace() {
 
   function openProject(p: Project, result: CalculatedCase["result"]) {
     const label = p.name.trim() || "名称未設定";
-    let name = label,
-      n = 2;
-    while (cases.some((c) => c.name === name)) name = label + " (" + n++ + ")";
-    const next: CalculatedCase = {
-      id: Date.now(),
-      name,
-      design: p.design,
-      analysis: p.analysis,
-      clockwise: p.clockwise,
-      study: p.study,
-      result,
-    };
-    leaveDraft(() => {
-      save((prev) => [...prev, next]);
-      switchTo(next, p.view);
-    });
+    const { design, analysis, clockwise, study } = p;
+    leaveDraft(() =>
+      switchTo(
+        add({ design, analysis, clockwise, study, result }, (n) =>
+          n === 1 ? label : label + " (" + n + ")",
+        ),
+        p.view,
+      ),
+    );
   }
 
   function changeMode(m: Mode) {
@@ -287,39 +176,27 @@ export function useWorkspace() {
       selectCase: (c: CalculatedCase) => switchTo(c, "robust"),
       openPanel,
       storageError,
-      store: (study: Plan) =>
-        save((prev) => prev.map((c) => (c.id === id ? { ...c, study } : c))),
-      inspect: (c: CalculatedCase, d: Design) => {
-        switchTo(c, "analysis", false);
-        edit(d);
-      },
-      adopt: (design: Design, study: Plan) => {
-        let i = 1;
-        const prefix = current.name + " 探索案 ";
-        while (cases.some((c) => c.name === prefix + i)) i++;
-        const next: Case = {
-          name: prefix + i,
-          id: Date.now(),
-          clockwise: current.clockwise,
-          design,
-          study,
-        };
-        save([...cases, next]);
-        switchTo(next, "design");
-      },
+      store: (study: Plan) => update(id, { study }),
+      inspect: (c: CalculatedCase, d: Design) => switchTo(c, "analysis", d),
+      adopt: (design: Design, study: Plan) =>
+        switchTo(
+          add(
+            { design, study, clockwise: current.clockwise },
+            (n) => current.name + " 探索案 " + n,
+          ),
+          "design",
+        ),
     },
     sidebar: {
       range,
       current,
       cases,
       selectCase,
-      create: (copy: boolean, high = false) => {
-        if (copy) create(true);
-        else leaveDraft(() => create(false, high));
-      },
+      create,
+      duplicate,
       performance,
       busy,
-      remove: () => ask({ kind: "delete", proceed: remove }),
+      remove: () => ask({ kind: "delete", proceed: deleteCurrent }),
       storageError,
       compare,
       ready,
@@ -336,7 +213,7 @@ export function useWorkspace() {
         current,
         draft,
         edit,
-        rename,
+        rename: (name: string) => update(id, { name }),
         invalid,
         performance,
         range,
@@ -347,23 +224,14 @@ export function useWorkspace() {
     results: {
       fraction,
       choose,
-      setClockwise: (clockwise: boolean) =>
-        save((prev) =>
-          prev.map((c) => (c.id === id ? { ...c, clockwise } : c)),
-        ),
+      setClockwise: (clockwise: boolean) => update(id, { clockwise }),
       restoreDesign: () => edit(current.design),
       error,
       pending,
       range,
       draft,
       toggleRange,
-      applyPoint: (selected: CalculatedCase) => {
-        changeRange();
-        remember(output.design);
-        edit(selected.design);
-        analyze({ ...selected, name: "性能解析" });
-        window.scrollTo(0, 0);
-      },
+      applyPoint,
       compare,
       performance,
       current,
@@ -373,7 +241,7 @@ export function useWorkspace() {
       items,
       changeMode,
       canCompare: ready.length > 1,
-      createCopy: () => create(true),
+      createCopy: duplicate,
     },
   };
 }

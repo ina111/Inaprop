@@ -1,5 +1,5 @@
 import { fx63137 } from "../design/fx63137";
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { initial, type Case } from "../model";
 const start: Case = { id: 1, name: "人力飛行機 01", design: initial };
 const storageKey = "inaprop.designs.v3";
@@ -41,5 +41,26 @@ export function useCases() {
       setStorageError(true);
     }
   }, [cases]);
-  return { cases, save, storageError };
+  const update = useCallback((id: number, patch: Partial<Omit<Case, "id">>) => {
+    save((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  }, []);
+  function add(input: Omit<Case, "id" | "name">, label: (n: number) => string) {
+    const taken = new Set(cases.map((c) => c.name));
+    let n = 1;
+    while (taken.has(label(n))) n++;
+    const next = {
+      ...input,
+      id: Math.max(Date.now(), ...cases.map((c) => c.id + 1)),
+      name: label(n),
+    };
+    save((prev) => [...prev, next]);
+    return next;
+  }
+  function remove(id: number) {
+    const next = cases.filter((c) => c.id !== id);
+    if (!next.length) return;
+    save(next);
+    return next[0];
+  }
+  return { cases, add, update, remove, storageError };
 }

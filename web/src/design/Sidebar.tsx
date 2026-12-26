@@ -19,6 +19,7 @@ export function Sidebar(state: Workspace["sidebar"]) {
     cases,
     selectCase,
     create,
+    duplicate,
     performance,
     busy,
     remove,
@@ -82,7 +83,7 @@ export function Sidebar(state: Workspace["sidebar"]) {
           size="icon"
           title="複製して編集"
           disabled={performance || busy || !!error}
-          onClick={() => create(true)}
+          onClick={duplicate}
         >
           <Copy />
         </Button>
@@ -102,7 +103,7 @@ export function Sidebar(state: Workspace["sidebar"]) {
           <button
             title="地上・250 W・8 m/s の設計例を追加"
             disabled={busy}
-            onClick={() => create(false)}
+            onClick={() => create("human")}
           >
             <Plane size={14} />
             人力飛行機
@@ -110,7 +111,7 @@ export function Sidebar(state: Workspace["sidebar"]) {
           <button
             title="NAL 表1〜3・9 kW・56 m/s の設計例を追加"
             disabled={busy}
-            onClick={() => create(false, true)}
+            onClick={() => create("haps")}
           >
             <Mountain size={14} />
             HAPS 20 km
