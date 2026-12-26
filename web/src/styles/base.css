@@ -1,9 +1,9 @@
 @theme {
-  --color-primary: #007d73;
+  --color-primary: #205fa7;
   --color-primary-foreground: white;
   --color-background: white;
-  --color-accent: #e4f6f3;
-  --color-accent-foreground: #006d64;
+  --color-accent: #eaf3ff;
+  --color-accent-foreground: #194e86;
   --color-ring: #448bff;
 }
 * {
@@ -17,6 +17,7 @@ body {
     "Hiragino Sans",
     "Yu Gothic UI",
     sans-serif;
+  accent-color: var(--color-primary);
   font-variant-numeric: tabular-nums;
 }
 button,
@@ -30,8 +31,8 @@ button:disabled {
 button:focus-visible,
 input:focus,
 select:focus {
-  outline: 3px solid #008e8229;
-  border-color: #008e82;
+  outline: 3px solid #205fa729;
+  border-color: var(--color-primary);
 }
 header,
 .logo,

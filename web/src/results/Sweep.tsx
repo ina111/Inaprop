@@ -276,7 +276,7 @@ export function Sweep({
                       .join(" ")}
                     vectorEffect="non-scaling-stroke"
                     fill="none"
-                    stroke="#00897d"
+                    stroke="var(--plot)"
                     strokeWidth="2.5"
                   />
                 </svg>
@@ -289,12 +289,10 @@ export function Sweep({
                     <b
                       key={i}
                       className={i === index ? "chosen" : ""}
+                      data-limited={!!rows[i].values?.limited}
                       style={{
                         left: x(i) + "%",
                         top: y(v) + "%",
-                        background: rows[i].values?.limited
-                          ? "#bc690c"
-                          : "#00897d",
                       }}
                     />
                   ),
@@ -366,8 +364,8 @@ export function Sweep({
             </div>
             {limited > 0 && (
               <p>
-                橙色は翼型データの制限・外挿を含む点です（{limited} / {count}{" "}
-                点）。
+                橙色のひし形は翼型データの制限・外挿を含む点です（{limited} /{" "}
+                {count} 点）。
               </p>
             )}
             {numbers.length < count && (

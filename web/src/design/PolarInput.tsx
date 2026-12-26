@@ -109,8 +109,8 @@ export function PolarInput({
             viewBox="-3 -25 206 47"
           >
             <polygon
-              fill="#bce9e5"
-              stroke="#007a70"
+              fill="var(--foil-fill)"
+              stroke="var(--plot)"
               strokeWidth="1.3"
               points={[1, -1]
                 .flatMap((sign) =>

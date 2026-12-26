@@ -38,12 +38,16 @@ export function Inspector({
         {p.chord > 0 ? (
           <g transform={`translate(112 44) rotate(${angle}) scale(${scale})`}>
             <polygon
-              fill="#b3e9e5"
-              stroke="#00877c"
+              fill="var(--foil-fill)"
+              stroke="var(--plot)"
               strokeWidth="1.7"
               points={outline}
             />
-            <path d="M-100 0H100" stroke="#00766f" strokeDasharray="5 3" />
+            <path
+              d="M-100 0H100"
+              stroke="var(--color-accent-foreground)"
+              strokeDasharray="5 3"
+            />
           </g>
         ) : (
           <text x="112" y="36" textAnchor="middle" fontSize="12">

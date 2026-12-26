@@ -20,7 +20,7 @@ h1 {
 .status {
   gap: 6px;
   margin-left: auto;
-  color: #08836b;
+  color: var(--muted);
   font-weight: 550;
   font-size: 12px;
 }
@@ -51,7 +51,7 @@ h1 {
 .switch .active {
   background: white;
   box-shadow: 0 1px 3px #1f324716;
-  color: #007b71;
+  color: var(--color-primary);
 }
 .charts {
   display: grid;
@@ -164,8 +164,8 @@ h1 {
   letter-spacing: -0.5px;
 }
 .status {
-  color: #006f63;
-  background: #dcf5ed;
+  color: var(--muted);
+  background: var(--color-accent);
   border-radius: 30px;
   padding: 5px 10px;
 }
@@ -219,7 +219,7 @@ h1 {
   gap: 6px;
 }
 .metrics svg {
-  color: #008d80;
+  color: var(--color-primary);
 }
 .reading {
   margin: 3px 0;
@@ -263,7 +263,7 @@ h1 {
 }
 .inspector h3 svg,
 .inspector h3 b {
-  color: #007b71;
+  color: var(--color-primary);
 }
 .inspector h3 b {
   font-size: 14px;
@@ -282,7 +282,7 @@ h1 {
   gap: 8px;
 }
 .station input {
-  accent-color: #00897d;
+  accent-color: var(--color-primary);
   width: 100%;
   min-width: 0;
   height: 22px;
@@ -344,7 +344,7 @@ h1 {
   z-index: 1;
 }
 tr.chosen {
-  background: #e4f6f3;
+  background: var(--color-accent);
 }
 .limit {
   display: flex;
@@ -406,7 +406,7 @@ tr.chosen {
   z-index: 1;
 }
 .stationTable .chosen td:first-child {
-  background: #e4f6f3;
+  background: var(--color-accent);
 }
 .chart .plot {
   container-type: inline-size;

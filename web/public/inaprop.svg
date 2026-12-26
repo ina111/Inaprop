@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Inaprop</title>
-  <path fill="#54aaff" d="M1 54L20 22Q26 12 40 12H62C40 21 39 54 1 54Z"/>
-  <path fill="#ff9054" d="M36 54L50 31H62L48 54Z"/>
+  <path fill="#54aaff" d="M2 55C19 49 12 21 38 20L48 30C39 47 22 55 2 55Z"/>
+  <circle cx="52" cy="15" r="10" fill="#ff9750"/>
 </svg>

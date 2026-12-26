@@ -32,12 +32,18 @@
   cursor: crosshair;
 }
 .curvePlot b {
+  background: var(--plot);
   position: absolute;
   transform: translate(-50%, -50%);
   width: 9px;
   height: 9px;
   border-radius: 50%;
   border: 1px solid white;
+}
+.curvePlot b[data-limited="true"] {
+  background: #b96716;
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 .curvePlot b.chosen {
   width: 15px;
@@ -47,19 +53,19 @@
 }
 .sweep input[type="range"] {
   display: block;
-  accent-color: #007d73;
+  accent-color: var(--color-primary);
   margin: 0 18px 14px 47px;
   width: calc(100% - 65px);
   cursor: pointer;
 }
 .sample {
-  background: #f0f7f8;
+  background: var(--color-accent);
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 13px;
 }
 .sample strong {
-  color: #00665e;
+  color: var(--color-accent-foreground);
   font-size: 16px;
 }
 .sample button:first-of-type {
@@ -138,7 +144,7 @@
   color: #465b71;
 }
 .curveNotes button {
-  color: #00746b;
+  color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -162,11 +168,11 @@
 }
 .analysisModes button[aria-pressed="true"] {
   color: white;
-  background: #05796f;
+  background: var(--color-primary);
 }
 .sweepFields {
   margin-bottom: 15px;
-  background: #edf7f6;
+  background: var(--color-accent);
   padding: 12px;
   border-radius: 10px;
 }
@@ -182,12 +188,12 @@
   font-size: 13px;
 }
 .sweepFields small {
-  color: #016c64;
+  color: var(--color-accent-foreground);
 }
 .rangeTag {
   margin-left: auto;
-  background: #dbf3ed;
-  color: #007669;
+  background: var(--color-accent);
+  color: var(--color-primary);
 }
 .sweepSummary,
 .pointHeading {
@@ -205,9 +211,9 @@
   font-size: 12px;
 }
 .sweepSummary b {
-  color: #006d63;
+  color: var(--color-accent-foreground);
   border-radius: 5px;
-  background: #e7f6f4;
+  background: var(--color-accent);
   padding: 6px 10px;
 }
 .sweep .axis {
@@ -221,7 +227,7 @@
   font-size: 17px;
 }
 .sweep .curveTitle svg {
-  color: #00877c;
+  color: var(--color-primary);
 }
 .sweep .curveTitle select {
   width: 160px;

@@ -2,8 +2,12 @@
 :root {
   --ink: #142940;
   --muted: #52677d;
-  --teal: #00796f;
-  --pale: #e8f6f3;
+  --brand-blue: #54aaff;
+  --brand-orange: #ff9750;
+  --on-dark: #9cd0ff;
+  --plot: #236bb3;
+  --plot-secondary: #cd651e;
+  --foil-fill: #c6e2ff;
   --line: #dce5eb;
 }
 body {
@@ -28,12 +32,12 @@ body {
 }
 :is(.analysisModes, .airModes, .cadFormats, .switch)
   :is(button[aria-pressed="true"], button.active) {
-  color: var(--teal);
+  color: var(--color-primary);
   background: white;
   box-shadow: 0 1px 4px #12273f21;
 }
 :is(.analysisModes, .airModes, .cadFormats) button[aria-pressed="true"] {
-  background: var(--teal);
+  background: var(--color-primary);
   color: white;
 }
 aside :is(h2, .caseTitle) {
@@ -44,7 +48,7 @@ aside :is(h2, .caseTitle) {
 aside :is(h2, .caseTitle) svg {
   width: 16px;
   height: 16px;
-  color: var(--teal);
+  color: var(--muted);
 }
 .caseRow {
   gap: 3px;
@@ -60,12 +64,12 @@ aside :is(h2, .caseTitle) svg {
   box-shadow: none;
 }
 .caseRow button:hover {
-  background: var(--pale);
+  background: var(--color-accent);
 }
 .templates button {
   border-color: var(--line);
   background: white;
-  color: var(--teal);
+  color: var(--color-primary);
 }
 .methodDetails {
   border: none;
@@ -77,7 +81,7 @@ aside :is(h2, .caseTitle) svg {
 .detailToggle {
   font-size: 12px;
   font-weight: 600;
-  color: var(--teal);
+  color: var(--color-primary);
   height: auto;
 }
 .methodDetails summary:before,
@@ -100,7 +104,7 @@ aside :is(h2, .caseTitle) svg {
   margin: 6px 0;
 }
 .airReadout {
-  background: #f3f7f8;
+  background: #f3f6fa;
   border: none;
 }
 .airReadout summary small {
@@ -137,7 +141,7 @@ aside :is(h2, .caseTitle) svg {
   border-radius: 8px;
 }
 .designActions button:first-child {
-  color: #245667;
+  color: var(--color-accent-foreground);
 }
 .detailToggle {
   margin-left: auto;
@@ -147,10 +151,10 @@ aside :is(h2, .caseTitle) svg {
   margin: 2px auto 20px;
   padding: 9px 15px;
   border-radius: 8px;
-  background: #e7efef;
+  background: #e7edf5;
 }
 .chartDetails:hover {
-  background: #d9ebe8;
+  background: var(--color-accent);
 }
 .card {
   border-color: var(--line);
@@ -175,8 +179,8 @@ aside :is(h2, .caseTitle) svg {
   gap: 2px;
 }
 .viewAngles button[aria-pressed="true"] {
-  color: #82efde;
-  background: #3664786e;
+  color: var(--on-dark);
+  background: #325d8d6e;
 }
 @media (max-width: 1130px) {
   .designActions button:first-child {
@@ -258,7 +262,7 @@ aside :is(h2, .caseTitle) svg {
   background: none;
 }
 .mainInner .chartDetails:hover {
-  background: #e5eeef;
+  background: #e6edf5;
 }
 @media (max-width: 660px) {
   .heading .method:not(.rangeTag) {
@@ -307,6 +311,6 @@ aside :is(h2, .caseTitle) svg {
   background: #922520;
 }
 .confirmation button:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }

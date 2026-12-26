@@ -48,7 +48,7 @@ export function trails(
   for (let i = 0; i < count; i++) {
     const arm = new T.Group();
     arm.rotation.z = (tau * i) / count;
-    const color = [0x85cfc3, 0x91b6df, 0xd8b990, 0xb9aad7][i % 4];
+    const color = [0x91b6df, 0xe9b083, 0x85cfc3, 0xb9aad7][i % 4];
     arm.add(
       new T.Mesh(
         trail,
@@ -72,7 +72,7 @@ export function trails(
   const streaks = new T.LineSegments(
     geometry,
     new T.LineBasicMaterial({
-      color: 0x98eaff,
+      color: 0x98caff,
       transparent: true,
       opacity: 0.14,
       depthWrite: false,

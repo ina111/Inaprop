@@ -63,7 +63,7 @@ export function sceneFor(c: CalculatedCase, layout: Layout) {
     new T.Vector3(0, 0, 1),
     new T.Vector3(),
     0.33,
-    0xffcc67,
+    0xb5dcff,
     0.065,
     0.035,
   );
@@ -81,7 +81,7 @@ export function sceneFor(c: CalculatedCase, layout: Layout) {
       ),
     ),
     new T.LineDashedMaterial({
-      color: 0x54d6d4,
+      color: 0x64adf2,
       dashSize: 0.022,
       gapSize: 0.018,
       transparent: true,
@@ -126,13 +126,13 @@ export function sceneFor(c: CalculatedCase, layout: Layout) {
   rotor.add(marker);
   const band = new T.Mesh(
     new T.BoxGeometry(0.012, 1, 0.008),
-    new T.MeshBasicMaterial({ color: 0x47f4d6, depthTest: false }),
+    new T.MeshBasicMaterial({ color: 0xff9750, depthTest: false }),
   );
   band.renderOrder = 5;
   marker.add(band);
   const dot = new T.Mesh(
     new T.SphereGeometry(0.019),
-    new T.MeshBasicMaterial({ color: 0x51fbe2, depthTest: false }),
+    new T.MeshBasicMaterial({ color: 0xff9750, depthTest: false }),
   );
   dot.renderOrder = 6;
   marker.add(dot);

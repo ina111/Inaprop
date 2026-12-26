@@ -4,7 +4,7 @@
   border-radius: 13px;
   overflow: hidden;
   color: white;
-  background: radial-gradient(ellipse at 50% 50%, #21445b, #0c1c30 86%);
+  background: radial-gradient(ellipse at 50% 50%, #233f60, #0c1c30 86%);
 }
 .preview:before {
   content: "";
@@ -65,7 +65,7 @@
 }
 .viewerInfo span {
   margin-right: 4px;
-  color: #57f7db;
+  color: var(--brand-orange);
 }
 .viewerHint {
   right: 20px;
@@ -102,14 +102,14 @@
   bottom: 19px;
 }
 .viewerTitle svg {
-  color: #60e7d2;
+  color: var(--on-dark);
 }
 .flightLabel {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: none;
   white-space: nowrap;
-  color: #ffda8c;
+  color: #d1e8ff;
   background: #102438da;
   border-radius: 5px;
   padding: 2px 7px;
@@ -122,7 +122,7 @@
 .preview.inFlight {
   background: radial-gradient(
     ellipse at 70% 45%,
-    #19425a,
+    #1d3e60,
     #0c2037 56%,
     #091528
   );
@@ -154,8 +154,8 @@
   background: #ffffff20;
 }
 .viewerTitle button[aria-pressed="true"] {
-  color: #82efde;
-  background: #36647899;
+  color: var(--on-dark);
+  background: #325d8d99;
 }
 .inFlight .viewerInfo .travel {
   color: #d8e7fa;

@@ -31,7 +31,7 @@
   font-size: 18px;
 }
 .cadHead h2 svg {
-  color: #007d73;
+  color: var(--color-primary);
   width: 20px;
 }
 .cadFoot {
@@ -80,7 +80,7 @@
 }
 .cadFormats button[aria-pressed="true"] {
   color: white;
-  background: #007d73;
+  background: var(--color-primary);
 }
 .cadFields p {
   margin: 0 0 12px;
@@ -155,8 +155,8 @@
   height: auto;
 }
 .datControls input::file-selector-button {
-  background: #e6f6f3;
-  color: #00766d;
+  background: var(--color-accent);
+  color: var(--color-primary);
   cursor: pointer;
   border-radius: 5px;
   padding: 6px;
@@ -164,12 +164,12 @@
 .datControls button {
   flex: none;
   font-size: 12px;
-  color: #006f63;
+  color: var(--color-accent-foreground);
   padding-bottom: 10px;
 }
 .datOptions summary {
   height: 38px;
-  color: #006c63;
+  color: var(--color-accent-foreground);
   font-size: 12px;
 }
 .datOptions summary:before {

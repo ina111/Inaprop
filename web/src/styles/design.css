@@ -71,8 +71,8 @@ input::-webkit-inner-spin-button {
   appearance: none;
 }
 .field:focus-within {
-  border-color: #008477;
-  box-shadow: 0 0 0 3px #00847722;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px #205fa722;
 }
 select {
   appearance: none;
@@ -149,15 +149,15 @@ details[open] summary svg:last-child {
 .templates button {
   font-weight: 600;
   padding: 5px 7px;
-  color: #006f69;
-  background: #eff9f7;
+  color: var(--color-accent-foreground);
+  background: var(--color-accent);
   border-radius: 6px;
-  border: 1px solid #ccebe6;
+  border: 1px solid #cfdef0;
   font-size: 12px;
   gap: 4px;
 }
 .templates button:hover {
-  background: #dcf5ee;
+  background: var(--color-accent);
 }
 .templates span {
   margin-right: auto;
@@ -176,7 +176,7 @@ details[open] summary svg:last-child {
 }
 .action button:first-of-type {
   border-radius: 8px;
-  box-shadow: 0 2px 5px #0046361f;
+  box-shadow: 0 2px 5px #14375a16;
 }
 label {
   display: block;
@@ -190,7 +190,7 @@ label {
 aside h2 svg,
 .caseTitle svg,
 summary svg:first-child {
-  color: #00877a;
+  color: var(--color-primary);
 }
 fieldset {
   min-width: 0;
@@ -216,7 +216,7 @@ summary small + svg:last-child {
   display: flex;
   gap: 6px;
   align-items: center;
-  color: #00746a;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
@@ -254,7 +254,7 @@ summary small + svg:last-child {
   border-radius: 7px;
 }
 .airModes button[aria-pressed="true"] {
-  background: #05796f;
+  background: var(--color-primary);
   color: white;
   box-shadow: 0 1px 3px #13263a20;
 }
@@ -282,15 +282,15 @@ summary small + svg:last-child {
 .referenceAir button {
   font-size: 12px;
   font-weight: 600;
-  color: #006d63;
-  border: 1px solid #b8d4d3;
+  color: var(--color-accent-foreground);
+  border: 1px solid #c7d6e7;
   border-radius: 7px;
   height: 38px;
   padding: 0 9px;
 }
 .altRow button:hover,
 .referenceAir button:hover {
-  background: #eef9f8;
+  background: var(--color-accent);
 }
 .referenceAir {
   align-items: center;
@@ -345,8 +345,8 @@ summary small + svg:last-child {
 .foilCard {
   margin-top: 8px;
   padding: 6px 11px 10px;
-  background: #eff7f7;
-  color: #375867;
+  background: var(--color-accent);
+  color: #37516b;
   font-size: 11px;
   line-height: 1.65;
   border-radius: 8px;
@@ -356,5 +356,5 @@ summary small + svg:last-child {
   height: 52px;
 }
 .foilCard b {
-  color: #006c63;
+  color: var(--color-accent-foreground);
 }

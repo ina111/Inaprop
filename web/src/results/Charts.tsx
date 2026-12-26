@@ -2,10 +2,10 @@ import { useId, useState } from "react";
 import { degrees, type CalculatedCase, type Point } from "../model";
 import { ChartSpline, TableProperties } from "lucide-react";
 export const colors = [
-  "#087cbb",
-  "#00907f",
+  "var(--plot)",
+  "var(--plot-secondary)",
   "#8b5cf6",
-  "#e9822c",
+  "#158575",
   "#d44282",
   "#0087ae",
 ];

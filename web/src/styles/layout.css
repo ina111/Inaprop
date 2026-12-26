@@ -33,9 +33,9 @@ nav button:hover {
   background: #ffffff08;
 }
 nav button.active {
-  color: #6ce6d3;
-  border-color: currentColor;
-  background: linear-gradient(transparent, #20dbc010);
+  color: var(--on-dark);
+  border-color: var(--brand-blue);
+  background: linear-gradient(transparent, #54aaff12);
 }
 .local {
   margin-left: auto;
