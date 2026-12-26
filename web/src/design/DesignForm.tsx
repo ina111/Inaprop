@@ -1,7 +1,6 @@
 import { DriveFields } from "./DriveFields";
-import { defaultRange } from "./SweepFields";
 import { useState } from "react";
-import { SweepFields } from "./SweepFields";
+import { defaultRange, SweepFields } from "./SweepFields";
 import { Atmosphere } from "./Atmosphere";
 import { NumberField } from "../components/ui/NumberField";
 import type { Workspace } from "../app/useWorkspace";
@@ -171,24 +170,6 @@ export function DesignForm({
                 範囲解析
               </button>
             </div>
-            <p>
-              {range
-                ? "翼形状を固定し、1つの条件だけを変えて性能曲線を描きます。"
-                : "設計した翼形状を固定し、指定した1組の条件で性能を求めます。"}
-            </p>
-            <DriveFields
-              d={draft}
-              reference={current.design}
-              set={(drive) => {
-                if (drive && range?.axis === "rpm")
-                  changeRange(defaultRange(draft, "speed", range.count));
-                edit({
-                  ...draft,
-                  drive,
-                  rpm: drive ? current.design.rpm : +draft.rpm.toPrecision(7),
-                });
-              }}
-            />
             {range && (
               <SweepFields
                 range={range}
@@ -206,6 +187,19 @@ export function DesignForm({
                 }
               />
             )}
+            <DriveFields
+              d={draft}
+              reference={current.design}
+              set={(drive) => {
+                if (drive && range?.axis === "rpm")
+                  changeRange(defaultRange(draft, "speed", range.count));
+                edit({
+                  ...draft,
+                  drive,
+                  rpm: drive ? current.design.rpm : +draft.rpm.toPrecision(7),
+                });
+              }}
+            />
           </>
         )}
         {performance && draft.method === "NAL" && (
@@ -226,7 +220,7 @@ export function DesignForm({
           <Wind />
           {range ? "固定する条件" : "運転条件"}
         </h2>
-        <div className="inputs">
+        <div className="inputs operatingInputs">
           {range?.axis !== "speed" && field("speed", "飛行速度", "m/s")}
           {!draft.drive &&
             range?.axis !== "rpm" &&

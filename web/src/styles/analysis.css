@@ -171,7 +171,7 @@
   background: var(--color-primary);
 }
 .sweepFields {
-  margin-bottom: 15px;
+  margin: 12px 0 16px;
   background: var(--color-accent);
   padding: 12px;
   border-radius: 10px;

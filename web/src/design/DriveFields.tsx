@@ -48,7 +48,7 @@ export function DriveFields({
   }
   const human = a?.kind === "human";
   return (
-    <>
+    <section className="driveFields">
       <label>
         駆動条件
         <select
@@ -65,7 +65,6 @@ export function DriveFields({
       </label>
       {a && (
         <>
-          <p>必要な軸動力と供給できる動力が一致する回転数を求めます。</p>
           {"value" in a ? (
             <NumberField
               label={a.kind === "power" ? "供給軸動力" : "供給軸トルク"}
@@ -91,7 +90,7 @@ export function DriveFields({
               <p>
                 変速比 ＝ プロペラ回転数 ÷{" "}
                 {human ? "ケイデンス" : "モーター回転数"}
-                。初期値は設計点から作った例です。実測値に置き換えてください。
+                。初期値は例です。実測値に置き換えてください。
               </p>
               <div className="driveCurve">
                 <span>{human ? "ペダル" : "モーター"} rpm</span>
@@ -148,13 +147,14 @@ export function DriveFields({
                 特性点を追加
               </Button>
               <p>
-                回転数の昇順で入力します。点間は直線補間し、範囲外は使用しません。
+                回転数は昇順で入力してください。点間を直線補間して運転点を求めます。
               </p>
             </>
           )}
         </>
       )}
-    </>
+      {a && "value" in a && <p>負荷と供給が釣り合う回転数を自動計算します。</p>}
+    </section>
   );
 }
 export function operatingLabel(d: Design) {

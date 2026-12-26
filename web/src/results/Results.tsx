@@ -252,8 +252,10 @@ export function Results({
                         <DrivePlot base={current} item={output} />
                       )}
                     {!performance && output.result.secondary && (
-                      <div className="conditions">
-                        <b>第2速度 {d.smooth?.secondary} m/s</b>
+                      <div className="conditions secondaryPoint">
+                        <span>
+                          <b>第2速度 {d.smooth?.secondary} m/s</b>
+                        </span>
                         <span>
                           推力 {output.result.secondary.thrust.toFixed(2)} N
                         </span>

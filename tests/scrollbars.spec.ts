@@ -40,3 +40,38 @@ test("scrollable and short views keep the same content width", async ({
   expect(await overflows("html")).toBe(true);
   expect(await width(".mainInner")).toBe(mobile);
 });
+
+test("spar and drive controls keep their spacing in a narrow panel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1140, height: 770 });
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByRole("button", { name: "翼型・断面" }).click();
+  await page.getByLabel("循環に応じた設計 Cl").selectOption("smooth");
+  await page.getByLabel("桁に必要な厚みを確保").check();
+  await page.getByLabel("別の飛行速度も評価").check();
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  const fields = await page
+    .locator(".dimensionRows .field")
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left));
+  expect(fields).toHaveLength(4);
+  expect(new Set(fields).size).toBe(1);
+  const footer = page.locator(".action");
+  expect(await footer.evaluate((el) => el.clientHeight)).toBeLessThan(65);
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("駆動条件").selectOption("power");
+  await page.getByRole("button", { name: "範囲解析", exact: true }).click();
+  for (const width of [1140, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    if (width === 375) await page.getByText("範囲・固定条件を編集").click();
+    const range = await page.locator(".sweepFields").boundingBox();
+    const drive = await page.locator(".driveFields").boundingBox();
+    expect(drive!.y - range!.y - range!.height).toBeGreaterThanOrEqual(12);
+    expect(
+      await page
+        .locator("aside")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+});

@@ -13,7 +13,7 @@ export function ShapeSettings({
   const set = (v: Design["smooth"]) =>
     update({ ...d, smooth: { ...d.smooth, ...v } });
   return (
-    <>
+    <div className="shapeSettings">
       <p>翼弦と取付角をスプラインで整え、指定動力で効率を比較します。</p>
       <label className="check">
         <input
@@ -31,7 +31,7 @@ export function ShapeSettings({
       </label>
       {spar && (
         <>
-          <div className="inputs">
+          <div className="dimensionRows">
             <NumberField
               label="必要な翼厚"
               unit="mm"
@@ -52,9 +52,9 @@ export function ShapeSettings({
             />
           </div>
           <p>
-            桁の高さに外皮と余裕を含めてください。ハブ端から翼端までの指定割合で、翼弦に垂直な厚みを確保します。
+            外皮と余裕を含めた厚みを指定します。範囲はハブ端から翼端までを100%とします。
             {!d.catalogThickness && !hasFX(d) && "近似形状での評価です。"}
-            桁の幅・強度は未評価です。
+            桁幅と強度は未評価です。
           </p>
         </>
       )}
@@ -74,17 +74,19 @@ export function ShapeSettings({
       </label>
       {secondary !== undefined && (
         <>
-          <NumberField
-            label="第2速度"
-            unit="m/s"
-            value={secondary}
-            change={(secondary) => set({ secondary })}
-          />
+          <div className="dimensionRows">
+            <NumberField
+              label="第2速度"
+              unit="m/s"
+              value={secondary}
+              change={(secondary) => set({ secondary })}
+            />
+          </div>
           <p>
-            同じ回転数と取付角で、2速度の平均推進効率を比較します。指定動力は設計点に適用します。
+            回転数と取付角を固定し、2速度の平均効率を比較します。動力指定は設計点のみです。
           </p>
         </>
       )}
-    </>
+    </div>
   );
 }
