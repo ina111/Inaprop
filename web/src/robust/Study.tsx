@@ -6,12 +6,11 @@ import type { Workspace } from "../app/useWorkspace";
 import { Button } from "../components/ui/button";
 import { hasResult, type CalculatedCase } from "../model";
 import {
-  adjusted,
+  candidate,
   defaultPlan,
   hasDemand,
   planError,
   stages,
-  transmission,
   variants,
   stresses,
   type Plan,
@@ -20,7 +19,10 @@ import { eligible, operating, type Report } from "./evaluatePlan";
 import { useStudy } from "./useStudy";
 import { Settings } from "./Settings";
 import { StageTable } from "./StageTable";
-import { Breakdown, Candidates, exportStudy, changes } from "./Report";
+import { Breakdown } from "./Breakdown";
+import { Candidates } from "./Candidates";
+import { exportStudy } from "./csv";
+import { changes } from "./format";
 import "./study.css";
 
 type Props = Workspace["robust"];
@@ -111,11 +113,8 @@ function Editor({
     window.scrollTo(0, 0);
   };
   const save = () => {
-    const v = selected.variant;
-    adopt(adjusted(base.design, v), {
-      ...plan,
-      drive: transmission(plan.drive, v),
-    });
+    const { design, study } = candidate(base.design, plan, selected.variant);
+    adopt(design, study);
   };
   const running = run.search && !finished && !run.cancelled && !run.failure;
   const count = variants(plan).length;

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Case, Design } from "./model";
 import { inputError } from "./design/validate";
 import { deriveAir } from "./design/weather";
-import { rangeError, type RangeSettings } from "./design/SweepFields";
+import { rangeError, sampleCounts, type RangeSettings } from "./solver/range";
 import { planError } from "./robust/plan";
 
 const num = z.number(),
@@ -118,7 +118,7 @@ const range = z.strictObject({
   axis: z.enum(["rpm", "speed", "pitch"]),
   lower: str,
   upper: str,
-  count: z.union([z.literal(5), z.literal(9), z.literal(17), z.literal(33)]),
+  count: z.literal(sampleCounts),
 });
 export const schema = z.strictObject({
   format: z.literal("inaprop"),

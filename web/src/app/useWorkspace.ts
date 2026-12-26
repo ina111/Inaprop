@@ -1,11 +1,7 @@
 import { operatingDesign, project, snapshot, type Project } from "../project";
 import { defaultPlan } from "../robust/plan";
 import type { Plan } from "../robust/plan";
-import {
-  defaultRange,
-  rangeError,
-  type RangeSettings,
-} from "../design/SweepFields";
+import { defaultRange, rangeError, type RangeSettings } from "../solver/range";
 import { inputError } from "../design/validate";
 import { useState, useEffect } from "react";
 import { useCases } from "./useCases";

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "../components/ui/button";
 import type { Plan, Stage } from "./plan";
 import type { Report } from "./evaluatePlan";
-import { fmt } from "./Report";
+import { fmt } from "./format";
 
 export function StageTable({
   p,

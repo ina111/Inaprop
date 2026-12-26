@@ -1,6 +1,6 @@
 import { type Report } from "./evaluatePlan";
 import { hasDemand, type Plan } from "./plan";
-import { fmt } from "./Report";
+import { fmt } from "./format";
 import type { Goal } from "./rank";
 export function GoalField({
   goal,

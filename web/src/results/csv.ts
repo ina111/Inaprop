@@ -1,3 +1,5 @@
+import type { Sample } from "../solver/useCurve";
+import { download } from "../download";
 import { conditions } from "../design/weather";
 import { indicators } from "./performance";
 import { degrees, type CalculatedCase } from "../model";
@@ -119,13 +121,32 @@ export function downloadCsv(c: CalculatedCase) {
   saveCsv(c.name, serializeCsv(c));
 }
 export function saveCsv(name: string, content: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([content], {
-      type: "text/csv",
-    }),
+  download(new Blob([content], { type: "text/csv" }), name + ".csv");
+}
+export function exportCurve(name: string, rows: Sample[]) {
+  saveCsv(
+    name + "-curve",
+    [
+      "speed(m/s),rpm,pitch(deg),rho,nu,thrust(N),power(W),efficiency(%),torque(N m),J,CT,CP,limited,extrapolated,status",
+      ...rows.map(({ design: d, values: v }) =>
+        [
+          d.speed,
+          d.drive && !v ? "" : d.rpm,
+          d.pitch,
+          d.rho,
+          d.nu,
+          v?.thrust,
+          v?.power,
+          v?.efficiency,
+          v?.torque,
+          v?.J,
+          v?.CT,
+          v?.CP,
+          v?.limited,
+          v?.extrapolated,
+          v ? "ok" : "failed",
+        ].join(","),
+      ),
+    ].join("\r\n"),
   );
-  a.download = name + ".csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

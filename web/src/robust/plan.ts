@@ -142,3 +142,10 @@ export function adjusted(d: Design, v: Variant): Design {
     },
   };
 }
+
+export function candidate(base: Design, plan: Plan, variant: Variant) {
+  return {
+    design: adjusted(base, variant),
+    study: { ...plan, drive: transmission(plan.drive, variant) },
+  };
+}

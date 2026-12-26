@@ -15,8 +15,7 @@ import {
   defaultPlan,
   variants,
   hasDemand,
-  adjusted,
-  transmission,
+  candidate,
 } from "../web/src/robust/plan.ts";
 import {
   evaluatePlan,
@@ -24,7 +23,8 @@ import {
   eligible,
 } from "../web/src/robust/evaluatePlan.ts";
 import { rank } from "../web/src/robust/rank.ts";
-import { indicators } from "../web/src/results/performance.ts";
+import { rangeDesigns } from "../web/src/solver/range.ts";
+import { performanceValues } from "../web/src/results/performance.ts";
 
 const help = `bun run inaprop <command> [file|-]
   init [human|haps]                  Emit a browser project
@@ -80,47 +80,46 @@ function main([cmd, file, ...args]) {
   const p = parseProject(JSON.parse(buf.toString("utf8")));
   const result = evaluate(p.design);
   const item = { id: 1, name: p.name, design: p.design, result };
-  if (cmd === "optimize") {
-    const plan = p.study ?? defaultPlan(p.design);
-    if (goal === "work" && !hasDemand(plan))
-      throw new Error("Set demand on all required stages for work");
-    const all = variants(plan).map((variant) =>
-      evaluatePlan({ item, plan, variant }),
-    );
-    const front = frontier(all, goal === "work");
-    const best = rank(all, goal)[0];
-    const v = best?.variant;
-    return {
-      goal,
-      worstMetric: hasDemand(plan) ? "reserve_N" : "efficiency_percent",
-      bestIndex: best ? all.indexOf(best) : null,
-      candidates: all.map(({ samples, ...r }, i) => ({
-        ...r,
-        eligible: eligible(all[i]),
-        pareto: front.includes(all[i]),
-        samples: full ? samples : undefined,
-      })),
-      bestProject: v
-        ? project(
-            {
-              ...p,
-              name: p.name + " 探索案",
-              design: adjusted(p.design, v),
-              study: { ...plan, drive: transmission(plan.drive, v) },
-            },
-            "robust",
-          )
-        : null,
-    };
-  }
-  function summary(design, r) {
-    return {
+  return cmd === "optimize"
+    ? optimize(p, item, goal, full)
+    : run(p, result, full);
+}
+function optimize(p, item, goal, full) {
+  const plan = p.study ?? defaultPlan(p.design);
+  if (goal === "work" && !hasDemand(plan))
+    throw new Error("Set demand on all required stages for work");
+  const all = variants(plan).map((variant) =>
+    evaluatePlan({ item, plan, variant }),
+  );
+  const front = frontier(all, goal === "work");
+  const best = rank(all, goal)[0];
+  const v = best?.variant;
+  return {
+    goal,
+    worstMetric: hasDemand(plan) ? "reserve_N" : "efficiency_percent",
+    bestIndex: best ? all.indexOf(best) : null,
+    candidates: all.map(({ samples, ...r }, i) => ({
       ...r,
-      points: full ? r.points : undefined,
-      speed: design.speed,
-      pitch: design.pitch,
-      ...indicators({ ...item, design: { ...design, rpm: r.rpm }, result: r }),
-    };
+      eligible: eligible(all[i]),
+      pareto: front.includes(all[i]),
+      samples: full ? samples : undefined,
+    })),
+    bestProject: v
+      ? project(
+          {
+            ...p,
+            name: p.name + " 探索案",
+            ...candidate(p.design, plan, v),
+          },
+          "robust",
+        )
+      : null,
+  };
+}
+function run(p, result, full) {
+  function summary(design, r) {
+    const values = performanceValues(design, r);
+    return full ? { ...r, ...values } : values;
   }
   const output = { name: p.name, design: summary(p.design, result) };
   if (!p.analysis) return output;
@@ -129,14 +128,16 @@ function main([cmd, file, ...args]) {
     summary(design, evaluate({ ...design, analysis: result.points }));
   const r = p.analysis.range;
   if (!r) return { ...output, analysis: point(d) };
-  const values = Array.from({ length: r.count }, (_, i) => {
-    const x = +r.lower + (+r.upper - +r.lower) * (i / (r.count - 1));
-    try {
-      return { x, ...point({ ...d, [r.axis]: x }) };
-    } catch (error) {
-      return { x, error: String(error) };
-    }
-  });
+  const values = rangeDesigns(d, r.axis, +r.lower, +r.upper, r.count).map(
+    (design) => {
+      const x = design[r.axis];
+      try {
+        return { x, ...point(design) };
+      } catch (error) {
+        return { x, error: String(error) };
+      }
+    },
+  );
   return { ...output, range: { axis: r.axis, values } };
 }
 try {

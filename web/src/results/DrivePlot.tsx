@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { CalculatedCase } from "../model";
-import { useCurve } from "./Sweep";
+import { useCurve } from "../solver/useCurve";
 import { verticalAxis } from "./axis";
 import { indicators } from "./performance";
 

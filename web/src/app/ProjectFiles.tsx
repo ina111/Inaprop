@@ -1,3 +1,4 @@
+import { download } from "../download";
 import { useRef, useState } from "react";
 import {
   FolderOpen,
@@ -36,13 +37,11 @@ export function ProjectFiles({
       });
       if (file.size > maxBytes)
         throw new Error("ファイルが16 MBを超えています。");
-      const link = document.createElement("a");
-      link.download =
+      download(
+        file,
         (data.name.trim() || "Inaprop").replace(/[\\/:*?"<>|]/g, "_") +
-        ".inaprop.json";
-      link.href = URL.createObjectURL(file);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+          ".inaprop.json",
+      );
       dialog.current?.close();
     } catch (e) {
       warn(String(e));

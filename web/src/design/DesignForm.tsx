@@ -1,6 +1,7 @@
 import { DriveFields } from "./DriveFields";
 import { useState } from "react";
-import { defaultRange, SweepFields } from "./SweepFields";
+import { defaultRange } from "../solver/range";
+import { SweepFields } from "./SweepFields";
 import { Atmosphere } from "./Atmosphere";
 import { NumberField } from "../components/ui/NumberField";
 import type { Workspace } from "../app/useWorkspace";

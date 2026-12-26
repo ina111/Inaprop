@@ -1,3 +1,4 @@
+import { download } from "../download";
 import { readOutline, type Outline } from "./outline";
 import { hasFX } from "../preview/profile";
 import { stl } from "./mesh";
@@ -20,13 +21,6 @@ const formats = {
   dxf: ["DXF", "3D閉曲線と前縁・後縁ガイド"],
   csv: ["XYZ CSV", "ロフト用の断面別座標と取付角"],
 };
-function download(file: Blob, name: string) {
-  const a = document.createElement("a");
-  a.download = name;
-  a.href = URL.createObjectURL(file);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-}
 export function CadExport({
   item,
   close,

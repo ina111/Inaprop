@@ -1,15 +1,15 @@
 import { drives, operatingLabel } from "../design/DriveFields";
 import { verticalAxis } from "./axis";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChartSpline, Download } from "lucide-react";
 import { Button } from "../components/ui/button";
 import type { CalculatedCase, Design } from "../model";
-import type { Response } from "../solver/protocol";
-import { indicators, signed } from "./performance";
-import { saveCsv } from "./csv";
+import { useCurve } from "../solver/useCurve";
+import { signed } from "./performance";
+import { exportCurve } from "./csv";
 
-import { analysisId, type Result } from "../model";
-import { axes, type RangeSettings, type Axis } from "../design/SweepFields";
+import { analysisId } from "../model";
+import { axes, type Axis, type RangeSettings } from "../solver/range";
 const metrics = {
   rpm: "回転数 rpm",
   efficiency: "推進効率 %",
@@ -20,112 +20,6 @@ const metrics = {
   CP: "動力係数 CP",
 };
 export type Metric = keyof typeof metrics;
-type Sample = {
-  design: Design;
-  error?: string;
-  result?: Result;
-  values?: { rpm: number } & ReturnType<typeof indicators> &
-    Pick<
-      CalculatedCase["result"],
-      "power" | "thrust" | "efficiency" | "limited" | "extrapolated"
-    >;
-};
-function exportCurve(name: string, rows: Sample[]) {
-  saveCsv(
-    name + "-curve",
-    [
-      "speed(m/s),rpm,pitch(deg),rho,nu,thrust(N),power(W),efficiency(%),torque(N m),J,CT,CP,limited,extrapolated,status",
-      ...rows.map(({ design: d, values: v }) =>
-        [
-          d.speed,
-          d.drive && !v ? "" : d.rpm,
-          d.pitch,
-          d.rho,
-          d.nu,
-          v?.thrust,
-          v?.power,
-          v?.efficiency,
-          v?.torque,
-          v?.J,
-          v?.CT,
-          v?.CP,
-          v?.limited,
-          v?.extrapolated,
-          v ? "ok" : "failed",
-        ].join(","),
-      ),
-    ].join("\r\n"),
-  );
-}
-export function useCurve(
-  base: CalculatedCase,
-  design: Design,
-  axis: Axis,
-  lo: number,
-  hi: number,
-  count: number,
-) {
-  const [rows, set] = useState<Sample[]>([]);
-  const [failure, fail] = useState("");
-  useEffect(() => {
-    set([]);
-    fail("");
-
-    let worker: Worker | undefined;
-    const abort = () => {
-      worker?.terminate();
-      fail("性能曲線を計算できませんでした。");
-    };
-    const samples: Sample[] = [];
-    function next() {
-      const x = lo + (hi - lo) * (samples.length / (count - 1));
-      const d = { ...design, [axis]: x };
-      if (!worker) return;
-      worker.onmessage = ({ data }: MessageEvent<Response>) => {
-        if ("error" in data) samples.push({ design: d, error: data.error });
-        else {
-          const { power, thrust, efficiency, limited, extrapolated } =
-            data.result;
-          d.rpm = data.result.rpm;
-          samples.push({
-            design: d,
-            result: data.result,
-            values: {
-              rpm: d.rpm,
-              power,
-              thrust,
-              efficiency,
-              limited,
-              extrapolated,
-              ...indicators({ ...base, design: d, result: data.result }),
-            },
-          });
-        }
-        set([...samples]);
-        if (samples.length < count) next();
-        else worker?.terminate();
-      };
-      worker.postMessage({ ...d, analysis: base.result.points });
-    }
-    const timer = setTimeout(() => {
-      try {
-        worker = new Worker(new URL("../solver/worker.ts", import.meta.url), {
-          type: "module",
-        });
-        worker.onerror = abort;
-        worker.onmessageerror = abort;
-        next();
-      } catch {
-        abort();
-      }
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      worker?.terminate();
-    };
-  }, [base, design, axis, lo, hi, count]);
-  return { rows, failure };
-}
 function fmt(v: number) {
   return String(Number(v.toPrecision(5)));
 }
