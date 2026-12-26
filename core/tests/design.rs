@@ -265,3 +265,51 @@ fn nal_appendix_b() {
         assert!((val(&result["efficiency"]) - eta).abs() < 0.0001);
     }
 }
+
+#[test]
+fn operating_points_replay_fixed_geometry() {
+    let mut d = inputs(false, "Harada");
+    d["analysis"] = solve(&d)["points"].clone();
+    d["speed"] = json!(9);
+    for drive in [
+        json!({"kind":"power","value":250}),
+        json!({"kind":"torque","value":20}),
+        json!({"kind":"human","ratio":1.5,"efficiency":90,"curve":[[60,200],[100,300]]}),
+        json!({"kind":"motor","ratio":0.2,"efficiency":80,"curve":[[400,6],[800,4]]}),
+    ] {
+        d["drive"] = drive.clone();
+        let r = solve(&d);
+        let n = val(&r["rpm"]);
+        let omega = n * std::f64::consts::PI / 30.;
+        let expected = match drive["kind"].as_str().unwrap() {
+            "power" => {
+                assert!((n - 126.89465).abs() < 0.001);
+                250.
+            }
+            "torque" => 20. * omega,
+            "human" => (200. + (n / 1.5 - 60.) * 2.5) * 0.9,
+            _ => (6. - (n / 0.2 - 400.) / 200.) * omega / 0.2 * 0.8,
+        };
+        assert!((val(&r["power"]) - expected).abs() < 0.0001);
+        let mut fixed = d.clone();
+        fixed["drive"] = Value::Null;
+        fixed["rpm"] = json!(n);
+        assert!((val(&solve(&fixed)["thrust"]) - val(&r["thrust"])).abs() < 1e-7);
+    }
+    d["drive"] = json!({"kind":"human","ratio":1,"efficiency":90,"curve":[[150,20],[170,30]]});
+    assert!(inaprop::calculate(&d.to_string()).is_err());
+}
+#[test]
+fn smooth_blade_replays_at_target_power() {
+    let mut d = inputs(false, "Harada");
+    d["smooth"] = json!({"secondary":7,"minimum":vec![0.18;50]});
+    let r = solve(&d);
+    assert!(r["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|p| val(&p["chord"]) >= 0.18));
+    assert!((val(&r["power"]) - 250.).abs() < 0.00001);
+    d["analysis"] = r["points"].clone();
+    assert!((val(&r["thrust"]) - val(&solve(&d)["thrust"])).abs() < 1e-7);
+}

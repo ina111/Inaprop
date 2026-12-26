@@ -1,4 +1,6 @@
+mod smooth;
 use super::*;
+pub(super) use smooth::Smooth;
 type Vector = [f64; 3];
 fn sub(a: Vector, b: Vector) -> Vector {
     std::array::from_fn(|i| a[i] - b[i])
@@ -261,6 +263,9 @@ pub(super) fn design(d: &Input, p: &mut [Point]) -> Fallible<(f64, f64)> {
             a.theta = a.alpha + a.phi;
 
             a.chord = a.re * d.nu / x.hypot(z);
+        }
+        if let Some(settings) = &d.smooth {
+            return settings.fit(&wake, p);
         }
         return Ok(loads);
     }

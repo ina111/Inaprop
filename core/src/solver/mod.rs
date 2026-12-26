@@ -7,6 +7,7 @@ mod performance;
 mod polar;
 mod sections;
 
+mod drive;
 mod vortex;
 const N: usize = 50;
 type Fallible<T> = Result<T, &'static str>;
@@ -25,7 +26,7 @@ struct Section {
     exponent: f64,
     thickness: f64,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 pub(super) struct Input {
     method: String,
     speed: f64,
@@ -43,6 +44,8 @@ pub(super) struct Input {
     optimize_cl: bool,
     #[serde(default, rename = "narrowBucket")]
     narrow_bucket: bool,
+    drive: Option<drive::Drive>,
+    smooth: Option<vortex::Smooth>,
     analysis: Option<Vec<Point>>,
     #[serde(default)]
     pitch: f64,
@@ -62,6 +65,9 @@ struct Point {
 }
 #[derive(Serialize)]
 pub(super) struct Output {
+    rpm: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    secondary: Option<Secondary>,
     power: f64,
     thrust: f64,
     efficiency: Option<f64>,
@@ -70,6 +76,13 @@ pub(super) struct Output {
     extrapolated: usize,
 }
 
+#[derive(Serialize)]
+struct Secondary {
+    efficiency: f64,
+    power: f64,
+    thrust: f64,
+    limited: usize,
+}
 impl Input {
     fn omega(&self) -> f64 {
         self.rpm * PI / 30.
@@ -114,7 +127,16 @@ impl Input {
         }
         Ok(())
     }
-    pub(super) fn solve(&self) -> Fallible<Output> {
+    pub(super) fn solve(mut self) -> Fallible<Output> {
+        if let Some(drive) = self.drive.take() {
+            if self.analysis.is_none() {
+                return Err("駆動条件には解析形状が必要です");
+            }
+            return drive.balance(&mut self);
+        }
+        self.fixed()
+    }
+    fn fixed(&self) -> Fallible<Output> {
         self.validate()?;
         self.validate_polar()?;
         if self.method == "NAL" && (self.polar.is_some() || self.cd90.is_some() || self.hub <= 0.) {
@@ -180,7 +202,25 @@ impl Input {
         {
             return Err("計算が収束しません。設計条件を変更してください");
         }
+        let mut secondary = None;
+        if self.analysis.is_none() && self.method == "Harada" {
+            if let Some(speed) = self.smooth.as_ref().and_then(|s| s.secondary) {
+                let mut alt = self.clone();
+                alt.speed = speed;
+                alt.pitch = 0.;
+                alt.analysis = Some(p.clone());
+                let result = alt.fixed()?;
+                secondary = Some(Secondary {
+                    efficiency: result.efficiency.ok_or("第2速度の効率が未定義です")?,
+                    power: result.power,
+                    thrust: result.thrust,
+                    limited: result.limited,
+                });
+            }
+        }
         Ok(Output {
+            secondary,
+            rpm: self.rpm,
             power,
             thrust,
             efficiency,

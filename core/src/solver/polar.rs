@@ -2,7 +2,7 @@ use super::{Deserialize, Fallible, Input, Point, Section};
 
 // Common alpha grid per propeller, radians internally and degrees in CSV/JSON.
 // Rows in each curve are [alpha_deg, Cl, Cd], including post-stall if available.
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 pub(super) struct Curve {
     re: f64,
     rows: Vec<[f64; 3]>,
