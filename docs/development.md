@@ -20,3 +20,9 @@ Web 版（React・TypeScript）と CLI（Bun）は、Rust で実装した計算�
 - 画面や保存処理を変更したら `bun run test:e2e` でブラウザ操作を確認します。初回は `bun run playwright install chromium` が必要です。
 
 理論値や風洞試験との比較は[計算の検証](verification.md)を参照してください。
+
+## ビルドと公開
+
+`bun run dev` は起動時に Wasm を生成します。開発中に Rust を変更したら `bun run wasm` を実行し、ブラウザを再読み込みしてください。
+
+`master` への push で [GitHub Actions](https://github.com/ina111/Inaprop/actions/workflows/pages.yml) が `bun run build` を実行し、`dist/` だけを [GitHub Pages](https://ina111.github.io/Inaprop/) に公開します。[本番サイト](https://inaprop.ina111.org/) は [Cloudflare Worker](https://github.com/ina111/ina111.org/blob/main/worker.js) が Pages から配信するため、Pages 側のカスタムドメインは空欄にします。
