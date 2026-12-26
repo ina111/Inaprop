@@ -1,6 +1,7 @@
 import { catalog, selectedFoil } from "./catalog";
 import { NumberField } from "../components/ui/NumberField";
 import { useState, useRef } from "react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "../components/ui/button";
 import type { Curve, Design } from "../model";
 import { fx63137 } from "./fx63137";
@@ -68,8 +69,8 @@ export function PolarInput({
   return (
     <div className="polar">
       <label>
-        翼型特性
         <select
+          aria-label="翼型特性"
           value={
             selected
               ? polarName
@@ -87,7 +88,7 @@ export function PolarInput({
             } else set(null, "");
           }}
         >
-          <option value="model">近似式（断面ごと）</option>
+          <option value="model">近似式（係数を指定）</option>
           <option value="nal">FX63-137（NAL TR-1071）</option>
           <optgroup label="NeuralFoil 推定値 · 翼厚比">
             {Object.entries(catalog).map(([name, f]) => (
@@ -126,17 +127,32 @@ export function PolarInput({
                 .join(" ")}
             />
           </svg>
-          <b>NeuralFoil 推定 · 全断面</b>
-          <br />
-          Re 3万〜100万　迎角 −12°〜16°
+          <b>NeuralFoil 推定</b> · 翼厚比{" "}
+          {(100 * selected.thickness).toFixed(1)}% 固定
         </div>
       )}
-      <div className="flex items-center justify-between gap-2 mt-2">
-        <small>
-          {polar
-            ? polar.length + " 系列 · " + polar[0].rows.length + " 迎角"
-            : "Cl 線形・Cd 二次式"}
-        </small>
+      {polar ? (
+        <p>
+          全断面に同じ特性表を使用します。
+          <br />
+          Re {polar[0].re.toLocaleString()} 〜{" "}
+          {polar.at(-1)!.re.toLocaleString()}　迎角 {polar[0].rows[0][0]}° 〜{" "}
+          {polar[0].rows.at(-1)![0]}°
+        </p>
+      ) : (
+        <p>
+          翼型を指定せず、Cl と Cd
+          を近似式で計算します。係数は断面ごとに変更できます。
+        </p>
+      )}
+      <details className="polarSettings">
+        <summary>
+          {polar ? "範囲外の扱い・CSV 読込" : "ポーラ CSV を使う"}
+          <ChevronDown />
+        </summary>
+        <p>
+          Re,alpha_deg,Cl,Cd の4列を読み込み、全断面の特性表を置き換えます。
+        </p>
         <Button
           type="button"
           variant="outline"
@@ -162,44 +178,41 @@ export function PolarInput({
             }
           }}
         />
-      </div>
-      {polar && (
-        <>
-          <label>
-            表の迎角範囲外
-            <select
-              value={design.cd90 === null ? "clamp" : "viterna"}
-              onChange={(e) =>
-                update({
-                  ...design,
-                  cd90: e.target.value === "clamp" ? null : 1.8,
-                })
-              }
-            >
-              <option value="clamp">端の値を使用</option>
-              <option value="viterna">Viterna 外挿（±90°まで）</option>
-            </select>
-          </label>
-          {design.cd90 !== null && (
-            <>
-              <NumberField
-                label="90°の抗力係数 Cd90"
-                value={design.cd90}
-                change={(cd90) => update({ ...design, cd90 })}
-              />
-              <p>
-                初期値 1.8
-                は仮定値です。失速付近まで測った表を使い、外挿結果は参考値としてください。
-              </p>
-            </>
-          )}
-        </>
-      )}
-      {error && <div role="alert">{error}</div>}
-      {error && <p>CSV は Re,alpha_deg,Cl,Cd の4列です。</p>}
-      {polar && !selected && (
-        <p>全断面に適用します。Re 範囲外は端の値を使います。</p>
-      )}
+        {polar && (
+          <>
+            <label>
+              表の迎角範囲外
+              <select
+                value={design.cd90 === null ? "clamp" : "viterna"}
+                onChange={(e) =>
+                  update({
+                    ...design,
+                    cd90: e.target.value === "clamp" ? null : 1.8,
+                  })
+                }
+              >
+                <option value="clamp">端の値を使用</option>
+                <option value="viterna">Viterna 外挿（±90°まで）</option>
+              </select>
+            </label>
+            {design.cd90 !== null && (
+              <>
+                <NumberField
+                  label="90°の抗力係数 Cd90"
+                  value={design.cd90}
+                  change={(cd90) => update({ ...design, cd90 })}
+                />
+                <p>
+                  初期値 1.8
+                  は仮定値です。失速付近まで測った表を使い、外挿結果は参考値としてください。
+                </p>
+              </>
+            )}
+          </>
+        )}
+        {error && <div role="alert">{error}</div>}
+        {polar && <p>Re 範囲外は端の値を使います。</p>}
+      </details>
     </div>
   );
 }

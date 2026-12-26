@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { SweepFields } from "./SweepFields";
 import { Atmosphere } from "./Atmosphere";
 import { NumberField } from "../components/ui/NumberField";
@@ -13,10 +14,11 @@ export function DesignForm({
   current,
   draft,
   edit,
-
+  choose,
   invalid,
   performance,
 }: Workspace["sidebar"]["form"]) {
+  const [wing, setWing] = useState(false);
   function field(
     key: Exclude<
       keyof Design,
@@ -47,154 +49,189 @@ export function DesignForm({
   return (
     <fieldset>
       {!performance && (
-        <>
-          <h2>
-            <SlidersHorizontal />
-            設計条件
-          </h2>
-          <div className="inputs">
-            <label className="wide">
-              設計手法
-              <select
-                value={draft.method}
-                onChange={(e) =>
-                  edit(
-                    e.target.value === "NAL"
-                      ? {
-                          ...draft,
-                          method: "NAL",
-                          polar: null,
-                          polarName: "",
-                          catalogThickness: undefined,
-                          cd90: null,
-                          optimizeCl: false,
-                        }
-                      : { ...draft, method: e.target.value },
-                  )
-                }
-              >
-                {Object.entries(methods).map(([v, name]) => (
-                  <option key={v} value={v}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {draft.method === "NAL" && (
-              <div className="wide">
-                <p>
-                  FX63-137・設計迎角 0°・40
-                  分割。ハブ半径は正の値を指定してください。
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => edit({ ...nalExample })}
-                >
-                  付録Bの標準条件を読込
-                </Button>
-              </div>
-            )}
-            {draft.method !== "NAL" && (
-              <details className="wide methodDetails">
-                <summary>手法の説明</summary>
-                <p className="methodHelp">
-                  {draft.method === "Harada"
-                    ? "後流の渦を考慮し、指定動力で推力を最大化。"
-                    : draft.method === "Larrabee"
-                      ? "軽負荷を仮定した設計。性能解析は BEM を使用。"
-                      : "翼素運動量法で、誘導損失を抑える翼形状を設計。"}
-                </p>
-              </details>
-            )}
-            {field("blades", "翼枚数", "枚")}
-            {field("power", "入力動力", "W")}
-            {field("radius", "半径", "m")}
-            {field("hub", "ハブ半径", "m")}
-          </div>
-        </>
-      )}
-      {performance && (
-        <>
-          <h2>
-            <Activity />
-            解析方法
-          </h2>
-          <div className="analysisModes" role="group" aria-label="解析方法">
+        <div className="designTabs" role="group" aria-label="設計の編集項目">
+          {["基本条件", "翼型・断面"].map((text, i) => (
             <button
               type="button"
-              aria-pressed={!range}
-              onClick={() => range && toggleRange()}
-            >
-              単点解析
-            </button>
-            <button
-              type="button"
-              disabled={!range && !!invalid}
-              aria-pressed={!!range}
-              onClick={() => !range && toggleRange()}
-            >
-              範囲解析
-            </button>
-          </div>
-          <p>
-            {range
-              ? "翼形状を固定し、1つの条件だけを変えて性能曲線を描きます。"
-              : "設計した翼形状を固定し、指定した1組の条件で性能を求めます。"}
-          </p>
-          {range && (
-            <SweepFields
-              range={range}
-              set={(r) => {
-                if (r.axis !== range.axis && invalid?.key === r.axis)
-                  edit({ ...draft, [r.axis]: current.design[r.axis] });
-                changeRange(r);
+              key={text}
+              aria-pressed={wing === !!i}
+              onClick={(e) => {
+                setWing(!!i);
+                const panel = e.currentTarget.closest("aside");
+                if (panel) panel.scrollTop = 0;
+                if (window.matchMedia("(max-width:760px)").matches)
+                  window.scrollTo(0, 0);
               }}
-              draft={
-                invalid?.key === "rpm" ||
-                invalid?.key === "speed" ||
-                invalid?.key === "pitch"
-                  ? { ...draft, [invalid.key]: current.design[invalid.key] }
-                  : draft
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      <div hidden={wing}>
+        {!performance && (
+          <>
+            <h2>
+              <SlidersHorizontal />
+              設計条件
+            </h2>
+            <div className="inputs">
+              <label className="wide">
+                設計手法
+                <select
+                  value={draft.method}
+                  onChange={(e) =>
+                    edit(
+                      e.target.value === "NAL"
+                        ? {
+                            ...draft,
+                            method: "NAL",
+                            polar: null,
+                            polarName: "",
+                            catalogThickness: undefined,
+                            cd90: null,
+                            optimizeCl: false,
+                          }
+                        : { ...draft, method: e.target.value },
+                    )
+                  }
+                >
+                  {Object.entries(methods).map(([v, name]) => (
+                    <option key={v} value={v}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {draft.method === "NAL" && (
+                <div className="wide">
+                  <p>
+                    FX63-137・設計迎角 0°・40
+                    分割。ハブ半径は正の値を指定してください。
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => edit({ ...nalExample })}
+                  >
+                    付録Bの標準条件を読込
+                  </Button>
+                </div>
+              )}
+              {draft.method !== "NAL" && (
+                <details className="wide methodDetails">
+                  <summary>手法の説明</summary>
+                  <p className="methodHelp">
+                    {draft.method === "Harada"
+                      ? "後流の渦を考慮し、指定動力で推力を最大化。"
+                      : draft.method === "Larrabee"
+                        ? "軽負荷を仮定した設計。性能解析は BEM を使用。"
+                        : "翼素運動量法で、誘導損失を抑える翼形状を設計。"}
+                  </p>
+                </details>
+              )}
+              {field("blades", "翼枚数", "枚")}
+              {field("power", "入力動力", "W")}
+              {field("radius", "半径", "m")}
+              {field("hub", "ハブ半径", "m")}
+            </div>
+          </>
+        )}
+        {performance && (
+          <>
+            <h2>
+              <Activity />
+              解析方法
+            </h2>
+            <div className="analysisModes" role="group" aria-label="解析方法">
+              <button
+                type="button"
+                aria-pressed={!range}
+                onClick={() => range && toggleRange()}
+              >
+                単点解析
+              </button>
+              <button
+                type="button"
+                disabled={!range && !!invalid}
+                aria-pressed={!!range}
+                onClick={() => !range && toggleRange()}
+              >
+                範囲解析
+              </button>
+            </div>
+            <p>
+              {range
+                ? "翼形状を固定し、1つの条件だけを変えて性能曲線を描きます。"
+                : "設計した翼形状を固定し、指定した1組の条件で性能を求めます。"}
+            </p>
+            {range && (
+              <SweepFields
+                range={range}
+                set={(r) => {
+                  if (r.axis !== range.axis && invalid?.key === r.axis)
+                    edit({ ...draft, [r.axis]: current.design[r.axis] });
+                  changeRange(r);
+                }}
+                draft={
+                  invalid?.key === "rpm" ||
+                  invalid?.key === "speed" ||
+                  invalid?.key === "pitch"
+                    ? { ...draft, [invalid.key]: current.design[invalid.key] }
+                    : draft
+                }
+              />
+            )}
+          </>
+        )}
+        {performance && draft.method === "NAL" && (
+          <label>
+            抗力曲線
+            <select
+              value={draft.narrowBucket ? "reduced" : "original"}
+              onChange={(e) =>
+                edit({ ...draft, narrowBucket: e.target.value === "reduced" })
               }
-            />
-          )}
-        </>
-      )}
-      {performance && draft.method === "NAL" && (
-        <label>
-          抗力曲線
-          <select
-            value={draft.narrowBucket ? "reduced" : "original"}
-            onChange={(e) =>
-              edit({ ...draft, narrowBucket: e.target.value === "reduced" })
-            }
-          >
-            <option value="original">付録B（図19〜22）</option>
-            <option value="reduced">低抗力域を縮小（図24）</option>
-          </select>
-        </label>
-      )}
-      <h2>
-        <Wind />
-        {range ? "固定する条件" : "運転条件"}
-      </h2>
-      <div className="inputs">
-        {range?.axis !== "speed" && field("speed", "飛行速度", "m/s")}
-        {range?.axis !== "rpm" && field("rpm", "回転数", "rpm")}
-        {performance &&
-          range?.axis !== "pitch" &&
-          field("pitch", "取付角の増分", "°")}
+            >
+              <option value="original">付録B（図19〜22）</option>
+              <option value="reduced">低抗力域を縮小（図24）</option>
+            </select>
+          </label>
+        )}
+        <h2>
+          <Wind />
+          {range ? "固定する条件" : "運転条件"}
+        </h2>
+        <div className="inputs">
+          {range?.axis !== "speed" && field("speed", "飛行速度", "m/s")}
+          {range?.axis !== "rpm" && field("rpm", "回転数", "rpm")}
+          {performance &&
+            range?.axis !== "pitch" &&
+            field("pitch", "取付角の増分", "°")}
+        </div>
+        <Atmosphere
+          key={current.id + ":" + performance}
+          draft={draft}
+          edit={edit}
+          invalid={invalid}
+        />
       </div>
-      <Atmosphere
-        key={current.id + ":" + performance}
-        draft={draft}
-        edit={edit}
-        invalid={invalid}
-      />
-      {!performance && draft.method !== "NAL" && (
-        <Sections key={current.id} design={draft} update={edit} />
+      {!performance && (
+        <div hidden={!wing}>
+          {draft.method === "NAL" ? (
+            <>
+              <h2>FX63-137</h2>
+              <p>
+                NAL 付録Bでは、全翼に FX63-137 を使用し、迎角 0°
+                で設計します。翼型や設計 Cl
+                を指定するには「基本条件」で設計手法を変更してください。
+              </p>
+            </>
+          ) : (
+            <Sections design={draft} update={edit} choose={choose} />
+          )}
+        </div>
       )}
     </fieldset>
   );

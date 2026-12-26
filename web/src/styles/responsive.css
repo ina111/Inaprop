@@ -1,6 +1,6 @@
 @media (max-width: 1190px) {
   aside {
-    padding: 16px 16px 0;
+    padding: 0 16px;
   }
   .geometry {
     gap: 10px;

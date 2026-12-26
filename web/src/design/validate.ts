@@ -39,7 +39,12 @@ export function inputError(d: Design) {
   if (d.cd90 !== null && !(Number.isFinite(d.cd90) && d.cd90 > 0))
     return { key: "cd90", message: "Cd90は正の数を入力してください。" };
   for (const [i, s] of d.sections.entries()) {
-    const message = "翼断面 " + (i + 1) + " の";
+    const message =
+      (i === 0
+        ? "ハブ端"
+        : i === d.sections.length - 1
+          ? "翼端"
+          : "中間 " + i) + "の";
     if (Object.entries(s).some(([k, v]) => k !== "name" && !Number.isFinite(v)))
       return {
         key: "sections",
@@ -48,7 +53,8 @@ export function inputError(d: Design) {
     if (s.pos < 0 || s.pos > 1 || (i > 0 && s.pos <= d.sections[i - 1].pos))
       return {
         key: "sections",
-        message: "翼幅比は0〜1の範囲で昇順にしてください。",
+        message:
+          "設定点の位置はハブ端 0% から翼端 100% まで昇順にしてください。",
       };
     if (s.cl <= 0 || s.thickness < 0)
       return {

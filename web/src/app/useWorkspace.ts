@@ -24,6 +24,7 @@ export function useWorkspace() {
     kind: "delete" | "discard";
     proceed: () => void;
   }>();
+  const [fraction, choose] = useState(0.75);
   const [panel, openPanel] = useState(false);
   const [id, select] = useState(cases[0].id);
   const current = cases.find((c) => c.id === id)!;
@@ -229,6 +230,7 @@ export function useWorkspace() {
       dirty,
       reset,
       form: {
+        choose,
         current,
         draft,
         edit,
@@ -241,6 +243,8 @@ export function useWorkspace() {
       },
     },
     results: {
+      fraction,
+      choose,
       setClockwise: (clockwise: boolean) =>
         save((prev) =>
           prev.map((c) => (c.id === id ? { ...c, clockwise } : c)),

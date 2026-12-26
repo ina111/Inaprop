@@ -73,10 +73,12 @@ test("custom sections and multi-blade momentum design", async ({ page }) => {
   await page.getByLabel("ハブ半径").fill("0.15");
   await page.getByLabel("回転数").fill("180");
   await page.getByLabel("翼枚数").fill("3");
-  await page.locator("summary").last().click();
+  await page.getByRole("button", { name: "翼型・断面" }).click();
+  await page.getByText("位置ごと", { exact: true }).click();
   await page.getByTitle("断面を追加").click();
-  await page.getByLabel("翼幅比 (0〜1)").fill("0.4");
-  await page.getByLabel("設計 Cl").fill("0.8");
+  await page.getByLabel("中間 1 の位置 (%)").fill("40");
+  await page.getByLabel("中間 1 の設計 Cl").fill("0.8");
+  await page.locator(".modelDetails summary").click();
   await page.getByLabel("最小 Cd", { exact: true }).fill("0.01");
   await expect(page.locator(".metric strong")).toHaveText([
     "28.41",
@@ -131,7 +133,8 @@ test("measured polar input, pitch response and CSV validation", async ({
   await page.goto("/");
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByLabel("設計手法").selectOption("BEM");
-  await page.locator("summary").last().click();
+  await page.getByRole("button", { name: "翼型・断面" }).click();
+  await page.locator(".polarSettings summary").click();
   const upload = page.getByLabel("ポーラ CSV");
   const csv = (text: string) =>
     upload.setInputFiles({
@@ -162,7 +165,7 @@ test("measured polar input, pitch response and CSV validation", async ({
 test("Harada lift search with the NAL polar", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".status")).toHaveText("計算済み");
-  await page.locator("summary").last().click();
+  await page.getByRole("button", { name: "翼型・断面" }).click();
   await page.getByLabel("翼型特性").selectOption("nal");
   await page.getByLabel("循環に応じた設計 Cl").selectOption("search");
   await expect(page.locator(".metric strong")).toHaveText([
@@ -177,8 +180,9 @@ test("Viterna is opt-in and flags extrapolated sections", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByLabel("設計手法").selectOption("BEM");
-  await page.locator("summary").last().click();
+  await page.getByRole("button", { name: "翼型・断面" }).click();
   await page.getByLabel("翼型特性").selectOption("nal");
+  await page.locator(".polarSettings summary").click();
   await page.getByLabel("表の迎角範囲外").selectOption("viterna");
   await page.getByLabel("90°の抗力係数").fill("1.85");
   await expect(page.locator(".metric strong").first()).toHaveText("26.72");
@@ -380,6 +384,7 @@ test("catalog drives polar, section shape, CSV and saved design", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "翼型・断面" }).click();
   const select = page.getByLabel("翼型特性");
   await expect(select.locator("optgroup option")).toHaveCount(23);
   await select.selectOption("DAE51");
@@ -402,6 +407,7 @@ test("catalog drives polar, section shape, CSV and saved design", async ({
     .map(Number);
   expect(row[7] / row[1]).toBeCloseTo(0.0841, 3);
   await page.reload();
+  await page.getByRole("button", { name: "翼型・断面" }).click();
   await expect(select).toHaveValue("AG24");
   await select.selectOption("model");
   await expect(page.locator(".metric strong").last()).toHaveText("89.84");
@@ -600,4 +606,54 @@ test("回転方向は設計案ごとに保存し、3DとCADで共有する", asy
   await expect(page.locator(".metric strong")).toHaveText([
     "28.08", "250.00", "89.84",
   ]);
+});
+
+test("翼型・断面で一括編集、補間、位置の検証、保存を行う", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("ハブ半径").fill("0.2");
+  await page.getByRole("button", { name: "翼型・断面" }).click();
+  await page.getByLabel("設計 Cl", { exact: true }).fill("0.7");
+  await page.getByLabel("翼厚比", { exact: true }).fill("10");
+  await page.getByText("位置ごと", { exact: true }).click();
+  const cl = (name: string) =>
+    page.getByLabel(name + " の設計 Cl", { exact: true });
+  await expect(cl("ハブ端")).toHaveValue("0.7");
+  await expect(cl("翼端")).toHaveValue("0.7");
+  await cl("翼端").fill("0.9");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  const before = await page.locator(".metric strong").allTextContents();
+  await page.getByTitle("断面を追加").click();
+  const pos = page.getByLabel("中間 1 の位置 (%)");
+  await expect(pos).toHaveValue("50");
+  await expect(cl("中間 1")).toHaveValue("0.8");
+  await expect(page.locator(".stationPicker [data-active=true]")).toContainText(
+    "0.900",
+  );
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await expect(page.locator(".metric strong")).toHaveText(before);
+  await pos.fill("100");
+  await expect(page.getByRole("alert")).toContainText("昇順");
+  await pos.fill("40");
+  await expect(page.locator(".stationPicker [data-active=true]")).toContainText(
+    "0.760",
+  );
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.reload();
+  await page.getByRole("button", { name: "翼型・断面" }).click();
+  await expect(pos).toHaveValue("40");
+  await cl("中間 1").focus();
+  await page.getByText("全体を一括", { exact: true }).click();
+  await page.getByText("キャンセル", { exact: true }).click();
+  await expect(cl("翼端")).toHaveValue("0.9");
+  await page.getByTitle("断面を削除").click();
+  await expect(pos).toHaveCount(0);
+  await page.getByText("全体を一括", { exact: true }).click();
+  await page.getByText("全体に適用", { exact: true }).click();
+  await expect(page.getByLabel("設計 Cl", { exact: true })).toHaveValue("0.7");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByText("設計条件を編集").click();
+  await page.getByText("位置ごと", { exact: true }).click();
+  await page.getByTitle("断面を追加").click();
+  await expect(cl("中間 1")).toHaveValue("0.7");
+  await expectNoHorizontalOverflow(page);
 });

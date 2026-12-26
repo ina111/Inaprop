@@ -17,6 +17,8 @@ const Preview = lazy(() =>
 );
 
 export function Results({
+  fraction,
+  choose,
   pending,
   error,
   applyPoint,
@@ -46,7 +48,7 @@ export function Results({
   const [details, expand] = useState(false);
   const [cad, setCad] = useState(false);
   const [metric, showMetric] = useState<Metric>("efficiency");
-  const [fraction, choose] = useState(0.75);
+
   const pts = current.result?.points ?? [];
   const index = pts.reduce(
     (best, p, i) =>

@@ -143,7 +143,7 @@ export function Sidebar(state: Workspace["sidebar"]) {
         </>
       ) : (
         <>
-          <DesignForm {...state.form} />
+          <DesignForm key={current.id + ":" + performance} {...state.form} />
           <div className="action">
             {error ? (
               <div role="alert">{error}</div>
