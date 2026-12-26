@@ -230,7 +230,6 @@ export function useWorkspace() {
       pending,
       range,
       draft,
-      toggleRange,
       applyPoint,
       compare,
       performance,
@@ -239,9 +238,9 @@ export function useWorkspace() {
       dirty,
       analysis,
       items,
-      changeMode,
       canCompare: ready.length > 1,
       createCopy: duplicate,
+      openDesign: (c: CalculatedCase) => switchTo(c, "design"),
     },
   };
 }

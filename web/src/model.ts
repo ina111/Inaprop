@@ -130,3 +130,9 @@ export function hasResult(c: Case): c is CalculatedCase {
   return c.result !== undefined;
 }
 export const analysisId = -1;
+
+export function airfoilLabel(d: Design) {
+  if (d.method === "NAL") return "FX63-137";
+  if (!d.polar) return "翼型近似式";
+  return d.polarName + (d.catalogThickness ? "（推定）" : "");
+}

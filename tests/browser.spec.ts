@@ -231,6 +231,7 @@ test("HAPS preset, linked station, and comparison reference", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新規作成" }).click();
   await page.getByRole("button", { name: "HAPS 20 km" }).click();
   await expect(page.locator(".metric strong")).toHaveText([
     "136.00",
@@ -261,6 +262,8 @@ test("HAPS preset, linked station, and comparison reference", async ({
   await expect(page.locator(".comparison")).toContainText("動粘度");
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
+  await page.getByRole("button", { name: "人力飛行機 01", exact: true }).click();
+  await expect(page.locator("h1")).toHaveText("人力飛行機 01");
 });
 
 test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
@@ -368,6 +371,7 @@ test("weather, altitude, saved properties and manual override", async ({
   await page.getByText("気象値から", { exact: true }).click();
   await expect(page.getByLabel("気温")).toHaveValue("20");
   await expect(status).toHaveText("計算済み");
+  await page.getByRole("button", { name: "新規作成" }).click();
   await page.getByRole("button", { name: "HAPS 20 km" }).click();
   await expect(page.getByLabel("飛行高度")).toHaveValue("20000");
   await expect(page.locator(".metric strong").first()).toHaveText("136.00");
@@ -422,7 +426,7 @@ test("range and single-point inputs never compete, metric and range survive edit
   await page.goto("/");
   await page.getByText("性能解析", { exact: true }).first().click();
   await expect(page.locator(".sweep")).toHaveCount(0);
-  await page.getByText("範囲解析で比較").click();
+  await page.getByRole("button", { name: "範囲解析", exact: true }).click();
   await expect(page.getByRole("spinbutton", { name: "飛行速度" })).toHaveCount(
     0,
   );
@@ -440,7 +444,7 @@ test("range and single-point inputs never compete, metric and range survive edit
   await expect(page.getByRole("spinbutton", { name: "回転数" })).toHaveValue(
     "125",
   );
-  await page.getByText("範囲解析で比較").click();
+  await page.getByRole("button", { name: "範囲解析", exact: true }).click();
   await expect(page.getByLabel("下限", { exact: true })).toHaveValue("-2");
   await expect(page.locator(".sample strong")).toHaveText("0.5 °");
 });

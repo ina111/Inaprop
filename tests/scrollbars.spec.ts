@@ -22,7 +22,7 @@ test("scrollable and short views keep the same content width", async ({
   const overflows = (selector: string) =>
     page.locator(selector).evaluate((el) => el.scrollHeight > el.clientHeight);
 
-  const sidebar = await width(".caseRow");
+  const sidebar = await width("aside");
   const content = await width(".mainInner");
   expect(await overflows("aside")).toBe(true);
   expect(await overflows("main")).toBe(true);
@@ -30,7 +30,8 @@ test("scrollable and short views keep the same content width", async ({
   await page.locator(".check input").first().uncheck();
   expect(await overflows("aside")).toBe(false);
   expect(await overflows("main")).toBe(false);
-  expect(await width(".caseRow")).toBe(sidebar);
+  expect(await width("aside")).toBe(sidebar);
+  await expect(page.locator(".caseRow")).toHaveCount(0);
   expect(await width(".mainInner")).toBe(content);
 
   await page.setViewportSize({ width: 600, height: 800 });

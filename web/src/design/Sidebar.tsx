@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plane, Mountain, FolderOpen, Pencil, Check } from "lucide-react";
+import { Plus, Plane, Mountain, FolderOpen, Pencil, Check } from "lucide-react";
 import { Button } from "../components/ui/button";
 import type { Workspace } from "../app/useWorkspace";
 import {
@@ -12,17 +12,9 @@ import {
 } from "lucide-react";
 import { DesignForm } from "./DesignForm";
 export function Sidebar(state: Workspace["sidebar"]) {
-  const [editing, setEditing] = useState(false);
   const {
     current,
     range,
-    cases,
-    selectCase,
-    create,
-    duplicate,
-    performance,
-    busy,
-    remove,
     storageError,
     compare,
     ready,
@@ -30,6 +22,8 @@ export function Sidebar(state: Workspace["sidebar"]) {
     toggle,
     error,
     pending,
+    busy,
+    performance,
     previous,
     openPanel,
     dirty,
@@ -37,87 +31,6 @@ export function Sidebar(state: Workspace["sidebar"]) {
   } = state;
   return (
     <aside>
-      <div className="caseTitle">
-        <FolderOpen size={16} /> 設計案 <small>{cases.length} 件</small>
-      </div>
-      <div className="caseRow">
-        {editing && !performance && !compare ? (
-          <input
-            aria-label="設計名"
-            autoFocus
-            maxLength={50}
-            value={current.name}
-            onChange={(e) => state.form.rename(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing)
-                setEditing(false);
-            }}
-          />
-        ) : (
-          <select
-            aria-label="設計案"
-            value={current.id}
-            onChange={(e) =>
-              selectCase(cases.find((c) => c.id === Number(e.target.value))!)
-            }
-          >
-            {cases.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        )}
-        {!compare && !performance && (
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            title={editing ? "名前を確定" : "名前を変更"}
-            onClick={() => setEditing(!editing)}
-          >
-            {editing ? <Check /> : <Pencil />}
-          </Button>
-        )}
-        <Button
-          variant="outline"
-          size="icon"
-          title="複製して編集"
-          disabled={performance || busy || !!error}
-          onClick={duplicate}
-        >
-          <Copy />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          title="削除"
-          disabled={cases.length === 1}
-          onClick={remove}
-        >
-          <Trash2 />
-        </Button>
-      </div>
-      {!compare && !performance && (
-        <div className="templates">
-          <span>新規作成</span>
-          <button
-            title="地上・250 W・8 m/s の設計例を追加"
-            disabled={busy}
-            onClick={() => create("human")}
-          >
-            <Plane size={14} />
-            人力飛行機
-          </button>
-          <button
-            title="NAL 表1〜3・9 kW・56 m/s の設計例を追加"
-            disabled={busy}
-            onClick={() => create("haps")}
-          >
-            <Mountain size={14} />
-            HAPS 20 km
-          </button>
-        </div>
-      )}
       {storageError && <p>このブラウザに保存できません。</p>}
       {compare ? (
         <>
@@ -140,10 +53,13 @@ export function Sidebar(state: Workspace["sidebar"]) {
               </span>
             </label>
           ))}
-          {ready.length > 1 && <p>チェックした案を同じグラフに重ねます。</p>}
         </>
       ) : (
         <>
+          <CasePicker
+            key={"picker:" + current.id + ":" + performance}
+            {...state}
+          />
           <DesignForm key={current.id + ":" + performance} {...state.form} />
           <div className="action">
             {error ? (
@@ -187,5 +103,121 @@ export function Sidebar(state: Workspace["sidebar"]) {
         </>
       )}
     </aside>
+  );
+}
+function CasePicker({
+  current,
+  cases,
+  selectCase,
+  create,
+  duplicate,
+  performance,
+  busy,
+  remove,
+  error,
+  form,
+}: Workspace["sidebar"]) {
+  const [editing, setEditing] = useState(false);
+  const [templates, show] = useState(false);
+  function add(preset: "human" | "haps") {
+    show(false);
+    create(preset);
+  }
+  return (
+    <>
+      <div className="caseTitle">
+        <FolderOpen size={16} />
+        設計案 <small>{cases.length} 件</small>
+        {!performance && (
+          <button
+            className="newCase"
+            aria-expanded={templates}
+            onClick={() => show(!templates)}
+          >
+            <Plus />
+            新規作成
+          </button>
+        )}
+      </div>
+      {templates && !performance && (
+        <div className="templates">
+          <button
+            title="地上・250 W・8 m/s の設計例を追加"
+            disabled={busy}
+            onClick={() => add("human")}
+          >
+            <Plane size={14} />
+            人力飛行機
+          </button>
+          <button
+            title="NAL 表1〜3・9 kW・56 m/s の設計例を追加"
+            disabled={busy}
+            onClick={() => add("haps")}
+          >
+            <Mountain size={14} />
+            HAPS 20 km
+          </button>
+        </div>
+      )}
+      <div className="caseRow">
+        {editing && !performance ? (
+          <input
+            aria-label="設計名"
+            autoFocus
+            maxLength={50}
+            value={current.name}
+            onChange={(e) => form.rename(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                setEditing(false);
+            }}
+          />
+        ) : (
+          <select
+            aria-label="設計案"
+            value={current.id}
+            onChange={(e) =>
+              selectCase(cases.find((c) => c.id === Number(e.target.value))!)
+            }
+          >
+            {cases.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        )}
+        {!performance && (
+          <>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              title={editing ? "名前を確定" : "名前を変更"}
+              onClick={() => setEditing(!editing)}
+            >
+              {editing ? <Check /> : <Pencil />}
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              title="複製して編集"
+              disabled={busy || !!error}
+              onClick={duplicate}
+            >
+              <Copy />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              title="削除"
+              disabled={cases.length === 1}
+              onClick={remove}
+            >
+              <Trash2 />
+            </Button>
+          </>
+        )}
+      </div>
+    </>
   );
 }

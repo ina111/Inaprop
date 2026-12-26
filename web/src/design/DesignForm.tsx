@@ -8,7 +8,7 @@ import type { Workspace } from "../app/useWorkspace";
 import { Activity, SlidersHorizontal, Wind } from "lucide-react";
 import { Sections } from "./Sections";
 import { Button } from "../components/ui/button";
-import { methods, nalExample, type Design } from "../model";
+import { methods, nalExample } from "../model";
 export function DesignForm({
   range,
   changeRange,
@@ -22,22 +22,7 @@ export function DesignForm({
 }: Workspace["sidebar"]["form"]) {
   const [wing, setWing] = useState(false);
   function field(
-    key: Exclude<
-      keyof Design,
-      | "adjustment"
-      | "drive"
-      | "smooth"
-      | "weather"
-      | "directAir"
-      | "method"
-      | "sections"
-      | "polar"
-      | "polarName"
-      | "catalogThickness"
-      | "optimizeCl"
-      | "cd90"
-      | "narrowBucket"
-    >,
+    key: "blades" | "power" | "radius" | "hub" | "speed" | "rpm" | "pitch",
     label: string,
     unit: string,
   ) {

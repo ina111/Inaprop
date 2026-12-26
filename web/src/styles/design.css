@@ -1,14 +1,71 @@
-.caseRow {
+.caseRow,
+.caseTitle,
+.newCase,
+.templates,
+.templates button {
+  display: flex;
+  align-items: center;
   gap: 7px;
-
-  padding-bottom: 0;
+}
+.caseTitle {
+  margin: 16px 0 9px;
+}
+.caseTitle small {
+  font-weight: 500;
+}
+.newCase {
+  margin-left: auto;
+  color: var(--color-primary);
+  font-weight: 600;
+  gap: 3px;
+  font-size: 13px;
+  min-height: 27px;
+}
+.newCase[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+.caseRow {
+  gap: 3px;
 }
 .caseRow select {
+  min-width: 0;
   font-weight: 650;
-  background-color: #f6f8fb;
+  background-color: white;
 }
 .caseRow button {
+  width: 32px;
+  height: 34px;
   color: #44556d;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.caseRow button:hover,
+.templates button:hover {
+  background: var(--color-accent);
+}
+.templates {
+  margin-bottom: 10px;
+}
+.templates button {
+  flex: 1;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--color-primary);
+  font-weight: 600;
+  padding: 7px 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+@media (min-width: 761px) {
+  aside:not(.studyPanel) .autoState {
+    display: none;
+  }
+  aside:not(.studyPanel)
+    .action:not(:has([role="alert"], button:not(.backResults))) {
+    display: none;
+  }
 }
 aside h2 {
   margin: 17px 0 11px;
@@ -116,50 +173,6 @@ details[open] summary svg:last-child {
   gap: 10px;
   font-size: 14px;
   margin: 14px 0;
-}
-
-.caseRow select {
-  min-width: 0;
-}
-.caseTitle,
-.templates,
-.templates button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.caseTitle {
-  font-weight: 650;
-  font-size: 14px;
-  margin: 18px 0 9px;
-}
-.caseTitle small {
-  margin-left: auto;
-}
-.caseRow select {
-  background-color: #f6f8fa;
-}
-.templates {
-  padding: 12px 0 16px;
-  border-bottom: 1px solid #dfe6ed;
-  font-size: 12px;
-  color: #526477;
-}
-.templates button {
-  font-weight: 600;
-  padding: 5px 7px;
-  color: var(--color-accent-foreground);
-  background: var(--color-accent);
-  border-radius: 6px;
-  border: 1px solid #cfdef0;
-  font-size: 12px;
-  gap: 4px;
-}
-.templates button:hover {
-  background: var(--color-accent);
-}
-.templates span {
-  margin-right: auto;
 }
 
 .methodHelp {

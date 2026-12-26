@@ -190,21 +190,11 @@
 .sweepFields small {
   color: var(--color-accent-foreground);
 }
-.rangeTag {
-  margin-left: auto;
-  background: var(--color-accent);
-  color: var(--color-primary);
-}
-.sweepSummary,
-.pointHeading {
+.sweepSummary {
   display: flex;
   gap: 9px 20px;
   align-items: center;
   flex-wrap: wrap;
-}
-.pointHeading {
-  justify-content: space-between;
-  margin-bottom: 10px;
 }
 .sweepSummary {
   color: #475c71;
@@ -264,9 +254,6 @@
   text-align: center;
 }
 @media (max-width: 600px) {
-  .heading:has(.rangeTag) h1 {
-    width: 100%;
-  }
   .sweepSummary span {
     line-height: 2;
   }
@@ -308,12 +295,6 @@
 }
 .comparison td:not(:first-child) small {
   white-space: nowrap;
-}
-.pointHeading h2 {
-  margin-right: auto;
-}
-.pointHeading {
-  gap: 6px;
 }
 @media (max-width: 600px) {
   .compareTools label {
@@ -371,4 +352,13 @@
     margin-left: 6px;
     font-size: 11px;
   }
+}
+
+.comparison .caseLink {
+  color: var(--color-primary);
+  font-weight: 650;
+  text-align: left;
+}
+.comparison .caseLink:hover {
+  text-decoration: underline;
 }

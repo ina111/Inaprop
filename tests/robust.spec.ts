@@ -92,6 +92,7 @@ test("pareto selection, CSV, case replay and comparison", async ({ page }) => {
 });
 test("study mobile navigation, constraints and HAPS", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新規作成" }).click();
   await page.getByText("HAPS 20 km", { exact: true }).click();
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.setViewportSize({ width: 375, height: 812 });

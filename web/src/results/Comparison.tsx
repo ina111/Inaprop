@@ -3,7 +3,7 @@ import { Button } from "../components/ui/button";
 import { Download, TriangleAlert } from "lucide-react";
 import { downloadCsv } from "./csv";
 import { colors } from "./Charts";
-import type { CalculatedCase, Design } from "../model";
+import { airfoilLabel, type CalculatedCase, type Design } from "../model";
 import { indicators, signed } from "./performance";
 
 const conditions = [
@@ -24,7 +24,9 @@ export function Comparison({
   compare,
   referenceIndex = 0,
   onReference,
+  openDesign,
 }: {
+  openDesign?: (c: CalculatedCase) => void;
   referenceIndex?: number;
   onReference?: (id: number) => void;
   items: CalculatedCase[];
@@ -63,7 +65,17 @@ export function Comparison({
             >
               {items.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {openDesign ? (
+                    <button
+                      className="caseLink"
+                      title="設計で開く"
+                      onClick={() => openDesign(c)}
+                    >
+                      {c.name || "名称未設定"}
+                    </button>
+                  ) : (
+                    c.name
+                  )}
                 </option>
               ))}
             </select>
@@ -110,7 +122,17 @@ export function Comparison({
               <tr key={c.id}>
                 <td>
                   <i style={{ background: colors[i % colors.length] }} />
-                  {c.name}
+                  {openDesign ? (
+                    <button
+                      className="caseLink"
+                      title="設計で開く"
+                      onClick={() => openDesign(c)}
+                    >
+                      {c.name || "名称未設定"}
+                    </button>
+                  ) : (
+                    c.name
+                  )}
                   {c === base && <strong>基準</strong>}
                   {compare && !expanded && changed.length > 0 && (
                     <small>
@@ -136,13 +158,7 @@ export function Comparison({
                   )}
                   {expanded && (
                     <small>
-                      {c.design.method} ·{" "}
-                      {c.design.method === "NAL"
-                        ? "FX63-137"
-                        : c.design.polar
-                          ? c.design.polarName +
-                            (c.design.catalogThickness ? "（推定）" : "")
-                          : "翼型近似式"}
+                      {c.design.method} · {airfoilLabel(c.design)}
                     </small>
                   )}
                 </td>
