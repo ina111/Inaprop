@@ -117,21 +117,28 @@ export function DesignForm({
                 </div>
               )}
               {draft.method !== "NAL" && (
-                <details className="wide methodDetails">
-                  <summary>手法の説明</summary>
-                  <p className="methodHelp">
-                    {draft.method === "Harada"
-                      ? "後流の渦を考慮し、指定動力で推力を最大化。"
-                      : draft.method === "Larrabee"
-                        ? "軽負荷を仮定した設計。性能解析は BEM を使用。"
-                        : "翼素運動量法で、誘導損失を抑える翼形状を設計。"}
-                  </p>
-                </details>
+                <p className="wide methodHelp">
+                  {draft.method === "Harada"
+                    ? "後流の渦を考慮し、指定動力で推力を最大化。"
+                    : draft.method === "Larrabee"
+                      ? "軽負荷を仮定した設計。性能解析は BEM を使用。"
+                      : "翼素運動量法で、誘導損失を抑える翼形状を設計。"}
+                </p>
               )}
               {field("blades", "翼枚数", "枚")}
               {field("power", "入力動力", "W")}
               {field("radius", "半径", "m")}
               {field("hub", "ハブ半径", "m")}
+            </div>
+            <div className="designNotes">
+              <p>
+                <b>入力動力</b>
+                はプロペラ軸での値です。人力の場合はペダル出力に伝達効率を掛けます。
+              </p>
+              <p>
+                <b>ハブ半径</b>
+                は回転中心から翼の空力計算を始める位置までの距離です。
+              </p>
             </div>
           </>
         )}

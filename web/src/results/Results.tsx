@@ -159,15 +159,8 @@ function CaseResults(props: Props) {
             <span>{d.blades} 枚翼</span>
             <span>{d.speed} m/s</span>
             <span>{d.rpm} rpm</span>
-            {details && <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>}
+            <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>
             <span>{airfoilLabel(d)}</span>
-            <button
-              className="detailToggle"
-              aria-expanded={details}
-              onClick={() => expand(!details)}
-            >
-              {details ? "詳細を閉じる" : "詳細指標"}
-            </button>
           </div>
 
           {!hasResult(current) ? (
@@ -176,7 +169,7 @@ function CaseResults(props: Props) {
             </p>
           ) : (
             <>
-              <Metrics details={details} item={current} />
+              <Metrics details item={current} />
               <DesignResults
                 output={current}
                 setClockwise={setClockwise}

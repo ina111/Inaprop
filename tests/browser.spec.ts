@@ -468,14 +468,15 @@ test("curve selections become fixed conditions when switching axes", async ({
   await expect(page.locator(".sweepSummary")).toContainText("0.5 °");
 });
 
-test("inspect flight direction, optional metrics and CAD downloads", async ({
+test("inspect flight direction, inline metrics and CAD downloads", async ({
   page,
 }) => {
   await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await expect(page.locator(".chart")).toHaveCount(2);
-  await expect(page.locator(".subMetric")).toHaveCount(0);
-  await page.getByText("詳細指標", { exact: true }).click();
+  await expect(page.locator(".methodHelp")).toBeVisible();
+  await expect(page.locator(".detailToggle")).toHaveCount(0);
+  await expect(page.locator(".conditions")).toContainText("kg/m³");
   await expect(page.locator(".subMetric")).toHaveCount(4);
   await page.getByText("正面", { exact: true }).click();
   await expect(page.locator(".flightLabel")).toContainText("手前");

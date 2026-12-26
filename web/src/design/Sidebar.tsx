@@ -159,31 +159,39 @@ function CasePicker({
       )}
       <div className="caseRow">
         {editing && !performance ? (
-          <input
+          <textarea
+            rows={1}
             aria-label="設計名"
             autoFocus
             maxLength={50}
             value={current.name}
-            onChange={(e) => form.rename(e.target.value)}
+            onChange={(e) =>
+              form.rename(e.target.value.replace(/[\r\n]+/g, " "))
+            }
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing)
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
                 setEditing(false);
+              }
             }}
           />
         ) : (
-          <select
-            aria-label="設計案"
-            value={current.id}
-            onChange={(e) =>
-              selectCase(cases.find((c) => c.id === Number(e.target.value))!)
-            }
-          >
-            {cases.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+          <div className="wrappedSelect">
+            <span aria-hidden="true">{current.name || "名称未設定"}</span>
+            <select
+              aria-label="設計案"
+              value={current.id}
+              onChange={(e) =>
+                selectCase(cases.find((c) => c.id === Number(e.target.value))!)
+              }
+            >
+              {cases.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         {!performance && (
           <>

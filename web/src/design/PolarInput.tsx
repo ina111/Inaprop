@@ -57,6 +57,7 @@ export function PolarInput({
   const [error, setError] = useState("");
   const { polar, polarName } = design;
   const selected = selectedFoil(design);
+  const custom = polar && !selected && polarName !== "FX63-137";
   function set(grid: Curve[] | null, name: string, catalogThickness?: number) {
     setError("");
     update({
@@ -70,7 +71,8 @@ export function PolarInput({
   }
   return (
     <div className="polar">
-      <label>
+      <label className={custom ? "wrappedSelect" : undefined}>
+        {custom && <span aria-hidden="true">{polarName}</span>}
         <select
           aria-label="翼型特性"
           value={
@@ -99,9 +101,7 @@ export function PolarInput({
               </option>
             ))}
           </optgroup>
-          {polar && !selected && polarName !== "FX63-137" && (
-            <option value="file">{polarName}</option>
-          )}
+          {custom && <option value="file">{polarName}</option>}
         </select>
       </label>
       {selected && (

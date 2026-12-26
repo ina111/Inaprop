@@ -27,10 +27,8 @@
 .caseRow {
   gap: 3px;
 }
-.caseRow select {
-  min-width: 0;
-  font-weight: 650;
-  background-color: white;
+aside {
+  overflow-wrap: anywhere;
 }
 .caseRow button {
   width: 32px;
@@ -92,6 +90,8 @@ label {
 }
 input:not([type="checkbox"], [type="range"]),
 select,
+.caseRow textarea,
+.wrappedSelect > span,
 .field {
   width: 100%;
   min-width: 0;
@@ -130,12 +130,52 @@ input::-webkit-inner-spin-button {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px #205fa722;
 }
-select {
+select,
+.wrappedSelect > span {
   appearance: none;
   background: white
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2351657f' stroke-width='1.6'%3E%3Cpath d='M3 6L8 11L13 6'/%3E%3C/svg%3E")
     right 10px center no-repeat;
   padding-right: 30px;
+}
+.caseRow textarea,
+.wrappedSelect > span {
+  height: auto;
+  min-height: 38px;
+  padding-block: 7px;
+  line-height: 22px;
+}
+.caseRow textarea,
+.caseRow .wrappedSelect {
+  flex: 1;
+  min-width: 0;
+}
+.caseRow textarea {
+  field-sizing: content;
+  resize: none;
+}
+.caseRow textarea,
+.caseRow .wrappedSelect > span {
+  font-weight: 650;
+}
+/* Keep native selection and keyboard controls over a wrapping value. */
+.wrappedSelect {
+  position: relative;
+  display: block;
+}
+.wrappedSelect > span {
+  display: block;
+}
+.wrappedSelect > select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.wrappedSelect:focus-within {
+  border-radius: 7px;
+  outline: 3px solid #205fa729;
 }
 details {
   border-top: 1px solid #e4e9f0;
@@ -174,10 +214,17 @@ details[open] summary svg:last-child {
   margin: 14px 0;
 }
 
-.methodHelp {
-  font-size: 11.5px;
+.methodHelp,
+.designNotes p {
   line-height: 1.6;
-  margin: -4px 0 2px;
+  margin: 0;
+}
+.methodHelp,
+.designNotes {
+  margin-top: -4px;
+}
+.designNotes p + p {
+  margin-top: 6px;
 }
 .action {
   margin-top: auto;

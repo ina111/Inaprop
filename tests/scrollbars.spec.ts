@@ -108,3 +108,25 @@ test("翼型の輪郭と入力欄が狭いパネルにも収まる", async ({ pa
     ).toBeLessThanOrEqual(1);
   }
 });
+
+test("設計案名と設計条件の注記を折り返して表示する", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await page.goto("/");
+  const name = "人力飛行機_" + "A".repeat(42);
+  await page.getByTitle("名前を変更").click();
+  await page.getByLabel("設計名").fill(name);
+  await page.getByTitle("名前を確定").click();
+  const display = page.locator(".caseRow .wrappedSelect > span");
+  for (const width of [1024, 320]) {
+    await page.setViewportSize({ width, height: 820 });
+    if (width === 320) await page.getByText("設計条件を編集").click();
+    await expect(display).toHaveText(name);
+    expect(await display.evaluate((el) => el.clientHeight)).toBeGreaterThan(38);
+    await expect(page.locator(".designNotes p")).toHaveCount(2);
+    expect(
+      await page
+        .locator("aside")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+});

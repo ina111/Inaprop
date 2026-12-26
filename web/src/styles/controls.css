@@ -50,11 +50,6 @@ aside :is(h2, .caseTitle) svg {
   height: 16px;
   color: var(--muted);
 }
-.methodDetails {
-  border: none;
-  margin: -6px 0 -2px;
-}
-.methodDetails summary,
 .airReadout summary,
 .chartDetails,
 .detailToggle {
@@ -63,7 +58,6 @@ aside :is(h2, .caseTitle) svg {
   color: var(--color-primary);
   height: auto;
 }
-.methodDetails summary:before,
 .airReadout summary:before,
 .detailToggle:after,
 .chartDetails:after {
@@ -75,12 +69,9 @@ aside :is(h2, .caseTitle) svg {
   height: 6px;
   transform: translateY(-2px) rotate(45deg);
 }
-:is(.methodDetails, .airReadout)[open] summary:before,
+.airReadout[open] summary:before,
 :is(.detailToggle, .chartDetails)[aria-expanded="true"]:after {
   transform: translateY(1px) rotate(225deg);
-}
-.methodDetails p {
-  margin: 6px 0;
 }
 .airReadout {
   background: #f3f6fa;
