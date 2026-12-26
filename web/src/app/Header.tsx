@@ -32,16 +32,7 @@ export function Header({
     <>
       <header>
         <div className="logo">
-          <svg viewBox="0 0 40 40" width="35" fill="currentColor">
-            {[0, 120, 240].map((a) => (
-              <path
-                key={a}
-                transform={`rotate(${a} 20 20)`}
-                d="M18 17C12 9 15 2 26 1C30 1 28 5 26 9L22 17Z"
-              />
-            ))}
-            <circle cx="20" cy="20" r="3" />
-          </svg>
+          <img src="./inaprop.svg" width="34" height="34" alt="" />
           Inaprop
         </div>
         <nav>

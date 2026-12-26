@@ -11,9 +11,6 @@ header {
   font-weight: 720;
   gap: 8px;
 }
-.logo svg {
-  color: #51dfca;
-}
 nav {
   height: 100%;
   gap: 8px;
