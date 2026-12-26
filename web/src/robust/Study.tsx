@@ -11,6 +11,7 @@ import {
   hasDemand,
   planError,
   stages,
+  stresses,
   variants,
   type Plan,
 } from "./plan";
@@ -177,17 +178,17 @@ function Editor({
               size="sm"
               variant="outline"
               disabled={!reports.length || !finished}
-              onClick={() => exportStudy(reports, plan, name)}
+              onClick={() => exportStudy(reports, plan, name, goal === "work")}
             >
               <Download />
               評価 CSV
             </Button>
           </div>
-          <p className="intro">
-            {results
-              ? base.name + " を基準に、同じ飛行条件で各案を比較します。"
-              : "飛行条件や製作誤差による性能の変化を確認し、翼弦長やねじりを変えた案と比べます。"}
-          </p>
+          {!results && (
+            <p className="intro">
+              基準案を各区間で評価し、形状を変えた候補をパレート図で比べます。
+            </p>
+          )}
           {results && (
             <div className="studyTitle resultNav">
               <Button
@@ -199,8 +200,8 @@ function Editor({
                 飛行条件に戻る
               </Button>
               {finished && (
-                <span>
-                  {reports.length} 案のうち {valid} 案が指定した制約内
+                <span className="studyStatus">
+                  {run.status}　{reports.length} 案中 {valid} 案が制約内
                   {!hasDemand(plan) &&
                     "（必要推力が空欄の区間は推力不足を未判定）"}
                 </span>
@@ -215,7 +216,7 @@ function Editor({
               {error || run.failure || "ブラウザに保存できません。"}
             </p>
           )}
-          {!error && (
+          {!error && !(results && finished) && (
             <div className="studyStatus">
               <div>
                 <b>
@@ -223,7 +224,11 @@ function Editor({
                     ? run.status
                     : count === 1
                       ? "変更幅がすべて 0 です"
-                      : "基準案を含む " + (count + others.length) + " 案を比較"}
+                      : count +
+                        others.length +
+                        " 案 × " +
+                        stages(plan).length * stresses(plan).length +
+                        " 条件を探索"}
                 </b>
                 <span role="status">
                   {!results &&
@@ -237,8 +242,10 @@ function Editor({
                     {count === 1
                       ? "形状の変更幅を指定すると探索できます。"
                       : hasDemand(plan)
-                        ? "必要推力を満たす案から、優先する性能で選びます。"
-                        : "必要推力は空欄でも探索できます。未指定の区間では推力不足を判定しません。"}
+                        ? goal === "work"
+                          ? "軸仕事と最小推力余裕を比較します。"
+                          : "総合効率と最小推力余裕を比較します。"
+                        : "総合効率と最低効率を比較します。必要推力を全必須区間に入力すると、推力余裕で比較できます。"}
                   </p>
                 )}
                 {running && <progress value={run.progress} max={run.total} />}
@@ -270,12 +277,23 @@ function Editor({
                   比較する案を表示（{reports.length} 案）
                 </Button>
               )}
-              <section className="studyGroup">
+              {results && finished && reports.length > 1 && (
+                <Candidates
+                  energy={goal === "work"}
+                  reports={reports}
+                  p={plan}
+                  name={name}
+                  selected={selected}
+                  select={pick}
+                />
+              )}
+              <section className="studyGroup selection">
                 <div className="studyTitle">
                   <h2>
                     {results ? name(selected) : "基準案の性能　" + base.name}
                   </h2>
                   {results &&
+                    finished &&
                     variant(selected) &&
                     !selected.blocked &&
                     !selected.unknown && (
@@ -327,20 +345,6 @@ function Editor({
                     翼型データの制限を含む条件が {selected.limited}{" "}
                     点あります。数値は参考値です。
                   </p>
-                )}
-                {results && reports.length > 1 && (
-                  <Candidates
-                    energy={goal === "work"}
-                    reports={reports}
-                    p={plan}
-                    name={name}
-                    selected={selected}
-                    select={(i) => {
-                      pick(i);
-                      if (window.matchMedia("(max-width:600px)").matches)
-                        screen("results");
-                    }}
-                  />
                 )}
                 <div className="detailHead">
                   <h2>区間別の結果</h2>

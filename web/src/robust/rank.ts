@@ -1,15 +1,8 @@
-import { eligible, type Report } from "./evaluatePlan";
+import { eligible, objective, type Report } from "./evaluatePlan";
 export type Goal = "efficiency" | "floor" | "work";
 export function rank(reports: Report[], goal: Goal) {
   const score = (r: Report) =>
-    Number(
-      (goal === "work"
-        ? -r.energy!
-        : goal === "floor"
-          ? r.worst!
-          : r.mean!
-      ).toPrecision(6),
-    );
+    goal === "floor" ? r.worst! : objective(r, goal === "work");
   return reports
     .filter(eligible)
     .sort(

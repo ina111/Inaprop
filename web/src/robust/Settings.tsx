@@ -4,7 +4,8 @@ import { drives, DriveFields } from "../design/DriveFields";
 import { NumberField } from "../components/ui/NumberField";
 import type { CalculatedCase } from "../model";
 import type { Plan } from "./plan";
-import { stages, stresses, variants } from "./plan";
+import { SearchGrid } from "./SearchGrid";
+import { resolutions, stages, stresses, variants } from "./plan";
 import { Button } from "../components/ui/button";
 import { FolderOpen } from "lucide-react";
 type Props = {
@@ -116,6 +117,8 @@ export function Settings({
           </dd>
           {exploring && (
             <>
+              <dt>探索の細かさ</dt>
+              <dd>各軸 {p.levels ?? 3} 点</dd>
               <dt>翼弦長</dt>
               <dd>±{p.chord}%</dd>
               <dt>翼端ねじり</dt>
@@ -227,13 +230,30 @@ export function Settings({
         }}
       />
       <section className="shapeRange">
-        <h2>形状の変更幅</h2>
-        <p>基準と上下の値を組み合わせます。0 にすると固定できます。</p>
+        <h2>候補の作り方</h2>
+        <p>基準案からの変更幅を指定します。0 で固定します。</p>
         <div className="inputs">
           {field("chord", "翼弦長 ±")}
           {field("twist", "翼端ねじり ±", "°")}
           {p.drive && "ratio" in p.drive && field("ratio", "変速比 ±")}
         </div>
+        <label>
+          探索の細かさ
+          <select
+            aria-label="探索の細かさ"
+            value={p.levels ?? 3}
+            onChange={(e) =>
+              change({ levels: Number(e.target.value) as Plan["levels"] })
+            }
+          >
+            {resolutions.map((levels) => (
+              <option key={levels} value={levels}>
+                各軸 {levels} 点　·　{variants({ ...p, levels }).length} 案
+              </option>
+            ))}
+          </select>
+        </label>
+        {!error && count > 1 && <SearchGrid plan={p} />}
         <p>
           翼弦は全断面で同じ割合、ねじりはハブ端で 0°
           から翼端まで直線的に変えます。

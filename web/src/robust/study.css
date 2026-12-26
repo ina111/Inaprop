@@ -368,11 +368,6 @@
 .study .resultNav {
   margin: 12px 0;
 }
-.resultNav + .studyStatus:not(:has(button)) {
-  padding: 0;
-  background: none;
-  color: var(--muted);
-}
 .study .studyWarning {
   color: #924619;
 }
@@ -554,4 +549,67 @@
   .study .candidateList tr[data-active="true"] td:first-child {
     box-shadow: none;
   }
+}
+.gridPreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.gridPreview b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.gridPreview svg {
+  flex: none;
+}
+.frontDetail {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+}
+.frontDetail button {
+  color: var(--plot);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.study .frontSummary {
+  margin: 6px 0 10px;
+}
+.pareto .dot[data-front="true"] {
+  z-index: 1;
+}
+.pareto .dot[aria-pressed="true"] {
+  z-index: 2;
+}
+.study .resultNav .studyStatus {
+  background: none;
+  display: block;
+  padding: 0;
+}
+.frontLegend {
+  display: inline-flex;
+  gap: 14px;
+  margin-right: 18px;
+}
+.frontLegend span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--plot);
+}
+.frontLegend span:nth-child(2)::before {
+  background: #8295a8;
+}
+.frontLegend span:nth-child(3)::before {
+  background: var(--plot-secondary);
 }

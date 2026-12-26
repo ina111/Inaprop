@@ -20,7 +20,7 @@
 | 対象 | 比較方法 | 判定の範囲 |
 | --- | --- | --- |
 | [性能曲線と CLI](../tests/projects.spec.ts) | ブラウザで 125 rpm の取付角スイープを保存し、再読込後の曲線 CSV と CLI の全評価点を突き合わせる | 運転条件、推力、動力、効率は数値一致。トルク、前進率、CT、CP は JavaScript 実行環境間の丸め差を考慮し、相対許容差を機械イプシロンの8倍とする |
-| [ロバスト設計](README.md#ロバスト設計) | [評価処理](../validation/robust.mjs)と [CLI](../validation/project.mjs) で区間の重み、制約、候補の再計算、全案不適合を確認 | 指定した離散候補の評価と順位。大域最適性は対象外 |
+| [ロバスト設計](../validation/reports/methods.md#パレート判定の検証) | [評価処理](../validation/robust.mjs)と [CLI](../validation/project.mjs) で区間の重み、制約、候補の再計算、全案不適合を確認 | 9・25・81 案で全案の一対比較と前線が一致。大域最適性は対象外 |
 | [翼型](../validation/airfoils.mjs)・[CAD](README.md#cad出力) | 23翼型で原田法と BEM の設計を計算し、[形状出力](../validation/cad.mjs)でメッシュと STEP の再読込を検査 | 組み込み表・形状・出力の整合性。実測性能、構造強度は対象外 |
 
 ## 再実行

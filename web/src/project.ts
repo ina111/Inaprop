@@ -4,7 +4,7 @@ import type { Case, Design } from "./model";
 import { inputError } from "./design/validate";
 import { deriveAir } from "./design/weather";
 import { rangeError, sampleCounts, type RangeSettings } from "./solver/range";
-import { planError } from "./robust/plan";
+import { planError, resolutions } from "./robust/plan";
 
 const num = z.number(),
   nullable = num.nullable(),
@@ -101,6 +101,7 @@ const stage = z.strictObject({
     .optional(),
 });
 const study = z.strictObject({
+  levels: z.literal(resolutions).optional(),
   drive,
   stages: z.array(stage).min(1),
   maxPower: nullable,

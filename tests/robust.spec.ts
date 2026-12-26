@@ -46,16 +46,19 @@ test("frozen-blade study, margins, independent sensitivity, interval and drive r
 
 test("pareto selection, CSV, case replay and comparison", async ({ page }) => {
   await openStudy(page);
+  await page.getByLabel("探索の細かさ").selectOption("3");
   for (let i = 1; i <= 3; i++)
     await page.getByLabel("必要推力 " + i).fill("10");
   await page.getByRole("button", { name: "候補を探索", exact: true }).click();
   await expect(page.locator(".studyStatus")).toContainText("探索完了", {
     timeout: 18000,
   });
-  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 4");
+  await expect(page.locator(".selection h2").first()).toHaveText("候補 4");
   await page.getByLabel("比較軸").selectOption("floor");
-  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 8");
-  await page.getByRole("button", { name: "パレート図", exact: true }).click();
+  await expect(page.locator(".selection h2").first()).toHaveText("候補 8");
+  await expect(
+    page.getByRole("button", { name: "パレート図", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".dot")).toHaveCount(9);
   await page.getByLabel("比較軸").selectOption("work");
   await expect(page.locator(".dot[data-front=true]").first()).toBeVisible();
@@ -63,12 +66,14 @@ test("pareto selection, CSV, case replay and comparison", async ({ page }) => {
   await page.getByRole("button", { name: "候補 2", exact: true }).click();
   await page.getByText("飛行条件に戻る").click();
   await page.getByText("比較結果を見る").click();
-  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 2");
+  await expect(page.locator(".selection h2").first()).toHaveText("候補 2");
   const eta = await page.locator(".metrics strong").first().textContent();
   const download = page.waitForEvent("download");
   await page.getByText("評価 CSV").click();
   const csv = await readFile(await (await download).path(), "utf8");
   expect(csv.trim().split("\n")).toHaveLength(28);
+  expect(csv.split("\n")[0]).toContain("eligible,pareto_x,pareto");
+  expect(csv).toContain("shaft_work_Wh,true");
   await page.getByText("別案として保存").click();
   await expect(page.locator(".status")).toHaveText("計算済み");
   await expect(page.locator("h1")).toContainText("探索案 1");
@@ -82,6 +87,7 @@ test("pareto selection, CSV, case replay and comparison", async ({ page }) => {
   const other = page.locator(".studyPanel details").first().locator("input");
   await other.check();
   await page.getByText(/比較する案を表示/).click();
+  await page.getByRole("button", { name: "表", exact: true }).click();
   await expect(
     page.getByRole("table", { name: "探索候補" }).locator("tbody tr"),
   ).toHaveCount(2);
@@ -150,8 +156,9 @@ test("no feasible design is recommended when thrust is insufficient", async ({
     { timeout: 18000 },
   );
   await expect(page.getByText("別案として保存")).toHaveCount(0);
+  await page.getByRole("button", { name: "表", exact: true }).click();
   await page.getByRole("button", { name: "候補 6", exact: true }).click();
-  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 6");
+  await expect(page.locator(".selection h2").first()).toHaveText("候補 6");
   expect(
     await page
       .locator(".candidateList")
@@ -173,10 +180,40 @@ test("ロバスト設計を含む全タブが小さい画面でも一行に収�
         return (
           range.getClientRects().length === 1 &&
           button.scrollWidth <= button.clientWidth &&
-          button.getBoundingClientRect().right <= document.documentElement.clientWidth
+          button.getBoundingClientRect().right <=
+            document.documentElement.clientWidth
         );
       }),
     );
     expect(fits, String(width)).toBe(true);
   }
+});
+
+test("探索格子とパレート前線を照合し、優位な案を開く", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
+  const levels = page.getByLabel("探索の細かさ");
+  await expect(levels).toHaveValue("5");
+  await levels.selectOption("9");
+  await expect(page.locator(".gridPreview circle")).toHaveCount(81);
+  await levels.selectOption("5");
+  for (let i = 1; i <= 3; i++)
+    await page.getByLabel("必要推力 " + i).fill("16");
+  await page.getByText(/製作誤差・性能低下/).click();
+  await page.getByLabel("抗力係数 +").fill("10");
+  await page.getByRole("button", { name: "候補を探索", exact: true }).click();
+  await expect(page.locator(".dot")).toHaveCount(25, { timeout: 40000 });
+  await expect(page.locator(".dot[data-front=true]")).toHaveCount(9);
+  await page.locator(".dot[data-front=false]").first().click();
+  await page.locator(".frontDetail button").click();
+  await expect(page.locator(".dot[aria-pressed=true]")).toHaveAttribute(
+    "data-front",
+    "true",
+  );
+  await page.getByRole("button", { name: "飛行条件に戻る" }).click();
+  await levels.selectOption("9");
+  await page.reload();
+  await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
+  await expect(levels).toHaveValue("9");
 });

@@ -3,7 +3,7 @@ import type { Sample } from "./evaluatePlan";
 export const fmt = (v: number | null | undefined, n = 2) =>
   v == null ? "—" : v.toFixed(n);
 function delta(n: number) {
-  return (n > 0 ? "+" : "") + n;
+  return (n > 0 ? "+" : "") + Number(n.toPrecision(8));
 }
 export function changes(v: Variant) {
   return [

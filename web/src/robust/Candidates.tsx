@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { verticalAxis } from "../results/axis";
-import { eligible, frontier, type Report } from "./evaluatePlan";
+import { dominates, eligible, frontier, type Report } from "./evaluatePlan";
 import { hasDemand, type Plan } from "./plan";
 import { fmt, changes } from "./format";
 type Props = {
@@ -19,12 +19,26 @@ export function Candidates({
   select,
   name,
 }: Props) {
-  const [graph, showGraph] = useState(false);
+  const [graph, showGraph] = useState(true);
   const [onlyFront, filter] = useState(false);
   const axisValue = (r: Report) => (energy ? r.energy! : r.mean!);
   const front = frontier(reports, energy),
     metric = hasDemand(p) ? "最小推力余裕 N" : "最低効率 %";
   const points = reports.filter((r) => r.mean != null && r.worst != null);
+  const superior = front.find((r) => dominates(r, selected, energy));
+  const plotted = graph && points.length > 1;
+  const xLabel = energy ? "軸仕事" : "総合効率";
+  const yLabel = hasDemand(p) ? "最小推力余裕" : "最低効率";
+  const reading = (r: Report) =>
+    xLabel +
+    " " +
+    fmt(axisValue(r), 4) +
+    (energy ? " Wh" : "%") +
+    " ／ " +
+    yLabel +
+    " " +
+    fmt(r.worst, 4) +
+    (hasDemand(p) ? " N" : "%");
   const ax = verticalAxis(points.map(axisValue)),
     ay = verticalAxis(points.map((r) => r.worst!));
   const x = (r: Report) => 100 - ax.y(axisValue(r)),
@@ -32,7 +46,7 @@ export function Candidates({
   return (
     <section className="studyGroup">
       <div className="studyTitle">
-        <h2>候補一覧</h2>
+        <h2>パレート前線　{front.length} 案</h2>
         {points.length > 1 && (
           <div className="switch viewSwitch">
             <button aria-pressed={!graph} onClick={() => showGraph(false)}>
@@ -44,13 +58,28 @@ export function Candidates({
           </div>
         )}
       </div>
-      {graph && points.length > 1 ? (
+      <p className="frontSummary">
+        {front.length === 1
+          ? name(front[0]) +
+            " が" +
+            xLabel +
+            "と" +
+            yLabel +
+            "の両方で最良です。"
+          : front.length > 1
+            ? xLabel +
+              "と" +
+              yLabel +
+              "の一方を保って他方を改善できる別案がない候補です。"
+            : "条件を満たす案がありません。"}
+        {reports.length > points.length &&
+          " 図に表示できない案 " + (reports.length - points.length) + " 件。"}
+      </p>
+      {plotted ? (
         <div className="card pareto">
           <div className="studyTitle">
             <b>{metric}</b>
-            <span>
-              青はパレート候補　 · 　{energy ? "左上" : "右上"}ほど良好
-            </span>
+            <span>{energy ? "左上" : "右上"}ほど良好</span>
           </div>
           <div className="plot">
             {ay.ticks.map((t) => (
@@ -80,6 +109,7 @@ export function Candidates({
               preserveAspectRatio="none"
             >
               <polyline
+                strokeDasharray="4 4"
                 points={front.map((r) => x(r) + "," + y(r)).join(" ")}
                 fill="none"
                 stroke="var(--plot)"
@@ -94,25 +124,14 @@ export function Candidates({
                 data-front={front.includes(r)}
                 data-bad={!eligible(r)}
                 aria-pressed={r === selected}
-                title={
-                  name(r) +
-                  " · " +
-                  fmt(axisValue(r)) +
-                  (energy ? " Wh · " : "% · ") +
-                  metric +
-                  " " +
-                  fmt(r.worst)
-                }
-                aria-label={"グラフで選択 " + name(r)}
+                title={name(r) + " " + changes(r.variant) + " · " + reading(r)}
+                aria-label={"グラフで選択 " + name(r) + " " + reading(r)}
                 style={{ left: x(r) + "%", top: y(r) + "%" }}
                 onClick={() => select(reports.indexOf(r))}
               />
             ))}
           </div>
-          <div className="axis">
-            {energy ? "軸仕事 Wh" : "総合推進効率 %"}　 ·
-            　灰色は他案が優位、橙色は制約違反
-          </div>
+          <div className="axis">{energy ? "軸仕事 Wh" : "総合推進効率 %"}</div>
         </div>
       ) : (
         <>
@@ -161,7 +180,7 @@ export function Candidates({
                                 ? "集計不可"
                                 : front.includes(r)
                                   ? "パレート候補"
-                                  : "比較対象")}
+                                  : "他案が優位")}
                         {r.limited > 0 ? " *" : ""}
                       </td>
                     </tr>
@@ -172,9 +191,32 @@ export function Candidates({
           </div>
         </>
       )}
+      <div className="frontDetail" aria-live="polite">
+        <strong>{name(selected)}</strong>
+        {selected.mean != null && selected.worst != null && (
+          <span>{reading(selected)}</span>
+        )}
+        {front.includes(selected) ? (
+          "パレート候補"
+        ) : superior ? (
+          <button onClick={() => select(reports.indexOf(superior))}>
+            {name(superior)} が優位　{reading(superior)} →
+          </button>
+        ) : (
+          "制約違反または未評価のため、判定対象外です。"
+        )}
+      </div>
       <p>
-        一方の指標を維持してもう一方を改善できる別案がないものを、パレート候補と呼びます。
-        {!graph && " * は翼型データの範囲外を含みます。"}
+        {plotted ? (
+          <span className="frontLegend">
+            <span>パレート候補</span>
+            <span>他案が優位</span>
+            {points.some((r) => !eligible(r)) && <span>判定対象外</span>}
+          </span>
+        ) : (
+          "＊ は翼型データの範囲外を含みます。"
+        )}
+        判定は計算した案に限ります。
       </p>
     </section>
   );

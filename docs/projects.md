@@ -48,7 +48,7 @@ bun run inaprop optimize mission.inaprop.json floor > search.json
 jq -e '.bestProject // empty' search.json > candidate.inaprop.json && bun run inaprop run candidate.inaprop.json
 ```
 
-16 N と抗力係数増加 10% は説明用。study がない場合は設計速度の 90%、100%、110% を各1分で比較する。未指定の推力は不足を判定しない。探索条件は[ロバスト設計の説明](README.md#ロバスト設計)を参照。
+`study.levels` は各軸の点数（3、5、9）。新規作成時は 5、既存の study に指定がない場合は 3 を使う。16 N と抗力係数増加 10% は説明用。study がない場合は設計速度の 90%、100%、110% を各1分で比較する。未指定の推力は不足を判定しない。探索条件は[ロバスト設計の説明](README.md#ロバスト設計)を参照。
 
 | 目的 | 選び方 |
 | --- | --- |

@@ -169,18 +169,35 @@ export function eligible(r: Report) {
     !r.blocked && !r.unknown && !r.failures && r.mean != null && r.worst != null
   );
 }
-// Ignore sub-resolution root-finding noise in dominance checks.
+// Both coordinates increase toward better performance.
+export const objective = (r: Report, energy: boolean) =>
+  energy ? -r.energy! : r.mean!;
+
+export function dominates(a: Report, b: Report, energy: boolean) {
+  const x = objective(a, energy),
+    y = objective(b, energy);
+  return (
+    eligible(a) &&
+    eligible(b) &&
+    x >= y &&
+    a.worst! >= b.worst! &&
+    (x > y || a.worst! > b.worst!)
+  );
+}
+
 export function frontier(reports: Report[], energy = false) {
-  const x = (r: Report) =>
-    Number((energy ? -r.energy! : r.mean!).toPrecision(6));
-  const y = (r: Report) => Number(r.worst!.toPrecision(6));
-  const ok = reports.filter(eligible);
-  return ok
-    .filter(
-      (a) =>
-        !ok.some(
-          (b) => x(b) >= x(a) && y(b) >= y(a) && (x(b) > x(a) || y(b) > y(a)),
-        ),
-    )
-    .sort((a, b) => x(a) - x(b));
+  // Best horizontal value first. At equal x the largest y comes first.
+  // Keep every exact tie, including distinct designs at the same point.
+  const sorted = reports
+    .filter(eligible)
+    .sort(
+      (a, b) =>
+        objective(b, energy) - objective(a, energy) || b.worst! - a.worst!,
+    );
+  const front: Report[] = [];
+  for (const r of sorted) {
+    const previous = front.at(-1);
+    if (!previous || !dominates(previous, r, energy)) front.push(r);
+  }
+  return front.reverse();
 }

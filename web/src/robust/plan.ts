@@ -11,7 +11,9 @@ export type Stage = {
   setting: number;
   prior?: Partial<Record<Drive["kind"] | "rpm", number>>;
 };
+export const resolutions = [3, 5, 9] as const;
 export type Plan = {
+  levels?: (typeof resolutions)[number];
   stages: Stage[];
   drive?: Drive;
   maxPower: number | null;
@@ -44,6 +46,7 @@ export function defaultPlan(d: Design): Plan {
     drag: 0,
     angle: 0,
     loss: 0,
+    levels: 5,
     chord: 5,
     twist: 1,
     ratio: 0,
@@ -88,12 +91,27 @@ export function planError(plan: Plan, d: Design) {
     return "中間点の検証には高度を全行で指定するか、全行空欄にしてください。";
 }
 const both = (v: number) => (v ? [0, -v, v] : [0]);
+// Missing levels means the original three-point project format.
+export function grid(p: Plan) {
+  function axis(span: number) {
+    const values = both(span);
+    if (span && (p.levels ?? 3) >= 5) values.push(-span / 2, span / 2);
+    if (span && p.levels === 9)
+      values.push(-span * 0.75, -span / 4, span / 4, span * 0.75);
+    return values;
+  }
+  return {
+    chords: axis(p.chord),
+    twists: axis(p.twist),
+    ratios: axis(p.drive && "ratio" in p.drive ? p.ratio : 0),
+  };
+}
 export function variants(p: Plan) {
+  const { chords, twists, ratios } = grid(p);
   const all: Variant[] = [];
-  for (const chord of both(p.chord))
-    for (const twist of both(p.twist))
-      for (const ratio of both(p.drive && "ratio" in p.drive ? p.ratio : 0))
-        all.push({ chord, twist, ratio });
+  for (const chord of chords)
+    for (const twist of twists)
+      for (const ratio of ratios) all.push({ chord, twist, ratio });
   return all;
 }
 export function stresses(p: Plan) {
