@@ -221,6 +221,8 @@ export function parseProject(value: unknown): Project {
     if (error) throw new Error(error.message);
   }
   normalize(p.design);
+  if (p.design.drive)
+    throw new Error("駆動特性は analysis または study に指定してください。");
   if (p.view === "analysis" && !p.analysis)
     throw new Error("性能解析条件がありません。");
   if (p.analysis) {

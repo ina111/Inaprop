@@ -1,0 +1,119 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+
+const button = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+async function save(p: Page) {
+  await button(p, "ファイル").click();
+  const pending = p.waitForEvent("download", { timeout: 6000 });
+  await button(p, "ファイルに保存").click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toMatch(/\.inaprop\.json$/);
+  return await readFile(await file.path(), "utf8");
+}
+async function load(p: Page, text: string) {
+  await button(p, "ファイル").click();
+  const file = p.waitForEvent("filechooser");
+  await button(p, "ファイルを開く").click();
+  await (
+    await file
+  ).setFiles({
+    name: "data.inaprop.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(text),
+  });
+}
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+});
+test("range settings survive reload and a file round-trip through the CLI", async ({
+  page,
+}) => {
+  await button(page, "性能解析").click();
+  await button(page, "範囲解析").click();
+  await page.getByLabel("変化させる条件").selectOption("pitch");
+  await page.getByLabel("下限", { exact: true }).fill("-2");
+  await page.getByRole("spinbutton", { name: "回転数" }).fill("125");
+  const text = await save(page);
+  const run = JSON.parse(
+    execFileSync("bun", ["cli/inaprop.mjs", "run", "-"], {
+      input: text,
+      encoding: "utf8",
+    }),
+  );
+  expect(run.design.rpm).toBe(120);
+  expect(run.range.values[0]).toMatchObject({ rpm: 125, pitch: -2 });
+  await page.reload();
+  await button(page, "性能解析").click();
+  await expect(page.getByLabel("下限", { exact: true })).toHaveValue("-2");
+  await button(page, "設計").click();
+  await load(page, text);
+  await expect(
+    page.getByLabel("設計案", { exact: true }).locator("option"),
+  ).toHaveCount(2);
+  await expect(page.getByLabel("変化させる条件")).toHaveValue("pitch");
+  await expect(page.locator(".sweepSummary")).toContainText("125 rpm");
+  await expect(page.locator(".sample strong")).toBeVisible();
+});
+test("CLI project, single point and study persist without replacing the design", async ({
+  page,
+}) => {
+  const data = JSON.parse(
+    execFileSync("bun", ["cli/inaprop.mjs", "init"], { encoding: "utf8" }),
+  );
+  data.view = "analysis";
+  data.analysis.rpm = 130;
+  data.study.stages[0].demand = 12;
+  await load(page, JSON.stringify(data));
+  await expect(page.getByRole("spinbutton", { name: "回転数" })).toHaveValue(
+    "130",
+  );
+  const saved = JSON.parse(await save(page));
+  expect(saved.design.rpm).toBe(120);
+  expect(saved.analysis.rpm).toBe(130);
+  await button(page, "最適化").click();
+  await expect(page.getByLabel("必要推力 1")).toHaveValue("12");
+  await page.getByLabel("必要推力 1").fill("16");
+  const updated = await save(page);
+  await load(page, updated);
+  await expect(
+    page.getByLabel("基準案", { exact: true }).locator("option"),
+  ).toHaveCount(3);
+  await expect(page.getByLabel("必要推力 1")).toHaveValue("16");
+});
+test("invalid projects leave the active case intact on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const data = JSON.parse(await save(page));
+  await load(page, JSON.stringify({ ...data, version: 99 }));
+  await expect(page.getByRole("alert")).toContainText("version");
+  await button(page, "閉じる").click();
+  expect(JSON.parse(await save(page))).toEqual(data);
+  expect(
+    await page.evaluate(
+      () => document.body.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+});
+
+test("catalog polar and orientation round-trip as a new design", async ({
+  page,
+}) => {
+  await button(page, "翼型・断面").click();
+  await page.getByLabel("翼型特性").selectOption("AG24");
+  await expect(page.locator(".metric strong").last()).toHaveText("90.19");
+  const text = await save(page);
+  const data = JSON.parse(text);
+  expect(data.design.polar.length).toBeGreaterThan(0);
+  await load(page, JSON.stringify({ ...data, clockwise: true }));
+  await expect(
+    page.getByLabel("設計案", { exact: true }).locator("option"),
+  ).toHaveCount(2);
+  await expect(page.locator(".metric strong").last()).toHaveText("90.19");
+  const copy = JSON.parse(await save(page));
+  expect(copy.clockwise).toBe(true);
+  expect(copy.design).toEqual(data.design);
+});

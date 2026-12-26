@@ -1,3 +1,4 @@
+import { ProjectFiles } from "./ProjectFiles";
 import { Button } from "../components/ui/button";
 import {
   HardDrive,
@@ -17,6 +18,7 @@ const tabs = [
   ["compare", "比較", Layers],
 ] as const;
 export function Header({
+  files,
   mode,
   range,
   current,
@@ -61,20 +63,23 @@ export function Header({
             : dirty
               ? "未計算の変更あり"
               : performance
-                ? "解析結果は一時表示"
+                ? "解析条件を自動保存"
                 : "ブラウザ内に保存"}
         </span>
-        {mode !== "robust" && !compare && !range && (
-          <Button
-            variant="outline"
-            className="export"
-            disabled={busy || dirty || !output.result}
-            onClick={() => hasResult(output) && downloadCsv(output)}
-          >
-            <Download />
-            CSV 出力
-          </Button>
-        )}
+        <div className="fileActions">
+          <ProjectFiles {...files} />
+          {mode !== "robust" && !compare && !range && (
+            <Button
+              variant="outline"
+              className="export"
+              disabled={busy || dirty || !output.result}
+              onClick={() => hasResult(output) && downloadCsv(output)}
+            >
+              <Download />
+              CSV 出力
+            </Button>
+          )}
+        </div>
       </header>
       {(!panel || compare) && (
         <div className="mobileBar">

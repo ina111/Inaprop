@@ -1,6 +1,6 @@
 import { rank, type Goal } from "./rank";
 import { Metrics } from "./Choice";
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Download, Save, ArrowRight, ArrowLeft } from "lucide-react";
 import type { Workspace } from "../app/useWorkspace";
 import { Button } from "../components/ui/button";
@@ -32,6 +32,7 @@ export function Study(props: Props) {
   );
 }
 function Editor({
+  setInvalidStudy,
   cases,
   base,
   store,
@@ -79,6 +80,9 @@ function Editor({
     [base, available, others],
   );
   const error = planError(plan, base.design);
+  useEffect(() => {
+    setInvalidStudy(!!error);
+  }, [error, setInvalidStudy]);
   const run = useStudy(items, plan, error);
   function change(patch: Partial<Plan>) {
     const next = { ...plan, ...patch };

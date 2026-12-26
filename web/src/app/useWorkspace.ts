@@ -1,3 +1,5 @@
+import { operatingDesign, project, snapshot, type Project } from "../project";
+import { defaultPlan } from "../robust/plan";
 import type { Plan } from "../robust/plan";
 import {
   defaultRange,
@@ -34,6 +36,7 @@ export function useWorkspace() {
   const [mode, tab] = useState<Mode>("design");
   const [solverError, warn] = useState("");
   const [analysis, analyze] = useState<CalculatedCase>();
+  const [invalidStudy, setInvalidStudy] = useState(false);
   const [hidden, hide] = useState<number[]>([]);
   const compare = mode === "compare",
     performance = mode === "analysis";
@@ -122,17 +125,38 @@ export function useWorkspace() {
     cancel,
     save,
   ]);
-  function switchTo(c: Case, m = mode) {
+  // A saved operating point must never replace the blade's design inputs.
+  useEffect(() => {
+    if (!performance || error || (!range && (!analysis || dirty))) return;
+    const settings = snapshot(draft, range);
+    if (JSON.stringify(settings) === JSON.stringify(current.analysis)) return;
+    save((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, analysis: settings } : c)),
+    );
+  }, [
+    performance,
+    error,
+    range,
+    analysis,
+    dirty,
+    draft,
+    current.analysis,
+    id,
+    save,
+  ]);
+
+  function switchTo(c: Case, m = mode, restore = true) {
     document.querySelector("main")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
     openPanel(false);
     document.querySelector("aside")?.scrollTo(0, 0);
     remember(undefined);
-    storeRange(undefined);
-    setRange(undefined);
+    const saved = m === "analysis" && restore ? c.analysis : undefined;
+    storeRange(saved?.range);
+    setRange(saved?.range);
     select(c.id);
     tab(m);
-    edit(c.design);
+    edit(saved ? operatingDesign(c.design, saved) : c.design);
     analyze(undefined);
   }
   function create(copy: boolean, high = false) {
@@ -146,6 +170,7 @@ export function useWorkspace() {
       id: Date.now(),
       name: name(),
       clockwise: copy && !!current.clockwise,
+      analysis: copy ? current.analysis : undefined,
       study: copy ? current.study : undefined,
       design: copy ? draft : high ? haps : initial,
     };
@@ -186,6 +211,26 @@ export function useWorkspace() {
     );
   }
 
+  function openProject(p: Project, result: CalculatedCase["result"]) {
+    const label = p.name.trim() || "名称未設定";
+    let name = label,
+      n = 2;
+    while (cases.some((c) => c.name === name)) name = label + " (" + n++ + ")";
+    const next: CalculatedCase = {
+      id: Date.now(),
+      name,
+      design: p.design,
+      analysis: p.analysis,
+      clockwise: p.clockwise,
+      study: p.study,
+      result,
+    };
+    leaveDraft(() => {
+      save((prev) => [...prev, next]);
+      switchTo(next, p.view);
+    });
+  }
+
   function changeMode(m: Mode) {
     if (mode !== m) leaveDraft(() => switchTo(current, m));
   }
@@ -206,6 +251,27 @@ export function useWorkspace() {
     },
     panel,
     header: {
+      files: {
+        openProject,
+        data: project(
+          {
+            ...current,
+            analysis: performance ? snapshot(draft, range) : current.analysis,
+            study:
+              current.study ??
+              (mode === "robust" ? defaultPlan(current.design) : undefined),
+          },
+          compare ? "design" : mode,
+        ),
+        canSave:
+          !pending &&
+          !busy &&
+          !dirty &&
+          !error &&
+          !!current.result &&
+          !(mode === "robust" && invalidStudy),
+        canOpen: !busy && !pending && !(mode === "robust" && invalidStudy),
+      },
       range,
       mode,
       current,
@@ -220,6 +286,7 @@ export function useWorkspace() {
       storageError,
     },
     robust: {
+      setInvalidStudy,
       cases,
       current,
       selectCase: (c: CalculatedCase) => switchTo(c, "robust"),
@@ -228,7 +295,7 @@ export function useWorkspace() {
       store: (study: Plan) =>
         save((prev) => prev.map((c) => (c.id === id ? { ...c, study } : c))),
       inspect: (c: CalculatedCase, d: Design) => {
-        switchTo(c, "analysis");
+        switchTo(c, "analysis", false);
         edit(d);
       },
       adopt: (design: Design, study: Plan) => {

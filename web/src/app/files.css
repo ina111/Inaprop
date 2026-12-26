@@ -1,0 +1,52 @@
+.fileActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: -2.6vw;
+}
+.fileActions > button {
+  margin: 0;
+  padding-inline: 10px;
+}
+.projectFiles {
+  text-align: left;
+  font-weight: 400;
+}
+.projectFiles > button {
+  width: 100%;
+}
+.projectFiles p {
+  margin: 14px 0 10px;
+}
+.projectFiles .fileHint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 0;
+}
+.projectFiles [role="alert"] {
+  color: #a4352a;
+  margin-bottom: 0;
+}
+@media (max-width: 1180px) {
+  header .local {
+    display: none;
+  }
+  .fileActions {
+    margin-left: auto;
+  }
+}
+@media (max-width: 900px) {
+  header .fileActions > button {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 400px) {
+  header .fileActions > button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  header .fileActions > button svg {
+    display: none;
+  }
+}
