@@ -101,9 +101,6 @@
   height: 278px;
   min-height: 0;
 }
-.cadView .viewerHint {
-  display: none;
-}
 .cadView .preview:not(:fullscreen) .viewAngles {
   left: auto;
   right: 12px;

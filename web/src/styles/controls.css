@@ -171,14 +171,14 @@ aside :is(h2, .caseTitle) svg {
   border-radius: 12px;
 }
 .preview .tools button,
-.viewAngles button {
+:is(.viewAngles, .rotationChoice) button {
   border-radius: 6px;
 }
-.viewAngles {
+:is(.viewAngles, .rotationChoice) {
   padding: 2px;
   gap: 2px;
 }
-.viewAngles button[aria-pressed="true"] {
+:is(.viewAngles, .rotationChoice) button[aria-pressed="true"] {
   color: var(--on-dark);
   background: #325d8d6e;
 }

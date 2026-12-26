@@ -566,3 +566,38 @@ test("削除と未計算の変更破棄はアプリ内で確認する", async ({
   await page.reload();
   await expect(page.locator("h1")).toHaveText("人力飛行機 01");
 });
+
+test("回転方向は設計案ごとに保存し、3DとCADで共有する", async ({ page }) => {
+  await page.goto("/");
+  const rotation = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const cw = rotation("時計回り");
+  const ccw = rotation("反時計回り");
+  await expect(ccw).toHaveAttribute("aria-pressed", "true");
+  await rotation("正面").click();
+  await cw.click();
+  await expect(rotation("正面")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".flightLabel")).toContainText("手前");
+  await expect(page.locator(".inspector g")).toHaveAttribute("transform", /scale\(-1 1\)/);
+  await page.reload();
+  await expect(cw).toHaveAttribute("aria-pressed", "true");
+  await page.getByTitle("複製して編集").click();
+  await expect(cw).toHaveAttribute("aria-pressed", "true");
+  await rotation("CAD 出力").click();
+  const modal = page.getByRole("dialog");
+  const select = modal.getByLabel("正面（+Z 側）から見た回転方向");
+  await expect(select).toHaveValue("cw");
+  await select.selectOption("ccw");
+  await modal.getByLabel("閉じる").click();
+  await expect(ccw).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("設計案", { exact: true }).selectOption({ index: 0 });
+  await expect(cw).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await rotation("翼端軌跡").click();
+  await ccw.click();
+  await expect(ccw).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTitle("一時停止")).toBeVisible();
+  await expect(page.locator(".metric strong")).toHaveText([
+    "28.08", "250.00", "89.84",
+  ]);
+});

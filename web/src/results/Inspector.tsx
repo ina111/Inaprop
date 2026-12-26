@@ -36,7 +36,9 @@ export function Inspector({
       >
         <path d="M6 44H218 M112 4V84" stroke="#bccbd7" strokeDasharray="4 3" />
         {p.chord > 0 ? (
-          <g transform={`translate(112 44) rotate(${angle}) scale(${scale})`}>
+          <g
+            transform={`translate(112 44) scale(${item.clockwise ? -1 : 1} 1) rotate(${angle}) scale(${scale})`}
+          >
             <polygon
               fill="var(--foil-fill)"
               stroke="var(--plot)"

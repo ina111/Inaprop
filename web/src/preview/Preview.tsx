@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import {
   Orbit,
+  RotateCw,
   Maximize,
   Minimize,
   Minus,
   Plus,
   RotateCcw,
+  Focus,
   Play,
   Pause,
 } from "lucide-react";
@@ -15,14 +17,17 @@ import type { CalculatedCase, Point } from "../model";
 import { trails } from "./flight";
 import { indicators } from "../results/performance";
 import { sceneFor } from "./scene";
+const clockwiseLayout = { ...defaultLayout, clockwise: true };
 export function Preview({
   item,
   point,
-  layout = defaultLayout,
+  layout = item.clockwise ? clockwiseLayout : defaultLayout,
+  setClockwise,
 }: {
   item: CalculatedCase;
   point: Point;
   layout?: Layout;
+  setClockwise?: (cw: boolean) => void;
 }) {
   const [flight, setFlight] = useState(false);
   const J = indicators(item).J;
@@ -40,8 +45,19 @@ export function Preview({
     reset: () => {},
     spin: (_b: boolean) => {},
   });
+  const pose = useRef<{
+    id: number;
+    flight: boolean;
+    scale: number;
+    tilt: number;
+    angle: number;
+    revolutions: number;
+  } | null>(null);
   useEffect(() => {
-    selectView("斜視");
+    const previous = pose.current;
+    const keep =
+      previous?.id === item.id && previous.flight === flight ? previous : null;
+    if (!keep) selectView("斜視");
     const el = host.current!;
     let renderer: T.WebGLRenderer;
     try {
@@ -61,14 +77,14 @@ export function Preview({
       arrow.setLength(0.93, 0.14, 0.09);
     }
     const oblique = flight ? -1.09 : -1.29;
-    let revolutions = 0,
+    let revolutions = keep?.revolutions ?? 0,
       compact = false;
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
     camera.position.z = 6;
     el.appendChild(renderer.domElement);
-    let scale = 1,
-      tilt = oblique,
-      angle = 0.38,
+    let scale = keep?.scale ?? 1,
+      tilt = keep?.tilt ?? oblique,
+      angle = keep?.angle ?? 0.38,
       spin = false,
       frame = 0,
       last = 0;
@@ -211,6 +227,7 @@ export function Preview({
       }
     };
     return () => {
+      pose.current = { id: item.id, flight, scale, tilt, angle, revolutions };
       observer.disconnect();
       cancelAnimationFrame(frame);
       el.onpointerdown = el.onpointermove = el.onwheel = null;
@@ -330,7 +347,7 @@ export function Preview({
                 api.current.reset();
               }}
             >
-              <RotateCcw />
+              <Focus />
             </button>
           </>
         )}
@@ -391,13 +408,34 @@ export function Preview({
           </button>
         </div>
       )}
-      <div className="viewerHint">
-        {fallback
-          ? "平面図"
-          : layout.clockwise
-            ? "正面から時計回り"
-            : "正面から反時計回り"}
-      </div>
+      {!fallback && setClockwise && (
+        <div
+          className="rotationChoice"
+          role="group"
+          aria-label="正面（+Z 側）から見た回転方向"
+        >
+          <small>正面から</small>
+          {[RotateCcw, RotateCw].map((Icon, i) => {
+            const cw = i === 1;
+            const label = cw ? "時計回り" : "反時計回り";
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={layout.clockwise === cw}
+                aria-label={label}
+                title={`正面（+Z 側）から${label} · CAD 出力にも反映`}
+                onClick={() => {
+                  if (cw !== layout.clockwise) setClockwise(cw);
+                }}
+              >
+                <Icon size={15} />
+                <span>{cw ? "CW" : "CCW"}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

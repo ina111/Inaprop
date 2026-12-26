@@ -132,6 +132,7 @@ export function useWorkspace() {
     const next = {
       id: Date.now(),
       name: name(),
+      clockwise: copy && !!current.clockwise,
       design: copy ? draft : high ? haps : initial,
     };
     save([...cases, next]);
@@ -240,6 +241,10 @@ export function useWorkspace() {
       },
     },
     results: {
+      setClockwise: (clockwise: boolean) =>
+        save((prev) =>
+          prev.map((c) => (c.id === id ? { ...c, clockwise } : c)),
+        ),
       restoreDesign: () => edit(current.design),
       error,
       pending,

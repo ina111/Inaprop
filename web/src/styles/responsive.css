@@ -2,14 +2,6 @@
   aside {
     padding: 16px 16px 0;
   }
-  .viewerHint {
-    display: none;
-  }
-  .viewAngles {
-    left: auto;
-    right: 14px;
-    transform: none;
-  }
   .geometry {
     gap: 10px;
   }

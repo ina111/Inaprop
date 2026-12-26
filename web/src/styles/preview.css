@@ -16,8 +16,7 @@
 }
 .viewerTitle,
 .tools,
-.viewerInfo,
-.viewerHint {
+.viewerInfo {
   position: absolute;
 }
 .viewerTitle {
@@ -51,8 +50,7 @@
 .tools button:hover {
   background: #ffffff30;
 }
-.viewerInfo,
-.viewerHint {
+.viewerInfo {
   bottom: 16px;
   color: #b3c7df;
   font-size: 12px;
@@ -67,10 +65,6 @@
   margin-right: 4px;
   color: var(--marker-orange);
 }
-.viewerHint {
-  right: 20px;
-  font-size: 11px;
-}
 .preview:before {
   background-image:
     linear-gradient(#88cee309 1px, transparent 1px),
@@ -79,27 +73,34 @@
   background-size: 28px 28px;
 }
 .viewAngles {
-  position: absolute;
-  bottom: 13px;
   left: 50%;
   transform: translateX(-50%);
+}
+.rotationChoice {
+  right: 14px;
+}
+.rotationChoice button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.viewAngles,
+.rotationChoice {
+  position: absolute;
+  bottom: 13px;
   display: flex;
   border-radius: 7px;
   background: #09192877;
   border: 1px solid #ffffff2c;
   white-space: nowrap;
 }
-.viewAngles button {
+:is(.viewAngles, .rotationChoice) button {
   padding: 5px 10px;
   color: #d8e7fa;
   font-size: 12px;
 }
-.viewAngles button:hover,
-.viewAngles button:focus {
+:is(.viewAngles, .rotationChoice) button:is(:hover, :focus-visible) {
   background: #ffffff20;
-}
-.viewerHint {
-  bottom: 19px;
 }
 .viewerTitle svg {
   color: var(--on-dark);
@@ -161,17 +162,10 @@
   color: #d8e7fa;
 }
 @container (max-width: 540px) {
-  .preview .viewerHint {
-    display: none;
-  }
-  .preview .viewAngles {
+  .preview:not(:has(.rotationChoice)) .viewAngles {
     left: auto;
     right: 10px;
     transform: none;
-  }
-  .inFlight .travel {
-    display: block;
-    font-size: 10px;
   }
   .preview .viewerInfo {
     left: 12px;
@@ -195,5 +189,62 @@
   }
   .preview .tools button {
     width: 26px;
+  }
+}
+
+.rotationChoice small {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: #b3c7df;
+}
+@container (max-width: 620px) {
+  .rotationChoice small {
+    display: none;
+  }
+}
+@container (max-width: 555px) {
+  .rotationChoice {
+    right: 10px;
+  }
+  .rotationChoice span {
+    display: none;
+  }
+  .rotationChoice button {
+    padding: 6px 8px;
+  }
+  .inFlight .travel {
+    display: block;
+    font-size: 10px;
+  }
+}
+@container (max-width: 370px) {
+  .preview .viewAngles button {
+    padding: 5px 6px;
+  }
+  .preview .viewerInfo {
+    font-size: 10px;
+    left: 7px;
+    bottom: 14px;
+  }
+  .rotationChoice {
+    right: 7px;
+  }
+  .rotationChoice button {
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 310px) {
+  .preview:has(.rotationChoice) .viewAngles button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .preview:has(.rotationChoice) .viewerInfo {
+    letter-spacing: 0;
+  }
+  .preview:not(.inFlight) .viewerInfo span {
+    display: none;
   }
 }

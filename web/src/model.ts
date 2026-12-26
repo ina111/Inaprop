@@ -87,6 +87,7 @@ export type Result = {
   extrapolated: number;
 };
 export type Case = {
+  clockwise?: boolean;
   id: number;
   name: string;
   design: Design;

@@ -26,6 +26,7 @@ export function Results({
   compare,
   performance,
   current,
+  setClockwise,
   output,
   dirty,
   analysis,
@@ -185,7 +186,11 @@ export function Results({
               <>
                 {cad && (
                   <Suspense fallback={<p>CAD を準備中…</p>}>
-                    <CadExport item={current} close={() => setCad(false)} />
+                    <CadExport
+                      item={current}
+                      setClockwise={setClockwise}
+                      close={() => setCad(false)}
+                    />
                   </Suspense>
                 )}
               </>
@@ -238,7 +243,11 @@ export function Results({
                     {!performance && (
                       <div className="geometry">
                         <Suspense fallback={<div className="preview" />}>
-                          <Preview item={output} point={pts[index]} />
+                          <Preview
+                            item={output}
+                            setClockwise={setClockwise}
+                            point={pts[index]}
+                          />
                         </Suspense>
                         <Inspector item={output} index={index} set={pick} />
                       </div>

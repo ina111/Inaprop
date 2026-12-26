@@ -30,17 +30,19 @@ function download(file: Blob, name: string) {
 export function CadExport({
   item,
   close,
+  setClockwise,
 }: {
   item: CalculatedCase;
   close: () => void;
+  setClockwise: (cw: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     worker = useRef<Worker | null>(null);
   const [format, select] = useState<Job["format"]>("step");
   const [all, assembly] = useState(false),
     [ruled, rule] = useState(false);
-  const [clockwise, direction] = useState(false),
-    [stack, setStack] = useState(String(defaultLayout.stack));
+  const clockwise = item.clockwise ?? defaultLayout.clockwise;
+  const [stack, setStack] = useState(String(defaultLayout.stack));
   const [custom, load] = useState<{ name: string; shape: Outline }>();
   const [reading, read] = useState(false);
   const [importError, importWarn] = useState("");
@@ -290,7 +292,7 @@ export function CadExport({
             正面（+Z 側）から見た回転方向
             <select
               value={clockwise ? "cw" : "ccw"}
-              onChange={(e) => direction(e.target.value === "cw")}
+              onChange={(e) => setClockwise(e.target.value === "cw")}
             >
               <option value="ccw">反時計回り · CCW</option>
               <option value="cw">時計回り · CW</option>
