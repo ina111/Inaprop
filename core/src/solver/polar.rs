@@ -133,10 +133,11 @@ impl Input {
     }
     pub(super) fn coefficients(&self, a: &Section, alpha: f64, re: f64) -> (f64, f64) {
         if let Some(slice) = self.slice(re) {
-            return slice.coefficients(alpha, self.cd90);
+            let (cl, cd) = slice.coefficients(alpha, self.cd90);
+            return (cl, cd * self.drag_factor.unwrap_or(1.));
         }
         let cl = ((alpha - a.zero) * a.slope).clamp(a.min, a.max);
-        (cl, a.drag(cl, re))
+        (cl, a.drag(cl, re) * self.drag_factor.unwrap_or(1.))
     }
     pub(super) fn operating_point(&self, a: &Section, re: f64) -> Fallible<(f64, f64)> {
         if let Some(slice) = self.slice(re) {

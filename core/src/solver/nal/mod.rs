@@ -160,6 +160,7 @@ pub(super) fn analyze(d: &Input, points: &mut [Point]) -> Fallible<(f64, f64)> {
                 let source = drag_angle(degrees);
                 p.cd = table::sample(p.re, source).1;
             }
+            p.cd *= d.drag_factor.unwrap_or(1.);
             p.gamma = 0.5 * w * p.chord * p.cl;
             let f = loss(d, p.r, tip);
             if i == LAST {

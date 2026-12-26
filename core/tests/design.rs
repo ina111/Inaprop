@@ -313,3 +313,32 @@ fn smooth_blade_replays_at_target_power() {
     d["analysis"] = r["points"].clone();
     assert!((val(&r["thrust"]) - val(&solve(&d)["thrust"])).abs() < 1e-7);
 }
+
+#[test]
+fn drag_uncertainty_changes_loads_on_frozen_geometry() {
+    for method in ["Harada", "BEM", "Larrabee", "NAL"] {
+        let mut d = inputs(false, method);
+        if method == "NAL" {
+            d["hub"] = json!(0.2574);
+            d["radius"] = json!(1.287);
+            d["power"] = json!(1200);
+            d["rpm"] = json!(300);
+            d["speed"] = json!(21.1976);
+        }
+        d["analysis"] = solve(&d)["points"].clone();
+        let reference = solve(&d);
+        d["dragFactor"] = json!(1.2);
+        let high = solve(&d);
+        assert!(val(&high["power"]) > val(&reference["power"]), "{method}");
+        assert!(
+            val(&high["efficiency"]) < val(&reference["efficiency"]),
+            "{method}"
+        );
+        assert_eq!(
+            high["points"][10]["chord"],
+            reference["points"][10]["chord"]
+        );
+        d["dragFactor"] = json!(0.);
+        assert!(inaprop::calculate(&d.to_string()).is_err());
+    }
+}

@@ -44,6 +44,8 @@ pub(super) struct Input {
     optimize_cl: bool,
     #[serde(default, rename = "narrowBucket")]
     narrow_bucket: bool,
+    #[serde(rename = "dragFactor")]
+    drag_factor: Option<f64>,
     drive: Option<drive::Drive>,
     smooth: Option<vortex::Smooth>,
     analysis: Option<Vec<Point>>,
@@ -94,6 +96,12 @@ impl Input {
         self.span() / (N - 1) as f64
     }
     fn validate(&self) -> Fallible<()> {
+        if self
+            .drag_factor
+            .is_some_and(|f| f <= 0. || self.analysis.is_none())
+        {
+            return Err("抗力倍率は固定形状の解析で正の値を指定してください");
+        }
         let s = &self.sections;
         if self.hub < 0. || self.span() <= 0.0001 {
             return Err("半径はハブ半径より 0.0001 m 以上大きくしてください");
