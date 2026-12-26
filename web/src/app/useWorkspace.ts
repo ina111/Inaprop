@@ -56,10 +56,16 @@ export function useWorkspace() {
     load(c, m, point);
   }
   function duplicate() {
-    const { clockwise, analysis, study } = current;
+    const { clockwise, analysis, study, alternateStudy } = current;
     switchTo(
       add(
-        { design: draft, clockwise: !!clockwise, analysis, study },
+        {
+          design: draft,
+          clockwise: !!clockwise,
+          analysis,
+          study,
+          alternateStudy,
+        },
         (n) => current.name + " 複製 " + n,
       ),
       "design",
@@ -105,11 +111,12 @@ export function useWorkspace() {
 
   function openProject(p: Project, result: CalculatedCase["result"]) {
     const label = p.name.trim() || "名称未設定";
-    const { design, analysis, clockwise, study } = p;
+    const { design, analysis, clockwise, study, alternateStudy } = p;
     leaveDraft(() =>
       switchTo(
-        add({ design, analysis, clockwise, study, result }, (n) =>
-          n === 1 ? label : label + " (" + n + ")",
+        add(
+          { design, analysis, clockwise, study, alternateStudy, result },
+          (n) => (n === 1 ? label : label + " (" + n + ")"),
         ),
         p.view,
       ),
@@ -178,14 +185,8 @@ export function useWorkspace() {
       storageError,
       store: (study: Plan) => update(id, { study }),
       inspect: (c: CalculatedCase, d: Design) => switchTo(c, "analysis", d),
-      createMission: (study: Plan) =>
-        switchTo(
-          add(
-            { design: current.design, study, clockwise: current.clockwise },
-            (n) => current.name + " 飛行要求 " + n,
-          ),
-          "robust",
-        ),
+      switchStudy: (study: Plan, alternateStudy: Plan) =>
+        update(id, { study, alternateStudy }),
       adopt: (design: Design, study: Plan) =>
         switchTo(
           add(

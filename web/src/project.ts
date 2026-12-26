@@ -135,11 +135,15 @@ export const schema = z.strictObject({
     .strictObject({ ...operating, range: range.optional() })
     .optional(),
   study: study.optional(),
+  alternateStudy: study.optional(),
 });
 export type AnalysisSettings = Pick<Design, keyof typeof operating> & {
   range?: RangeSettings;
 };
-export type Project = Pick<Case, "name" | "design" | "study" | "analysis"> & {
+export type Project = Pick<
+  Case,
+  "name" | "design" | "study" | "alternateStudy" | "analysis"
+> & {
   format: "inaprop";
   version: 1;
   clockwise: boolean;
@@ -179,7 +183,10 @@ export function operatingDesign(d: Design, a: AnalysisSettings): Design {
   return { ...d, ...params, weather: a.weather, drive: a.drive };
 }
 export function project(
-  c: Pick<Case, "name" | "design" | "study" | "analysis" | "clockwise">,
+  c: Pick<
+    Case,
+    "name" | "design" | "study" | "alternateStudy" | "analysis" | "clockwise"
+  >,
   view: Project["view"],
 ): Project {
   return {
@@ -190,6 +197,7 @@ export function project(
     design: c.design,
     analysis: c.analysis,
     study: c.study,
+    alternateStudy: c.alternateStudy,
     view,
   };
 }
@@ -241,8 +249,14 @@ export function parseProject(value: unknown): Project {
     }
     p.analysis = snapshot(d, r);
   }
-  if (p.study) {
-    const error = planError(p.study, p.design);
+  if (
+    p.alternateStudy &&
+    (!p.study || !!p.study.mission === !!p.alternateStudy.mission)
+  )
+    throw new Error("ロバスト設計の比較方法が重複しています。");
+  for (const plan of [p.study, p.alternateStudy]) {
+    if (!plan) continue;
+    const error = planError(plan, p.design);
     if (error) throw new Error(error);
   }
   return p;

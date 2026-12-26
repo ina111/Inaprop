@@ -90,6 +90,22 @@ export function flightExample(d: Design, high: boolean): Plan {
     })),
   };
 }
+export function otherMode(d: Design, current: Plan): Plan {
+  if (current.mission) return defaultPlan(d);
+  if (!current.stages.every((s) => s.demand != null && s.demand > 0))
+    return flightExample(d, d.rho < 0.5);
+  return {
+    ...current,
+    mission: { radius: 3, rpm: 5 },
+    chord: 0,
+    twist: 0,
+    drive: current.drive ?? { kind: "power", value: d.power },
+    stages: current.stages.map((s) =>
+      current.drive ? s : { ...s, setting: d.power },
+    ),
+  };
+}
+
 export const worstMetric = (p: Plan) =>
   p.mission
     ? { label: "最小軸動力余裕", unit: "W", key: "power_margin_W" }

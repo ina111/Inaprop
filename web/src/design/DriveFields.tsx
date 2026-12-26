@@ -100,70 +100,83 @@ export function DriveFields({
                   change={(efficiency) => set({ ...a, efficiency })}
                 />
               </div>
-              <p>
-                変速比 ＝ プロペラ回転数 ÷{" "}
-                {human ? "ケイデンス" : "モーター回転数"}。
-                {human
-                  ? "初期値は巡航時にペダル側で約223 W（90 rpm）を出す例です。搭乗者の持続出力に合わせてください。"
-                  : "初期値は例です。実測値に置き換えてください。"}
-              </p>
-              <div className="driveCurve">
-                <span>{human ? "ペダル" : "モーター"} rpm</span>
-                <span>{human ? "出力 W" : "トルク N·m"}</span>
-                <span />
-                {a.curve.map((row, i) => (
-                  <div key={i} style={{ display: "contents" }}>
-                    {row.map((v, j) => (
-                      <input
-                        key={j}
-                        aria-label={
-                          (j ? (human ? "出力" : "トルク") : "駆動回転数") +
-                          (i + 1)
-                        }
-                        type="number"
-                        step="any"
-                        value={Number.isFinite(v) ? v : ""}
-                        onChange={(e) =>
+              <CurveEditor
+                compact={perStage}
+                title={
+                  (human ? "ペダル出力" : "トルク特性") +
+                  "　" +
+                  a.curve.length +
+                  " 点"
+                }
+              >
+                <p>
+                  変速比 ＝ プロペラ回転数 ÷{" "}
+                  {human ? "ケイデンス" : "モーター回転数"}。
+                  {human
+                    ? "初期値は巡航時にペダル側で約223 W（90 rpm）を出す例です。搭乗者の持続出力に合わせてください。"
+                    : "初期値は例です。実測値に置き換えてください。"}
+                </p>
+                <div className="driveCurve">
+                  <span>{human ? "ペダル" : "モーター"} rpm</span>
+                  <span>{human ? "出力 W" : "トルク N·m"}</span>
+                  <span />
+                  {a.curve.map((row, i) => (
+                    <div key={i} style={{ display: "contents" }}>
+                      {row.map((v, j) => (
+                        <input
+                          key={j}
+                          aria-label={
+                            (j ? (human ? "出力" : "トルク") : "駆動回転数") +
+                            (i + 1)
+                          }
+                          type="number"
+                          step="any"
+                          value={Number.isFinite(v) ? v : ""}
+                          onChange={(e) =>
+                            set({
+                              ...a,
+                              curve: a.curve.map((r, k) =>
+                                k === i
+                                  ? r.map((u, l) =>
+                                      l === j ? e.target.valueAsNumber : u,
+                                    )
+                                  : r,
+                              ),
+                            })
+                          }
+                        />
+                      ))}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={a.curve.length <= 2}
+                        aria-label={i + 1 + "行目を削除"}
+                        onClick={() =>
                           set({
                             ...a,
-                            curve: a.curve.map((r, k) =>
-                              k === i
-                                ? r.map((u, l) =>
-                                    l === j ? e.target.valueAsNumber : u,
-                                  )
-                                : r,
-                            ),
+                            curve: a.curve.filter((_, k) => k !== i),
                           })
                         }
-                      />
-                    ))}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={a.curve.length <= 2}
-                      aria-label={i + 1 + "行目を削除"}
-                      onClick={() =>
-                        set({ ...a, curve: a.curve.filter((_, k) => k !== i) })
-                      }
-                    >
-                      ×
-                    </Button>
-                  </div>
-                ))}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const [n, y] = a.curve.at(-1)!;
-                  set({ ...a, curve: [...a.curve, [Math.ceil(n * 1.1), y]] });
-                }}
-              >
-                特性点を追加
-              </Button>
-              <p>
-                回転数は昇順で入力してください。点間を直線補間して運転点を求めます。
-              </p>
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const [n, y] = a.curve.at(-1)!;
+                    set({ ...a, curve: [...a.curve, [Math.ceil(n * 1.1), y]] });
+                  }}
+                >
+                  特性点を追加
+                </Button>
+                <p>
+                  回転数は昇順で入力してください。点間を直線補間して運転点を求めます。
+                </p>
+              </CurveEditor>
             </>
           )}
         </>
@@ -188,5 +201,23 @@ export function operatingLabel(d: Design) {
         (d.rpm / a.ratio).toFixed(1) +
         " rpm"
       : "")
+  );
+}
+
+function CurveEditor({
+  compact,
+  title,
+  children,
+}: {
+  compact: boolean;
+  title: string;
+  children: React.ReactNode;
+}) {
+  if (!compact) return <>{children}</>;
+  return (
+    <details className="driveData">
+      <summary>{title}</summary>
+      {children}
+    </details>
   );
 }

@@ -138,6 +138,7 @@ export type Result = {
 };
 export type Case = {
   analysis?: import("./project").AnalysisSettings;
+  alternateStudy?: import("./robust/plan").Plan;
   study?: import("./robust/plan").Plan;
   clockwise?: boolean;
   id: number;

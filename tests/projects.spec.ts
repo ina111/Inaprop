@@ -145,7 +145,10 @@ test("one file entry separates saved conditions and CSV results", async ({
 }) => {
   const source = page.getByRole("link", { name: "GitHub でソースを見る" });
   await expect(source).toBeVisible();
-  await expect(source).toHaveAttribute("href", "https://github.com/ina111/Inaprop");
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://github.com/ina111/Inaprop",
+  );
   await expect(source).toHaveAttribute("target", "_blank");
   await expect(page.locator("header button.projectTrigger")).toHaveCount(1);
   await expect(button(page, "CSV 出力")).toHaveCount(0);
@@ -159,4 +162,33 @@ test("one file entry separates saved conditions and CSV results", async ({
   await button(page, "ファイル").click();
   await expect(dialog).toContainText("範囲解析");
   await expect(button(page, "CSV 出力")).toHaveCount(0);
+});
+
+test("ロバスト設計の2つの比較方法は同じ案の中で独立して保存される", async ({
+  page,
+}) => {
+  await button(page, "ロバスト設計").click();
+  const redesign = button(page, "必要推力から再設計");
+  const adjust = button(page, "形状を微調整");
+  await page.getByLabel("翼弦長 ±", { exact: true }).fill("8");
+  await redesign.click();
+  await page.getByLabel("必要推力 1").fill("19");
+  await adjust.click();
+  await expect(page.getByLabel("翼弦長 ±", { exact: true })).toHaveValue("8");
+  await expect(
+    page.getByLabel("基準案", { exact: true }).locator("option"),
+  ).toHaveCount(1);
+  const project = await save(page);
+  expect(JSON.parse(project).alternateStudy.stages[0].demand).toBe(19);
+  await load(page, project);
+  await expect(
+    page.getByLabel("基準案", { exact: true }).locator("option"),
+  ).toHaveCount(2);
+  await redesign.click();
+  await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
+  await page.reload();
+  await button(page, "ロバスト設計").click();
+  await page.getByLabel("基準案", { exact: true }).selectOption({ index: 1 });
+  await expect(redesign).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
 });

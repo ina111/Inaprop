@@ -45,6 +45,7 @@ jq '.view="analysis" | .analysis=(.design | {speed,rpm,pitch,narrowBucket,cd90,r
 bun run inaprop run rpm.inaprop.json | jq '.range.values[] | {rpm,thrust,power,efficiency,limited}'
 ```
 
+- ロバスト設計の選択中の条件は `study` に保存され、CLI はこの条件を使う。両方の方法を使用すると、もう一方の条件も `alternateStudy` に保存される。新しいアプリではこの項目のない従来のファイルも読み込める。
 - design が基準形状を決める。analysis と study は個別に条件を持ち、設計点を変更しても自動追従しない。analysis.range の軸は speed、rpm、pitch のいずれか。上下限は文字列で、点数は 5、9、17、33。駆動特性がある場合は回転数が計算結果になる。
 - 長さ m、速度 m/s、取付角増分 °、回転数 rpm、推力 N、動力 W、トルク N·m、効率 %、密度 kg/m³、動粘性係数 m²/s。断面点列の角度は rad。weather があり directAir が false のときは気象条件から物性値を更新する。
 - limited は翼型特性の制限、extrapolated は外挿のある断面数。効率が null の点にも注意する。

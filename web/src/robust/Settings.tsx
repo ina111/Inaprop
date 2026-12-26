@@ -23,9 +23,6 @@ type Props = {
   change: (patch: Partial<Plan>) => void;
   back: () => void;
   error?: string;
-  start: () => void;
-  running: boolean;
-  stop: () => void;
 };
 export function Settings({
   p,
@@ -42,9 +39,6 @@ export function Settings({
   change,
   back,
   error,
-  start,
-  running,
-  stop,
 }: Props) {
   const d = base.design;
   const m = p.mission;
@@ -222,15 +216,6 @@ export function Settings({
       )}
       <div className="goalField">
         <GoalField p={p} goal={goal} onGoal={onGoal} />
-        <p>
-          {m
-            ? "必要推力を出せる回転数で、供給上限と必要軸動力の差を比べます。"
-            : "制約を満たす案の中から選びます。"}
-          {!m &&
-            (p.stages.some((s) => s.required && s.demand == null)
-              ? "必須区間の必要推力をすべて入力すると、推力余裕や軸仕事でも選べます。"
-              : "優先する性能は探索後も切り替えられます。")}
-        </p>
       </div>
       <DriveFields
         d={{ ...d, drive: p.drive }}
@@ -258,8 +243,8 @@ export function Settings({
         }}
       />
       <section className="shapeRange">
-        <h2>候補の作り方</h2>
-        <p>基準案からの変更幅を指定します。0 で固定します。</p>
+        <h2>探索範囲</h2>
+        <p>基準案からの変更幅。0 で固定します。</p>
         <div className="inputs">
           {m ? (
             <>
@@ -325,12 +310,17 @@ export function Settings({
             ))}
           </select>
         </label>
-        {!error && count > 1 && <SearchGrid plan={p} />}
-        <p>
-          {m
-            ? "設計速度と設計軸動力を保ち、各案の翼弦と取付角を再計算します。飛行中は形状を固定します。"
-            : "翼弦は全断面で同じ割合、ねじりはハブ端で 0° から翼端まで直線的に変えます。"}
-        </p>
+        {!error && count > 1 && (
+          <details>
+            <summary>探索点を確認</summary>
+            <SearchGrid plan={p} />
+            <p>
+              {m
+                ? "設計速度と設計軸動力を保ち、各案の翼弦と取付角を再計算します。飛行中は形状を固定します。"
+                : "翼弦は全断面で同じ割合、ねじりはハブ端で 0° から翼端まで直線的に変えます。"}
+            </p>
+          </details>
+        )}
       </section>
       <details>
         <summary>
@@ -362,29 +352,7 @@ export function Settings({
       </details>
 
       <div className="action">
-        {error ? (
-          <div role="alert">{error}</div>
-        ) : (
-          <small>
-            基準案を含む {count + others.length} 案 ×{" "}
-            {stages(p).length * stresses(p).length} 条件
-          </small>
-        )}
-        <Button
-          disabled={!!error || count === 1}
-          size="sm"
-          className="panelSearch"
-          onClick={
-            running
-              ? stop
-              : () => {
-                  start();
-                  back();
-                }
-          }
-        >
-          {running ? "探索を停止" : "候補を探索"}
-        </Button>
+        {error && <div role="alert">{error}</div>}
         <Button className="backResults" onClick={back}>
           結果に戻る
         </Button>

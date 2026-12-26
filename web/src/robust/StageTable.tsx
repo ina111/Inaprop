@@ -15,7 +15,7 @@ export function StageTable({
   base?: Report;
 }) {
   const [expanded, more] = useState(() =>
-    p.stages.some((s) => s.altitude != null || s.min !== 1 || !s.required),
+    p.stages.some((s) => s.altitude != null || !s.required),
   );
   const unit = !p.drive
     ? "rpm"
@@ -42,10 +42,10 @@ export function StageTable({
     ["speed", "対気速度", "m/s"],
     ["setting", label, unit],
     ["demand", "必要推力", "N"],
-    ["altitude", "高度", "m"],
     ["min", "時間", "min"],
+    ["altitude", "高度", "m"],
   ] as const;
-  const visible = fields.slice(0, expanded ? 5 : 3);
+  const visible = fields.slice(0, expanded ? 5 : 4);
   function update(i: number, patch: Partial<Stage>) {
     change({
       stages: p.stages.map((s, j) => (j === i ? { ...s, ...patch } : s)),
@@ -68,26 +68,11 @@ export function StageTable({
           aria-expanded={expanded}
           onClick={() => more(!expanded)}
         >
-          高度・時間・必須区分
+          高度・必須区分
           <ChevronDown size={15} />
         </button>
       </div>
-      <p>
-        {p.mission ? (
-          "必要推力と時間を入力すると、必要な回転数と軸動力を求めます。"
-        ) : (
-          <>
-            区間ごとに速度と{label}を指定してください。
-            {unit === "%"
-              ? "特性倍率は駆動側の出力またはトルクに適用します。"
-              : ""}
-            必要推力が分かる場合は、機体がその速度で飛ぶための推力を入力します。
-          </>
-        )}
-        {p.mission &&
-          unit === "%" &&
-          "供給上限は駆動特性表の値に対する割合です。"}
-      </p>
+      {unit === "%" && <p>{label}は駆動特性表に対する割合です。</p>}
       <div className="card stageEditor">
         <table aria-label="飛行条件">
           <thead>

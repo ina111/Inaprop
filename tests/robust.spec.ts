@@ -13,6 +13,7 @@ test("frozen-blade study, margins, independent sensitivity, interval and drive r
   page,
 }) => {
   await openStudy(page);
+  await page.locator(".studyDetails > summary").click();
   const rows = page
     .getByRole("table", { name: "区間別の結果" })
     .locator("tbody tr");
@@ -104,12 +105,13 @@ test("study mobile navigation, constraints and HAPS", async ({ page }) => {
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByText("ロバスト設計", { exact: true }).click();
-  await page.getByText(/高度・時間・必須区分/).click();
+  await page.getByText(/高度・必須区分/).click();
   await page.getByLabel("高度 1").fill("20000");
   await page.getByText("探索条件を編集").click();
   await page.getByText(/動力・回転数の上限/).click();
   await page.getByLabel("回転数上限").fill("500");
   await page.getByRole("button", { name: "結果に戻る", exact: true }).click();
+  await page.locator(".studyDetails > summary").click();
   await expect(page.getByText("回転数超過").first()).toBeVisible();
   expect(
     await page.evaluate(
@@ -125,6 +127,7 @@ test("source rpm, switched settings, cancellation and missing equilibria", async
   await page.getByLabel("回転数 1", { exact: true }).fill("115");
   const mode = page.getByLabel("駆動条件");
   await mode.selectOption("human");
+  await page.locator(".studyDetails > summary").click();
   await expect(
     page.getByRole("columnheader", { name: "ケイデンス rpm" }),
   ).toBeVisible({ timeout: 12000 });
@@ -136,6 +139,7 @@ test("source rpm, switched settings, cancellation and missing equilibria", async
   await expect(page.locator(".studyStatus")).toContainText("評価完了", {
     timeout: 14000,
   });
+  await page.locator(".studyDetails > summary").click();
   await expect(page.getByRole("table", { name: "区間別の結果" })).toContainText(
     "運転点が見つかりません",
   );
@@ -196,6 +200,7 @@ test("探索格子とパレート前線を照合し、優位な案を開く", as
   const levels = page.getByLabel("探索の細かさ");
   await expect(levels).toHaveValue("5");
   await levels.selectOption("9");
+  await page.getByText("探索点を確認").click();
   await expect(page.locator(".gridPreview circle")).toHaveCount(81);
   await levels.selectOption("5");
   for (let i = 1; i <= 3; i++)
@@ -224,7 +229,7 @@ test("必要推力で再設計して出力余裕と直径を比較し、候補�
   test.setTimeout(100000);
   await page.goto("/");
   await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
-  await page.getByRole("button", { name: "人力飛行機の例で始める" }).click();
+  await page.getByRole("button", { name: "必要推力から再設計" }).click();
   await expect(page.getByLabel("半径 ±", { exact: true })).toHaveValue("3");
   await expect(page.getByLabel("必要推力 1")).toHaveValue("21");
   await expect(page.locator(".metrics")).toContainText("60.92", {
@@ -237,10 +242,18 @@ test("必要推力で再設計して出力余裕と直径を比較し、候補�
   await expect(page.locator(".dot[data-front=true]")).toHaveCount(3);
   await page.getByLabel("比較軸").selectOption("floor");
   await expect(page.locator(".metrics")).toContainText("20.77");
+  await page.locator(".studyDetails > summary").click();
   await expect(page.getByRole("table", { name: "区間別の結果" })).toContainText(
     "ペダル W",
   );
   await page.setViewportSize({ width: 375, height: 820 });
+  await page.getByRole("button", { name: "代表案" }).click();
+  expect(
+    await page
+      .locator(".tradeTable")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await expect(page.locator(".tradeTable tr").nth(1)).toContainText("最小仕事");
   expect(
     await page.evaluate(
       () =>
@@ -262,10 +275,11 @@ test("HAPSの必要推力で比較し、直径制限を反映する", async ({ p
   await page.getByRole("button", { name: "新規作成" }).click();
   await page.getByText("HAPS 20 km", { exact: true }).click();
   await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
-  await page.getByRole("button", { name: "HAPSの例で始める" }).click();
+  await page.getByRole("button", { name: "必要推力から再設計" }).click();
   await expect(page.getByLabel("軸動力上限 1")).toHaveValue("9000");
   const search = page.getByRole("button", { name: "候補を探索", exact: true });
   await search.click();
+  await page.getByRole("button", { name: "代表案" }).click();
   await expect(page.locator(".trade")).toContainText("8715.017", {
     timeout: 10000,
   });
@@ -274,5 +288,6 @@ test("HAPSの必要推力で比較し、直径制限を反映する", async ({ p
   await page.getByLabel("搭載直径の上限").fill("3.4");
   await search.click();
   await expect(page.locator(".dot")).toHaveCount(6, { timeout: 10000 });
+  await page.getByRole("button", { name: "代表案" }).click();
   await expect(page.locator(".trade")).not.toContainText("3.502");
 });

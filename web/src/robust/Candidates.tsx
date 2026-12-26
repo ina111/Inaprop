@@ -1,3 +1,4 @@
+import { Tradeoff } from "./Tradeoff";
 import { useState } from "react";
 import { verticalAxis } from "../results/axis";
 import { dominates, eligible, frontier, type Report } from "./evaluatePlan";
@@ -19,7 +20,7 @@ export function Candidates({
   select,
   name,
 }: Props) {
-  const [graph, showGraph] = useState(true);
+  const [view, show] = useState<"graph" | "table" | "compare">("graph");
   const [onlyFront, filter] = useState(false);
   const axisValue = (r: Report) => (energy ? r.energy! : r.mean!);
   const axis = worstMetric(p);
@@ -27,7 +28,7 @@ export function Candidates({
     metric = axis.label + " " + axis.unit;
   const points = reports.filter((r) => r.mean != null && r.worst != null);
   const superior = front.find((r) => dominates(r, selected, energy));
-  const plotted = graph && points.length > 1;
+  const plotted = view === "graph" && points.length > 1;
   const xLabel = energy ? "軸仕事" : "総合効率";
   const yLabel = axis.label;
   const reading = (r: Report) =>
@@ -48,36 +49,47 @@ export function Candidates({
   return (
     <section className="studyGroup">
       <div className="studyTitle">
-        <h2>パレート前線　{front.length} 案</h2>
+        <h2>
+          パレート候補　{front.length} / {reports.length} 案
+        </h2>
         {points.length > 1 && (
           <div className="switch viewSwitch">
-            <button aria-pressed={!graph} onClick={() => showGraph(false)}>
-              表
-            </button>
-            <button aria-pressed={graph} onClick={() => showGraph(true)}>
+            <button aria-pressed={plotted} onClick={() => show("graph")}>
               パレート図
+            </button>
+            {p.mission && !!front.length && (
+              <button
+                aria-pressed={view === "compare"}
+                onClick={() => show("compare")}
+              >
+                代表案
+              </button>
+            )}
+            <button
+              aria-pressed={view === "table"}
+              onClick={() => show("table")}
+            >
+              表
             </button>
           </div>
         )}
       </div>
-      <p className="frontSummary">
-        {front.length === 1
-          ? name(front[0]) +
-            " が" +
-            xLabel +
-            "と" +
-            yLabel +
-            "の両方で最良です。"
-          : front.length > 1
-            ? xLabel +
-              "と" +
-              yLabel +
-              "の一方を保って他方を改善できる別案がない候補です。"
-            : "条件を満たす案がありません。"}
-        {reports.length > points.length &&
-          " 図に表示できない案 " + (reports.length - points.length) + " 件。"}
-      </p>
-      {plotted ? (
+      {p.mission && view !== "table" && (
+        <Tradeoff
+          p={p}
+          reports={reports}
+          name={name}
+          select={select}
+          selected={selected}
+          showTable={view === "compare"}
+        />
+      )}
+      {!p.mission && plotted && front.length === 1 && (
+        <p>
+          {name(front[0])} が{xLabel}と{yLabel}の両方で最良です。
+        </p>
+      )}
+      {view === "compare" ? null : plotted ? (
         <div className="card pareto">
           <div className="studyTitle">
             <b>{metric}</b>
@@ -193,33 +205,33 @@ export function Candidates({
           </div>
         </>
       )}
-      <div className="frontDetail" aria-live="polite">
-        <strong>{name(selected)}</strong>
-        {selected.mean != null && selected.worst != null && (
-          <span>{reading(selected)}</span>
-        )}
-        {front.includes(selected) ? (
-          "パレート候補"
-        ) : superior ? (
-          <button onClick={() => select(reports.indexOf(superior))}>
-            {name(superior)} が優位　{reading(superior)} →
-          </button>
-        ) : (
-          "制約違反または未評価のため、判定対象外です。"
-        )}
-      </div>
-      <p>
-        {plotted ? (
+      {plotted && (
+        <div className="plotKey">
           <span className="frontLegend">
             <span>パレート候補</span>
             <span>他案が優位</span>
             {points.some((r) => !eligible(r)) && <span>判定対象外</span>}
           </span>
-        ) : (
-          "＊ は翼型データの範囲外を含みます。"
-        )}
-        判定は計算した案に限ります。
-      </p>
+          {reports.length > points.length && (
+            <span>未描画 {reports.length - points.length} 案は表に表示</span>
+          )}
+        </div>
+      )}
+      {superior && (
+        <div className="frontDetail" aria-live="polite">
+          <button onClick={() => select(reports.indexOf(superior))}>
+            {name(superior)} が優位　{reading(superior)} →
+          </button>
+        </div>
+      )}
+      <details className="sensitivity">
+        <summary>パレート図の読み方</summary>
+        <p>
+          青は、{xLabel}と{yLabel}
+          の一方を保って他方を改善できる別案がない点です。破線は計算点を結んだ目安です。判定は制約を満たした計算点に限ります。表の
+          ＊ は翼型データの範囲外を含む案です。
+        </p>
+      </details>
     </section>
   );
 }
