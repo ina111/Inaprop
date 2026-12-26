@@ -1,4 +1,5 @@
-import { catalog, selectedFoil } from "./catalog";
+import { catalog } from "./catalog";
+import { selectedFoil } from "./outlines";
 import { NumberField } from "../components/ui/NumberField";
 import { useState, useRef } from "react";
 import { ChevronDown } from "lucide-react";

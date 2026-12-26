@@ -1,14 +1,17 @@
 import { DriveFields } from "./DriveFields";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { defaultRange } from "../solver/range";
 import { SweepFields } from "./SweepFields";
 import { Atmosphere } from "./Atmosphere";
 import { NumberField } from "../components/ui/NumberField";
 import type { Workspace } from "../app/useWorkspace";
 import { Activity, SlidersHorizontal, Wind } from "lucide-react";
-import { Sections } from "./Sections";
+
 import { Button } from "../components/ui/button";
 import { methods, nalExample } from "../model";
+const Sections = lazy(() =>
+  import("./Sections").then((m) => ({ default: m.Sections })),
+);
 export function DesignForm({
   range,
   changeRange,
@@ -20,7 +23,9 @@ export function DesignForm({
   invalid,
   performance,
 }: Workspace["sidebar"]["form"]) {
-  const [wing, setWing] = useState(false);
+  // Delay loading the polar library, then keep the section editor mounted across tabs.
+  const [tab, selectTab] = useState<"basic" | "wing">();
+  const wing = tab === "wing";
   function field(
     key: "blades" | "power" | "radius" | "hub" | "speed" | "rpm" | "pitch",
     label: string,
@@ -46,7 +51,7 @@ export function DesignForm({
               key={text}
               aria-pressed={wing === !!i}
               onClick={(e) => {
-                setWing(!!i);
+                if (wing !== !!i) selectTab(i ? "wing" : "basic");
                 const panel = e.currentTarget.closest("aside");
                 if (panel) panel.scrollTop = 0;
                 if (window.matchMedia("(max-width:760px)").matches)
@@ -244,7 +249,7 @@ export function DesignForm({
           invalid={invalid}
         />
       </div>
-      {!performance && (
+      {!performance && tab && (
         <div hidden={!wing}>
           {draft.method === "NAL" ? (
             <>
@@ -256,7 +261,9 @@ export function DesignForm({
               </p>
             </>
           ) : (
-            <Sections design={draft} update={edit} choose={choose} />
+            <Suspense fallback={<p role="status">翼型を読み込み中…</p>}>
+              <Sections design={draft} update={edit} choose={choose} />
+            </Suspense>
           )}
         </div>
       )}

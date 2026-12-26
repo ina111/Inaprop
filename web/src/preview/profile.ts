@@ -1,11 +1,12 @@
+import { selectedFoil } from "../design/outlines";
+import type { Design } from "../model";
 import type { Outline } from "../cad/outline";
 import raw from "../design/fx63137-shape.json?raw";
 const fx: Outline = JSON.parse(raw);
 export function hasFX(d: Design) {
   return d.method === "NAL" || !!(d.polar && d.polarName === "FX63-137");
 }
-import { selectedFoil } from "../design/catalog";
-import type { Design } from "../model";
+
 // Both views sample the same cosine grid. Other models use a schematic envelope.
 export function profile(
   angle: number,

@@ -36,7 +36,10 @@ for name in names:
     }
 
 target = Path(__file__).resolve().parents[1] / "web/src/design/airfoils.json"
-target.write_text(json.dumps(library, allow_nan=False, separators=(",", ":")) + "\n")
+# Workers receive the selected polar with each job. Keep the full table out of geometry imports.
+polars = {name: data.pop("polar") for name, data in library.items()}
+for path, values in [(target, library), (target.with_name("polars.json"), polars)]:
+    path.write_text(json.dumps(values, allow_nan=False, separators=(",", ":")) + "\n")
 
 # NAL uses its own polar. Only the normalized outline comes from the data set.
 fx = asb.Airfoil("fx63137").normalize()

@@ -2,9 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { initSync, calculate } from "../core/pkg/inaprop.js";
 import { initial } from "../web/src/model.ts";
-const library = JSON.parse(
-  readFileSync(new URL("../web/src/design/airfoils.json", import.meta.url)),
-);
+import { catalog as library } from "../web/src/design/catalog.ts";
 initSync({
   module: readFileSync(new URL("../core/pkg/inaprop_bg.wasm", import.meta.url)),
 });
