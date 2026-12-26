@@ -45,7 +45,7 @@ jq '.view="analysis" | .analysis=(.design | {speed,rpm,pitch,narrowBucket,cd90,r
 bun run inaprop run rpm.inaprop.json | jq '.range.values[] | {rpm,thrust,power,efficiency,limited}'
 ```
 
-- ロバスト設計の選択中の条件は `study` に保存され、CLI はこの条件を使う。両方の方法を使用すると、もう一方の条件も `alternateStudy` に保存される。新しいアプリではこの項目のない従来のファイルも読み込める。
+- ブラウザのロバスト設計は必要推力からの再設計に統一。旧ファイルでは再設計の設定を優先し、微調整しかない場合は飛行区間を引き継ぐ。回転数一定の場合は設計軸動力を供給上限に使う。空欄の必要推力は入力が必要。ロバスト設計で保存すると再設計条件が `study` になり、旧条件は `alternateStudy` に残る。CLI は従来どおり `study` を使う。
 - design が基準形状を決める。analysis と study は個別に条件を持ち、設計点を変更しても自動追従しない。analysis.range の軸は speed、rpm、pitch のいずれか。上下限は文字列で、点数は 5、9、17、33。駆動特性がある場合は回転数が計算結果になる。
 - 長さ m、速度 m/s、取付角増分 °、回転数 rpm、推力 N、動力 W、トルク N·m、効率 %、密度 kg/m³、動粘性係数 m²/s。断面点列の角度は rad。weather があり directAir が false のときは気象条件から物性値を更新する。
 - limited は翼型特性の制限、extrapolated は外挿のある断面数。効率が null の点にも注意する。
@@ -58,7 +58,7 @@ bun run inaprop optimize mission.inaprop.json floor > search.json
 jq -e '.bestProject // empty' search.json > candidate.inaprop.json && bun run inaprop run candidate.inaprop.json
 ```
 
-`study.levels` は各軸の点数（3、5、9）。新規作成時は 5、既存の study に指定がない場合は 3 を使う。16 N と抗力係数増加 10% は説明用。study がない場合は設計速度の 90%、100%、110% を各1分で比較する。未指定の推力は不足を判定しない。探索条件は[ロバスト設計の説明](README.md#ロバスト設計)を参照。
+`study.levels` は各軸の点数（3、5、9）。ブラウザと CLI の `--mission` の初期値は 3。CLI の通常の `init` は 5、既存の study に指定がない場合は 3 を使う。16 N と抗力係数増加 10% は説明用。CLI で study がない場合は設計速度の 90%、100%、110% を各1分で比較する。CLI の微調整では未指定の推力は不足を判定しない。探索条件は[ロバスト設計の説明](README.md#ロバスト設計)を参照。
 
 | 目的 | 選び方 |
 | --- | --- |

@@ -7,9 +7,7 @@ import { Button } from "../components/ui/button";
 import { hasResult, type CalculatedCase } from "../model";
 import {
   candidate,
-  defaultPlan,
-  otherMode,
-  hasDemand,
+  browserPlan,
   planError,
   stages,
   stresses,
@@ -42,21 +40,16 @@ function Editor({
   openPanel,
   selectCase,
   adopt,
-  switchStudy,
   inspect,
   storageError,
 }: Props & { base: CalculatedCase }) {
-  const [plan, set] = useState(() => base.study ?? defaultPlan(base.design));
+  const [plan, set] = useState(() => browserPlan(base));
   const [others, include] = useState<number[]>([]);
   const [expanded, expand] = useState(false);
   const [chosen, pick] = useState<number>();
   const [view, show] = useState<"setup" | "results">("setup");
-  const [preference, prioritize] = useState<Goal>(
-    plan.mission ? "work" : "efficiency",
-  );
-  const goal =
-    preference === "work" && !hasDemand(plan) ? "efficiency" : preference;
-  const energy = !!plan.mission || goal === "work";
+  const [goal, prioritize] = useState<Goal>("work");
+  const energy = true;
   const main = useRef<HTMLElement>(null);
   function screen(v: typeof view) {
     expand(false);
@@ -94,18 +87,10 @@ function Editor({
   }, [error, setInvalidStudy]);
   const run = useStudy(items, plan, error);
   function change(patch: Partial<Plan>) {
-    const next = { ...plan, ...patch };
+    const next = { ...plan, ...patch, mission: patch.mission ?? plan.mission };
     reset();
     set(next);
     if (!planError(next, base.design)) store(next);
-  }
-  function changeMode() {
-    const next = base.alternateStudy ?? otherMode(base.design, plan);
-    reset();
-    set(next);
-    prioritize(next.mission ? "work" : "efficiency");
-    expand(false);
-    switchStudy(next, plan);
   }
   const { reports, finished, running } = run;
   const best = finished ? rank(reports, goal, energy)[0] : undefined;
@@ -144,38 +129,22 @@ function Editor({
     screen("results");
     run.start();
   };
-  const criterion =
-    goal === "work"
-      ? "軸仕事が最小"
-      : goal === "floor"
-        ? plan.mission
-          ? "最小軸動力余裕が最大"
-          : hasDemand(plan)
-            ? "最小推力余裕が最大"
-            : "最低効率が最高"
-        : "総合効率が最高";
+  const criterion = goal === "work" ? "軸仕事が最小" : "最小軸動力余裕が最大";
   const valid = reports.filter(eligible).length;
   const ready = results && finished;
   const per = stages(plan).length * stresses(plan).length;
-  const example = base.design.rho < 0.5 ? "HAPS" : "人力飛行機";
-  const canTransfer = plan.stages.every(
-    (s) => s.demand != null && s.demand > 0,
-  );
   const inspectPoint = (i: number) => {
     const c = item(selected);
     const point = operating(c.design, plan, stages(plan)[i], selected.variant);
-    if (plan.mission) {
-      const rpm = selected.samples.find((s) => s.stage === i)?.reading?.rpm;
-      if (!rpm) return;
-      point.rpm = rpm;
-      point.drive = undefined;
-    }
+    const rpm = selected.samples.find((s) => s.stage === i)?.reading?.rpm;
+    if (!rpm) return;
+    point.rpm = rpm;
+    point.drive = undefined;
     inspect(c, point);
   };
   return (
     <>
       <Settings
-        key={plan.mission ? "flight" : "blade"}
         p={plan}
         goal={goal}
         results={results && finished}
@@ -231,38 +200,15 @@ function Editor({
           </div>
           {!results && (
             <>
-              <div className="studyModes" role="group" aria-label="比較方法">
-                <button
-                  aria-pressed={!plan.mission}
-                  disabled={!!error || running}
-                  onClick={() => plan.mission && changeMode()}
-                >
-                  形状を微調整
-                </button>
-                <button
-                  aria-pressed={!!plan.mission}
-                  disabled={!!error || running}
-                  onClick={() => !plan.mission && changeMode()}
-                >
-                  必要推力から再設計
-                </button>
-              </div>
               <p className="intro">
-                {plan.mission
-                  ? "各区間の推力を揃えて、必要な軸仕事と出力余裕を比べます。初期値は機体に合わせて調整してください。"
-                  : "翼弦長とねじりを変え、同じ駆動条件で推力と効率を比べます。"}
-                {!base.alternateStudy &&
-                  !plan.mission &&
-                  (canTransfer
-                    ? " 再設計に切り替えると入力中の飛行区間を引き継ぎます。"
-                    : " 再設計は" + example + "の例から始められます。")}
+                各区間の必要推力を満たす翼を設計し、軸仕事と出力余裕を比べます。
+                {!base.study &&
+                  !base.alternateStudy &&
+                  (base.design.rho < 0.5
+                    ? "初期値は HAPS の例です。"
+                    : "初期値は人力飛行機の例です。")}
               </p>
-              <StageTable
-                key={plan.mission ? "flight" : "blade"}
-                base={reports[0]}
-                p={plan}
-                change={change}
-              />
+              <StageTable base={reports[0]} p={plan} change={change} />
             </>
           )}
           {(error || run.failure || storageError) && (
@@ -287,9 +233,7 @@ function Editor({
                 </b>
                 <span role="status">
                   {ready
-                    ? !hasDemand(plan)
-                      ? "必要推力が空欄の区間は推力不足を未判定"
-                      : ""
+                    ? ""
                     : (run.search || items.length > 1
                         ? run.status
                         : "基準案の" + run.status) +
@@ -332,15 +276,12 @@ function Editor({
               <section className="studyGroup selection" aria-live="polite">
                 <div className="studyTitle">
                   <h2>{results ? name(selected) : "基準案の性能"}</h2>
-                  {results &&
-                    variant(selected) &&
-                    !selected.blocked &&
-                    !selected.unknown && (
-                      <Button size="sm" onClick={save}>
-                        <Save />
-                        別案として保存
-                      </Button>
-                    )}
+                  {results && variant(selected) && eligible(selected) && (
+                    <Button size="sm" onClick={save}>
+                      <Save />
+                      別案として保存
+                    </Button>
+                  )}
                 </div>
                 {results && (
                   <>
@@ -411,11 +352,7 @@ function Editor({
                   <summary>指標の読み方</summary>
                   <p>
                     総合推進効率は全区間の有効仕事を軸仕事で割った値です。軸仕事はプロペラに伝えた動力の時間積算で、バッテリー消費量とは異なります。
-                    {plan.mission
-                      ? "最小軸動力余裕は、必要推力を出すときの供給可能な軸動力と必要軸動力の差の最小値です。"
-                      : hasDemand(plan)
-                        ? "最小推力余裕は、必須条件での推力と必要推力の差の最小値です。"
-                        : "最低推進効率は、変動を含む必須条件の中で最も低い効率です。"}
+                    最小軸動力余裕は、必要推力を出すときの供給可能な軸動力と必要軸動力の差の最小値です。
                   </p>
                 </details>
               </details>

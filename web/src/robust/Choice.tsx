@@ -1,17 +1,14 @@
 import { type Report } from "./evaluatePlan";
-import { worstMetric, hasDemand, type Plan } from "./plan";
+import { worstMetric, type Plan } from "./plan";
 import { fmt } from "./format";
 import type { Goal } from "./rank";
 export function GoalField({
   goal,
-  p,
   onGoal,
 }: {
   goal: Goal;
-  p: Plan;
   onGoal: (g: Goal) => void;
 }) {
-  const demand = hasDemand(p);
   return (
     <label>
       優先する性能
@@ -20,19 +17,8 @@ export function GoalField({
         value={goal}
         onChange={(e) => onGoal(e.target.value as Goal)}
       >
-        {!p.mission && (
-          <option value="efficiency">全区間の総合効率を高く</option>
-        )}
-        <option value="floor">
-          {p.mission
-            ? "最小の軸動力余裕を大きく"
-            : demand
-              ? "最小の推力余裕を大きく"
-              : "最も低い効率を高く"}
-        </option>
-        <option value="work" disabled={!demand}>
-          必要な軸仕事を少なく
-        </option>
+        <option value="floor">最小の軸動力余裕を大きく</option>
+        <option value="work">必要な軸仕事を少なく</option>
       </select>
     </label>
   );

@@ -60,7 +60,7 @@ export function defaultPlan(d: Design): Plan {
   };
 }
 // Illustrative flight requirements, editable independently of the blade.
-export function flightExample(d: Design, high: boolean): Plan {
+export function flightExample(d: Design, high: boolean): MissionPlan {
   const drive: Drive = high ? { kind: "power", value: d.power } : humanDrive();
   const stages: [string, number, number, number, number][] = high
     ? [
@@ -90,10 +90,22 @@ export function flightExample(d: Design, high: boolean): Plan {
     })),
   };
 }
-export function otherMode(d: Design, current: Plan): Plan {
-  if (current.mission) return defaultPlan(d);
-  if (!current.stages.every((s) => s.demand != null && s.demand > 0))
-    return flightExample(d, d.rho < 0.5);
+export type MissionPlan = Plan & { mission: NonNullable<Plan["mission"]> };
+
+// Preserve legacy flight segments. Missing thrust must be supplied by the user.
+export function browserPlan({
+  design: d,
+  study: current,
+  alternateStudy,
+}: {
+  design: Design;
+  study?: Plan;
+  alternateStudy?: Plan;
+}): MissionPlan {
+  if (current?.mission) return { ...current, mission: current.mission };
+  if (alternateStudy?.mission)
+    return { ...alternateStudy, mission: alternateStudy.mission };
+  if (!current) return flightExample(d, d.rho < 0.5);
   return {
     ...current,
     mission: { radius: 3, rpm: 5 },

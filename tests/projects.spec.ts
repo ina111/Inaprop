@@ -97,7 +97,8 @@ test("CLI project, single point and study persist without replacing the design",
   expect(saved.analysis.rpm).toBe(130);
   await button(page, "ロバスト設計").click();
   await expect(page.getByLabel("必要推力 1")).toHaveValue("12");
-  await page.getByLabel("必要推力 1").fill("16");
+  await expect(page.locator("main")).toContainText("全区間に正の必要推力");
+  for (const i of [1, 2, 3]) await page.getByLabel("必要推力 " + i).fill("16");
   const updated = await save(page);
   await load(page, updated);
   await expect(
@@ -164,31 +165,28 @@ test("one file entry separates saved conditions and CSV results", async ({
   await expect(button(page, "CSV 出力")).toHaveCount(0);
 });
 
-test("ロバスト設計の2つの比較方法は同じ案の中で独立して保存される", async ({
+test("旧ファイルでは再設計の条件を優先し、元の条件も保持する", async ({
   page,
 }) => {
   await button(page, "ロバスト設計").click();
-  const redesign = button(page, "必要推力から再設計");
-  const adjust = button(page, "形状を微調整");
-  await page.getByLabel("翼弦長 ±", { exact: true }).fill("8");
-  await redesign.click();
+  await expect(button(page, "形状を微調整")).toHaveCount(0);
+  await expect(page.getByLabel("翼弦長 ±")).toHaveCount(0);
   await page.getByLabel("必要推力 1").fill("19");
-  await adjust.click();
-  await expect(page.getByLabel("翼弦長 ±", { exact: true })).toHaveValue("8");
-  await expect(
-    page.getByLabel("基準案", { exact: true }).locator("option"),
-  ).toHaveCount(1);
-  const project = await save(page);
-  expect(JSON.parse(project).alternateStudy.stages[0].demand).toBe(19);
-  await load(page, project);
-  await expect(
-    page.getByLabel("基準案", { exact: true }).locator("option"),
-  ).toHaveCount(2);
-  await redesign.click();
+  const data = JSON.parse(await save(page));
+  expect(data.study.mission.radius).toBe(3);
+  const legacy = JSON.parse(
+    execFileSync("bun", ["cli/inaprop.mjs", "init"], { encoding: "utf8" }),
+  ).study;
+  await load(
+    page,
+    JSON.stringify({ ...data, study: legacy, alternateStudy: data.study }),
+  );
   await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
+  const saved = JSON.parse(await save(page));
+  expect(saved.alternateStudy).toEqual(legacy);
+  expect(saved.study.stages[0].demand).toBe(19);
   await page.reload();
   await button(page, "ロバスト設計").click();
   await page.getByLabel("基準案", { exact: true }).selectOption({ index: 1 });
-  await expect(redesign).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
 });

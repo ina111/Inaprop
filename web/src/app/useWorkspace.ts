@@ -1,5 +1,5 @@
 import { project, snapshot, type Project } from "../project";
-import { defaultPlan, type Plan } from "../robust/plan";
+import { browserPlan, type Plan } from "../robust/plan";
 import { useState } from "react";
 import { useCases } from "./useCases";
 import { useCalculation } from "./useCalculation";
@@ -54,6 +54,15 @@ export function useWorkspace() {
     select(c.id);
     tab(m);
     load(c, m, point);
+  }
+  function missionSettings(study: Plan) {
+    return {
+      study,
+      alternateStudy:
+        current.study && !current.study.mission
+          ? current.study
+          : current.alternateStudy,
+    };
   }
   function duplicate() {
     const { clockwise, analysis, study, alternateStudy } = current;
@@ -151,9 +160,7 @@ export function useWorkspace() {
           {
             ...current,
             analysis: performance ? snapshot(draft, range) : current.analysis,
-            study:
-              current.study ??
-              (mode === "robust" ? defaultPlan(current.design) : undefined),
+            ...(mode === "robust" ? missionSettings(browserPlan(current)) : {}),
           },
           compare ? "design" : mode,
         ),
@@ -183,10 +190,8 @@ export function useWorkspace() {
       selectCase: (c: CalculatedCase) => switchTo(c, "robust"),
       openPanel,
       storageError,
-      store: (study: Plan) => update(id, { study }),
+      store: (study: Plan) => update(id, missionSettings(study)),
       inspect: (c: CalculatedCase, d: Design) => switchTo(c, "analysis", d),
-      switchStudy: (study: Plan, alternateStudy: Plan) =>
-        update(id, { study, alternateStudy }),
       adopt: (design: Design, study: Plan) =>
         switchTo(
           add(

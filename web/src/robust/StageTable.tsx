@@ -17,27 +17,10 @@ export function StageTable({
   const [expanded, more] = useState(() =>
     p.stages.some((s) => s.altitude != null || !s.required),
   );
-  const unit = !p.drive
-    ? "rpm"
-    : p.drive.kind === "power"
-      ? "W"
-      : p.drive.kind === "torque"
-        ? "N·m"
-        : "%";
+  const unit =
+    p.drive?.kind === "power" ? "W" : p.drive?.kind === "torque" ? "N·m" : "%";
   const label =
-    unit === "%"
-      ? p.mission
-        ? "供給上限"
-        : "特性倍率"
-      : unit === "rpm"
-        ? "回転数"
-        : unit === "W"
-          ? p.mission
-            ? "軸動力上限"
-            : "軸動力"
-          : p.mission
-            ? "トルク上限"
-            : "トルク";
+    unit === "%" ? "供給上限" : unit === "W" ? "軸動力上限" : "トルク上限";
   const fields = [
     ["speed", "対気速度", "m/s"],
     ["setting", label, unit],
@@ -84,9 +67,7 @@ export function StageTable({
                 </th>
               ))}
               {expanded && <th>必須</th>}
-              <th className="computed">
-                {p.mission ? "必要軸動力 W" : "基準案の推力 N"}
-              </th>
+              <th className="computed">必要軸動力 W</th>
               <th className="computed">
                 効率 <small>%</small>
               </th>
@@ -121,9 +102,7 @@ export function StageTable({
                             key === "altitude"
                               ? "基準"
                               : key === "demand"
-                                ? p.mission
-                                  ? "必須"
-                                  : "任意"
+                                ? "必須"
                                 : ""
                           }
                           value={
@@ -160,20 +139,12 @@ export function StageTable({
                     </td>
                   )}
                   <td className="computed">
-                    <span>{p.mission ? "必要軸動力 W" : "基準案の推力 N"}</span>
-                    {a?.error
-                      ? "未評価"
-                      : fmt(p.mission ? v?.power : v?.thrust)}
+                    <span>必要軸動力 W</span>
+                    {a?.error ? "未評価" : fmt(v?.power)}
                     {v?.margin != null && (
                       <small data-short={v.margin < 0}>
                         {v.margin < 0 ? "不足 " : "余裕 "}
                         {fmt(Math.abs(v.margin), 1)} W
-                      </small>
-                    )}
-                    {v?.reserve != null && (
-                      <small data-short={v.reserve < 0}>
-                        {v.reserve < 0 ? "不足 " : "余裕 "}
-                        {fmt(Math.abs(v.reserve))} N
                       </small>
                     )}
                   </td>

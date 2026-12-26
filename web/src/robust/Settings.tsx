@@ -3,13 +3,13 @@ import { GoalField } from "./Choice";
 import { drives, DriveFields } from "../design/DriveFields";
 import { NumberField } from "../components/ui/NumberField";
 import type { CalculatedCase } from "../model";
-import type { Plan } from "./plan";
+import type { Plan, MissionPlan } from "./plan";
 import { SearchGrid } from "./SearchGrid";
 import { resolutions, stages, stresses, variants } from "./plan";
 import { Button } from "../components/ui/button";
 import { FolderOpen } from "lucide-react";
 type Props = {
-  p: Plan;
+  p: MissionPlan;
   goal: Goal;
   onGoal: (g: Goal) => void;
   results: boolean;
@@ -43,7 +43,7 @@ export function Settings({
   const d = base.design;
   const m = p.mission;
   function field(
-    k: "drag" | "angle" | "loss" | "chord" | "twist" | "ratio",
+    k: "drag" | "angle" | "loss" | "ratio",
     label: string,
     unit = "%",
   ) {
@@ -93,7 +93,7 @@ export function Settings({
     return (
       <aside className="studyPanel">
         <div className="goalField">
-          <GoalField p={p} goal={goal} onGoal={onGoal} />
+          <GoalField goal={goal} onGoal={onGoal} />
           <p>優先する性能を変えると、条件を満たす案から自動で選び直します。</p>
         </div>
         <h2>比較条件</h2>
@@ -102,43 +102,26 @@ export function Settings({
           <dd>{base.name}</dd>
           <dt>駆動条件</dt>
           <dd>
-            {m && p.drive?.kind === "power"
+            {p.drive?.kind === "power"
               ? "軸動力上限"
-              : m && p.drive?.kind === "torque"
+              : p.drive?.kind === "torque"
                 ? "トルク上限"
                 : drives[p.drive?.kind ?? "rpm"]}
           </dd>
           <dt>飛行区間</dt>
           <dd>{p.stages.length} 区間</dd>
-          <dt>必要推力</dt>
-          <dd>
-            {p.stages.some((s) => s.demand != null)
-              ? p.stages.filter((s) => s.demand != null).length + " 区間で指定"
-              : "未指定"}
-          </dd>
           {exploring && (
             <>
               <dt>探索の細かさ</dt>
               <dd>各軸 {p.levels ?? 3} 点</dd>
-              {m ? (
+              <dt>半径</dt>
+              <dd>±{m.radius}%</dd>
+              <dt>設計回転数</dt>
+              <dd>±{m.rpm}%</dd>
+              {m.diameterLimit != null && (
                 <>
-                  <dt>半径</dt>
-                  <dd>±{m.radius}%</dd>
-                  <dt>設計回転数</dt>
-                  <dd>±{m.rpm}%</dd>
-                  {m.diameterLimit != null && (
-                    <>
-                      <dt>直径上限</dt>
-                      <dd>{m.diameterLimit} m</dd>
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  <dt>翼弦長</dt>
-                  <dd>±{p.chord}%</dd>
-                  <dt>翼端ねじり</dt>
-                  <dd>±{p.twist}°</dd>
+                  <dt>直径上限</dt>
+                  <dd>{m.diameterLimit} m</dd>
                 </>
               )}
               {p.drive && "ratio" in p.drive && (
@@ -215,12 +198,12 @@ export function Settings({
         </details>
       )}
       <div className="goalField">
-        <GoalField p={p} goal={goal} onGoal={onGoal} />
+        <GoalField goal={goal} onGoal={onGoal} />
       </div>
       <DriveFields
         d={{ ...d, drive: p.drive }}
         reference={d}
-        capacity={!!m}
+        capacity
         perStage
         set={(drive) => {
           const changed = drive?.kind !== p.drive?.kind;
@@ -246,54 +229,43 @@ export function Settings({
         <h2>探索範囲</h2>
         <p>基準案からの変更幅。0 で固定します。</p>
         <div className="inputs">
-          {m ? (
-            <>
-              <NumberField
-                label="半径 ±"
-                unit="%"
-                value={m.radius}
-                change={(radius) => change({ mission: { ...m, radius } })}
-              />
-              <NumberField
-                label="設計回転数 ±"
-                unit="%"
-                value={m.rpm}
-                change={(rpm) => change({ mission: { ...m, rpm } })}
-              />
-            </>
-          ) : (
-            <>
-              {field("chord", "翼弦長 ±")}
-              {field("twist", "翼端ねじり ±", "°")}
-            </>
-          )}
+          <NumberField
+            label="半径 ±"
+            unit="%"
+            value={m.radius}
+            change={(radius) => change({ mission: { ...m, radius } })}
+          />
+          <NumberField
+            label="設計回転数 ±"
+            unit="%"
+            value={m.rpm}
+            change={(rpm) => change({ mission: { ...m, rpm } })}
+          />
           {p.drive && "ratio" in p.drive && field("ratio", "変速比 ±")}
         </div>
-        {m && (
-          <label>
-            搭載直径の上限
-            <span className="field">
-              <input
-                type="number"
-                step="any"
-                aria-label="搭載直径の上限"
-                placeholder="指定なし"
-                value={m.diameterLimit ?? ""}
-                onChange={(e) =>
-                  change({
-                    mission: {
-                      ...m,
-                      diameterLimit: e.target.value
-                        ? e.target.valueAsNumber
-                        : null,
-                    },
-                  })
-                }
-              />
-              <small>m</small>
-            </span>
-          </label>
-        )}
+        <label>
+          搭載直径の上限
+          <span className="field">
+            <input
+              type="number"
+              step="any"
+              aria-label="搭載直径の上限"
+              placeholder="指定なし"
+              value={m.diameterLimit ?? ""}
+              onChange={(e) =>
+                change({
+                  mission: {
+                    ...m,
+                    diameterLimit: e.target.value
+                      ? e.target.valueAsNumber
+                      : null,
+                  },
+                })
+              }
+            />
+            <small>m</small>
+          </span>
+        </label>
         <label>
           探索の細かさ
           <select
@@ -315,9 +287,7 @@ export function Settings({
             <summary>探索点を確認</summary>
             <SearchGrid plan={p} />
             <p>
-              {m
-                ? "設計速度と設計軸動力を保ち、各案の翼弦と取付角を再計算します。飛行中は形状を固定します。"
-                : "翼弦は全断面で同じ割合、ねじりはハブ端で 0° から翼端まで直線的に変えます。"}
+              設計速度と設計軸動力を保ち、各案の翼弦と取付角を再計算します。飛行中は形状を固定します。
             </p>
           </details>
         )}

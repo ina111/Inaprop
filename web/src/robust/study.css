@@ -606,26 +606,6 @@
 .studyHeader button:last-child {
   color: var(--muted);
 }
-.studyModes {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-  gap: 24px;
-  margin: 14px 0 10px;
-}
-.studyModes button {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  padding: 10px 2px;
-  border-bottom: 2px solid transparent;
-}
-.studyModes button[aria-pressed="true"] {
-  color: var(--plot);
-  border-color: var(--plot);
-}
-.studyModes button:disabled {
-  opacity: 0.55;
-}
 .study .studyDetails {
   margin-top: 18px;
   border-top: 1px solid var(--line);
@@ -749,12 +729,6 @@
   }
   .study .studyGroup:has(.pareto, .candidateList) {
     margin-bottom: 12px;
-  }
-  .studyModes {
-    gap: 16px;
-  }
-  .studyModes button {
-    font-size: 13px;
   }
   .study .studyStatus span {
     display: block;
