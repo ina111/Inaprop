@@ -28,7 +28,8 @@ test("Wasm design, export, compare and analysis", async ({ page }) => {
     "90.58",
   ]);
   const download = page.waitForEvent("download");
-  await page.locator(".export").click();
+  await page.getByRole("button", { name: "ファイル", exact: true }).click();
+  await page.getByRole("button", { name: "CSV 出力", exact: true }).click();
   const csv = await readFile(await (await download).path(), "utf8");
   expect(csv).toContain("design METHOD,Larrabee");
   expect(
@@ -203,7 +204,8 @@ test("NAL Appendix B design and fixed blade replay", async ({ page }) => {
     "89.86",
   ]);
   const download = page.waitForEvent("download");
-  await page.locator(".export").click();
+  await page.getByRole("button", { name: "ファイル", exact: true }).click();
+  await page.getByRole("button", { name: "CSV 出力", exact: true }).click();
   const csv = await readFile(await (await download).path(), "utf8");
   expect(
     csv.trim().split("theta(deg),alpha(deg)")[1].trim().split("\n"),
@@ -396,7 +398,8 @@ test("catalog drives polar, section shape, CSV and saved design", async ({
   await expect(page.locator(".metric strong").last()).toHaveText("90.19");
   await expect(outline).not.toHaveAttribute("points", before!);
   const download = page.waitForEvent("download");
-  await page.locator(".export").click();
+  await page.getByRole("button", { name: "ファイル", exact: true }).click();
+  await page.getByRole("button", { name: "CSV 出力", exact: true }).click();
   const csv = await readFile(await (await download).path(), "utf8");
   expect(csv).toContain("NeuralFoil 0.4.3 AG24");
   const row = csv

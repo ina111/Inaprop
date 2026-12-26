@@ -117,3 +117,18 @@ test("catalog polar and orientation round-trip as a new design", async ({
   expect(copy.clockwise).toBe(true);
   expect(copy.design).toEqual(data.design);
 });
+
+test("one file entry separates saved conditions and CSV results", async ({ page }) => {
+  await expect(page.locator("header > button")).toHaveCount(1);
+  await expect(button(page, "CSV 出力")).toHaveCount(0);
+  await button(page, "ファイル").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("ブラウザに自動保存済み");
+  await expect(button(page, "CSV 出力")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "性能解析").click();
+  await button(page, "範囲解析").click();
+  await button(page, "ファイル").click();
+  await expect(dialog).toContainText("範囲解析");
+  await expect(button(page, "CSV 出力")).toHaveCount(0);
+});

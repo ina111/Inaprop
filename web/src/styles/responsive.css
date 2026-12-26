@@ -23,12 +23,6 @@
   }
 }
 @media (max-width: 1050px) {
-  .local {
-    display: none;
-  }
-  .export {
-    margin-left: auto;
-  }
   .geometry {
     grid-template-columns: minmax(0, 1fr) 197px;
   }

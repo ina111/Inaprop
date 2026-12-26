@@ -252,6 +252,8 @@ export function useWorkspace() {
     panel,
     header: {
       files: {
+        storageError,
+        csv: !compare && mode !== "robust" && !range ? output : undefined,
         openProject,
         data: project(
           {
@@ -278,12 +280,9 @@ export function useWorkspace() {
       busy: busy || pending,
       changeMode,
       compare,
-      dirty: dirty || !!error,
-      output,
       panel,
       openPanel,
       performance,
-      storageError,
     },
     robust: {
       setInvalidStudy,

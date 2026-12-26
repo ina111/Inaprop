@@ -1,13 +1,24 @@
 import { useRef, useState } from "react";
-import { FolderOpen, FileDown, Folder, X } from "lucide-react";
+import {
+  FolderOpen,
+  FileDown,
+  Folder,
+  X,
+  FileSpreadsheet,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "../components/ui/button";
 import { maxBytes, parseProject } from "../project";
 import { useSolver } from "../solver/useSolver";
 import type { Workspace } from "./useWorkspace";
+import { downloadCsv } from "../results/csv";
+import { hasResult } from "../model";
 import "./files.css";
 
 export function ProjectFiles({
   data,
+  csv,
+  storageError,
   openProject,
   canSave,
   canOpen,
@@ -74,7 +85,14 @@ export function ProjectFiles({
           dialog.current?.showModal();
         }}
       >
-        <Folder />
+        {storageError ? (
+          <TriangleAlert
+            className="text-orange-300"
+            aria-label="自動保存エラー"
+          />
+        ) : (
+          <Folder />
+        )}
         ファイル
       </Button>
       <dialog
@@ -84,7 +102,7 @@ export function ProjectFiles({
         onClose={cancel}
       >
         <div className="flex items-center justify-between">
-          <h2 id="files-title">プロジェクト</h2>
+          <h2 id="files-title">ファイル</h2>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -94,20 +112,38 @@ export function ProjectFiles({
             <X />
           </Button>
         </div>
-        <p>
-          「{data.name || "名称未設定"}」の設計
-          {data.analysis
-            ? data.analysis.range
-              ? "・範囲解析"
-              : "・単点解析"
-            : ""}
-          {data.study ? "・最適化" : ""}の条件を保存します。
+        <p className="fileStatus">
+          <strong>{data.name || "名称未設定"}</strong>
+          {storageError ? (
+            <span role="alert">
+              ブラウザに自動保存できません。ファイルに保存してください。
+            </span>
+          ) : canSave ? (
+            "ブラウザに自動保存済み"
+          ) : (
+            "入力内容と計算状態を確認してください。"
+          )}
         </p>
-        <Button disabled={!canSave || waiting} onClick={save}>
+        <button
+          className="fileRow"
+          aria-label="ファイルに保存"
+          disabled={!canSave || waiting}
+          onClick={save}
+        >
           <FileDown />
-          ファイルに保存
-        </Button>
-        <p>読み込んだ設計は別案として追加し、保存した条件で再計算します。</p>
+          <span>
+            ファイルに保存
+            <small>
+              設計
+              {data.analysis
+                ? data.analysis.range
+                  ? "・範囲解析"
+                  : "・単点解析"
+                : ""}
+              {data.study ? "・最適化" : ""}の条件（.inaprop.json）
+            </small>
+          </span>
+        </button>
         <input
           hidden
           ref={input}
@@ -119,23 +155,41 @@ export function ProjectFiles({
             if (file) void load(file);
           }}
         />
-        <Button
-          variant="outline"
+        <button
+          className="fileRow"
+          aria-label="ファイルを開く"
           disabled={!canOpen || waiting}
           onClick={() => input.current?.click()}
         >
           <FolderOpen />
-          {waiting ? "読み込み中…" : "ファイルを開く"}
-        </Button>
-        {error ? (
-          <p role="alert">{error}</p>
-        ) : (
-          <p className="fileHint">
-            {!canSave
-              ? "入力内容と計算状態を確認してください。"
-              : "ブラウザ・CLI 共通形式（.inaprop.json）"}
-          </p>
+          <span>
+            {waiting ? "読み込み中…" : "ファイルを開く"}
+            <small>別案として追加し、保存した条件で再計算</small>
+          </span>
+        </button>
+        {csv && (
+          <button
+            className="fileRow export"
+            aria-label="CSV 出力"
+            disabled={!canSave || waiting || !hasResult(csv)}
+            onClick={() => {
+              if (hasResult(csv)) {
+                downloadCsv(csv);
+                dialog.current?.close();
+              }
+            }}
+          >
+            <FileSpreadsheet />
+            <span>
+              CSV 出力
+              <small>
+                {data.view === "analysis" ? "単点解析" : "設計"}
+                の計算結果と断面分布
+              </small>
+            </span>
+          </button>
         )}
+        {error && <p role="alert">{error}</p>}
       </dialog>
     </>
   );

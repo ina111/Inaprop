@@ -1,15 +1,11 @@
 import { ProjectFiles } from "./ProjectFiles";
 import { Button } from "../components/ui/button";
 import {
-  HardDrive,
   ScatterChart,
   Activity,
-  Download,
   Layers,
   SlidersHorizontal,
 } from "lucide-react";
-import { hasResult } from "../model";
-import { downloadCsv } from "../results/csv";
 import type { Workspace } from "./useWorkspace";
 const tabs = [
   ["design", "設計", SlidersHorizontal],
@@ -25,12 +21,9 @@ export function Header({
   busy,
   changeMode,
   compare,
-  dirty,
-  output,
   panel,
   openPanel,
   performance,
-  storageError,
 }: Workspace["header"]) {
   return (
     <>
@@ -56,30 +49,7 @@ export function Header({
             </button>
           ))}
         </nav>
-        <span className="local">
-          <HardDrive size={15} />
-          {storageError
-            ? "保存エラー"
-            : dirty
-              ? "未計算の変更あり"
-              : performance
-                ? "解析条件を自動保存"
-                : "ブラウザ内に保存"}
-        </span>
-        <div className="fileActions">
-          <ProjectFiles {...files} />
-          {mode !== "robust" && !compare && !range && (
-            <Button
-              variant="outline"
-              className="export"
-              disabled={busy || dirty || !output.result}
-              onClick={() => hasResult(output) && downloadCsv(output)}
-            >
-              <Download />
-              CSV 出力
-            </Button>
-          )}
-        </div>
+        <ProjectFiles {...files} />
       </header>
       {(!panel || compare) && (
         <div className="mobileBar">
