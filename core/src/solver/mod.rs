@@ -1,13 +1,12 @@
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 mod bem;
+mod drive;
 mod larrabee;
 mod nal;
 mod performance;
 mod polar;
 mod sections;
-
-mod drive;
 mod vortex;
 const N: usize = 50;
 type Fallible<T> = Result<T, &'static str>;
@@ -26,9 +25,21 @@ struct Section {
     exponent: f64,
     thickness: f64,
 }
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+enum Method {
+    Harada,
+    Larrabee,
+    #[serde(rename = "NAL")]
+    Nal,
+    #[serde(rename = "BEM")]
+    Bem,
+    #[serde(other)]
+    Unknown,
+}
+
 #[derive(Deserialize, Clone)]
 pub(super) struct Input {
-    method: String,
+    method: Method,
     speed: f64,
     rpm: f64,
     radius: f64,
@@ -147,55 +158,87 @@ impl Input {
     fn fixed(&self) -> Fallible<Output> {
         self.validate()?;
         self.validate_polar()?;
-        if self.method == "NAL" && (self.polar.is_some() || self.cd90.is_some() || self.hub <= 0.) {
+        if self.method == Method::Nal
+            && (self.polar.is_some() || self.cd90.is_some() || self.hub <= 0.)
+        {
             return Err("NAL 付録B は内蔵の FX63-137 専用です。ハブ半径を正にしてください");
         }
-        let mut p;
-        let (power, thrust) = if let Some(base) = &self.analysis {
-            // Replay the very same Appendix B geometry with either solver,
-            // without interpolating its 41 stations onto a different grid.
-            let valid = match self.method.as_str() {
-                "NAL" => base.len() == nal::COUNT,
-                "BEM" => base.len() == nal::COUNT || base.len() == N,
-                _ => base.len() == N,
-            };
-            if !valid {
-                return Err("設計データが不足しています");
-            }
-            p = base.clone();
-            for a in &mut p {
-                a.theta += if self.method == "NAL" {
-                    nal::radians(self.pitch)
-                } else {
-                    self.pitch.to_radians()
-                };
-            }
-            if p.iter().any(|a| a.chord < 0.) || p.windows(2).any(|pair| pair[1].r <= pair[0].r) {
-                return Err("解析形状の半径・翼弦を確認してください");
-            }
-            match self.method.as_str() {
-                "NAL" => nal::analyze(self, &mut p)?,
-                "Harada" => vortex::analyze(self, &mut p)?,
-                "Larrabee" | "BEM" => {
-                    if (p[0].r - self.hub).abs() > self.radius * 1e-7
-                        || (p[p.len() - 1].r - self.radius).abs() > self.radius * 1e-7
-                    {
-                        return Err("解析形状の半径が設計条件と一致しません");
-                    }
-                    self.analyze_momentum(&mut p)?
-                }
-                _ => return Err("設計法を選んでください"),
-            }
-        } else {
-            p = self.sample_sections();
-            match self.method.as_str() {
-                "Larrabee" => self.design_momentum(&mut p, bem::Model::Larrabee)?,
-                "BEM" => self.design_momentum(&mut p, bem::Model::Adkins)?,
-                "NAL" => nal::design(self, &mut p)?,
-                "Harada" => vortex::design(self, &mut p)?,
-                _ => return Err("設計法を選んでください"),
-            }
+        let mut points = match &self.analysis {
+            Some(blade) => self.replay_geometry(blade)?,
+            None if self.method == Method::Nal => nal::sample_sections(self),
+            None => self.sample_sections(),
         };
+        let (power, thrust) = self.evaluate(&mut points)?;
+        self.output(points, power, thrust)
+    }
+
+    fn replay_geometry(&self, blade: &[Point]) -> Fallible<Vec<Point>> {
+        // BEM can replay Appendix B directly on its original 41 stations.
+        let valid = match self.method {
+            Method::Nal => blade.len() == nal::COUNT,
+            Method::Bem => blade.len() == nal::COUNT || blade.len() == N,
+            _ => blade.len() == N,
+        };
+        if !valid {
+            return Err("設計データが不足しています");
+        }
+        if blade.iter().any(|a| a.chord < 0.) || blade.windows(2).any(|pair| pair[1].r <= pair[0].r)
+        {
+            return Err("解析形状の半径・翼弦を確認してください");
+        }
+        if matches!(self.method, Method::Larrabee | Method::Bem)
+            && ((blade[0].r - self.hub).abs() > self.radius * 1e-7
+                || (blade[blade.len() - 1].r - self.radius).abs() > self.radius * 1e-7)
+        {
+            return Err("解析形状の半径が設計条件と一致しません");
+        }
+        let pitch = match self.method {
+            Method::Nal => nal::radians(self.pitch),
+            _ => self.pitch.to_radians(),
+        };
+        let mut points = blade.to_vec();
+        for point in &mut points {
+            point.theta += pitch;
+        }
+        Ok(points)
+    }
+
+    fn evaluate(&self, points: &mut [Point]) -> Fallible<(f64, f64)> {
+        match (self.method, self.analysis.is_some()) {
+            (Method::Larrabee, false) => self.design_momentum(points, bem::Model::Larrabee),
+            (Method::Bem, false) => self.design_momentum(points, bem::Model::Adkins),
+            (Method::Larrabee | Method::Bem, true) => self.analyze_momentum(points),
+            (Method::Nal, false) => nal::design(self, points),
+            (Method::Nal, true) => nal::analyze(self, points),
+            (Method::Harada, false) => vortex::design(self, points),
+            (Method::Harada, true) => vortex::analyze(self, points),
+            (Method::Unknown, _) => Err("設計法を選んでください"),
+        }
+    }
+
+    fn secondary(&self, points: &[Point]) -> Fallible<Option<Secondary>> {
+        if self.analysis.is_some() || self.method != Method::Harada {
+            return Ok(None);
+        }
+        let Some(speed) = self.smooth.as_ref().and_then(|s| s.secondary) else {
+            return Ok(None);
+        };
+        let alt = Self {
+            speed,
+            pitch: 0.,
+            analysis: Some(points.to_vec()),
+            ..self.clone()
+        };
+        let result = alt.fixed()?;
+        Ok(Some(Secondary {
+            efficiency: result.efficiency.ok_or("第2速度の効率が未定義です")?,
+            power: result.power,
+            thrust: result.thrust,
+            limited: result.limited,
+        }))
+    }
+
+    fn output(&self, p: Vec<Point>, power: f64, thrust: f64) -> Fallible<Output> {
         let efficiency = (power > 0. && thrust >= 0.).then(|| thrust * self.speed / power * 100.);
         if !thrust.is_finite()
             || efficiency.is_some_and(|v| !v.is_finite())
@@ -210,24 +253,8 @@ impl Input {
         {
             return Err("計算が収束しません。設計条件を変更してください");
         }
-        let mut secondary = None;
-        if self.analysis.is_none() && self.method == "Harada" {
-            if let Some(speed) = self.smooth.as_ref().and_then(|s| s.secondary) {
-                let mut alt = self.clone();
-                alt.speed = speed;
-                alt.pitch = 0.;
-                alt.analysis = Some(p.clone());
-                let result = alt.fixed()?;
-                secondary = Some(Secondary {
-                    efficiency: result.efficiency.ok_or("第2速度の効率が未定義です")?,
-                    power: result.power,
-                    thrust: result.thrust,
-                    limited: result.limited,
-                });
-            }
-        }
         Ok(Output {
-            secondary,
+            secondary: self.secondary(&p)?,
             rpm: self.rpm,
             power,
             thrust,
@@ -235,7 +262,7 @@ impl Input {
             limited: p
                 .iter()
                 .filter(|a| {
-                    if self.method == "NAL" {
+                    if self.method == Method::Nal {
                         nal::limited(a, self.narrow_bucket && self.analysis.is_some())
                     } else {
                         self.limits(a)

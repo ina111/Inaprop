@@ -58,16 +58,10 @@ fn section(k: f64, seed: &mut f64) -> Fallible<(f64, f64, f64)> {
     Err("NAL の局所 Re が収束しません")
 }
 
-pub(super) fn design(d: &Input, points: &mut Vec<Point>) -> Fallible<(f64, f64)> {
+pub(super) fn sample_sections(d: &Input) -> Vec<Point> {
     let omega = d.rpm * PI / 30.;
-    let v = d.speed;
     let dr = d.span() / LAST as f64;
-    let scale = d.rho * PI * (v * d.radius).powi(2) / 2.;
-    let pc = d.power / (scale * v);
-    let mut eps = [0.; COUNT];
-    let mut w = [0.; COUNT];
-    let mut f = [0.; COUNT];
-    *points = (0..COUNT)
+    (0..COUNT)
         .map(|i| {
             let r = if i == LAST {
                 d.radius
@@ -76,12 +70,23 @@ pub(super) fn design(d: &Input, points: &mut Vec<Point>) -> Fallible<(f64, f64)>
             };
             Point {
                 r,
-                phi: v.atan2(omega * r),
+                phi: d.speed.atan2(omega * r),
                 thickness: 0.137,
                 ..Default::default()
             }
         })
-        .collect();
+        .collect()
+}
+
+pub(super) fn design(d: &Input, points: &mut [Point]) -> Fallible<(f64, f64)> {
+    let omega = d.rpm * PI / 30.;
+    let v = d.speed;
+    let dr = d.span() / LAST as f64;
+    let scale = d.rho * PI * (v * d.radius).powi(2) / 2.;
+    let pc = d.power / (scale * v);
+    let mut eps = [0.; COUNT];
+    let mut w = [0.; COUNT];
+    let mut f = [0.; COUNT];
     let mut z = 0.;
     for _ in 0..100 {
         let old = z;
