@@ -1,6 +1,7 @@
 mod smooth;
 use super::*;
 pub(super) use smooth::Smooth;
+use std::{cell::RefCell, rc::Rc};
 type Vector = [f64; 3];
 fn sub(a: Vector, b: Vector) -> Vector {
     std::array::from_fn(|i| a[i] - b[i])
@@ -44,38 +45,79 @@ fn influence(
         }
         tracks.push(track)
     }
-    Ok(centers
-        .iter()
-        .map(|&y| {
-            let mut edge = vec![[0.; 2]; centers.len() + 1];
-            for (j, e) in edge.iter_mut().enumerate() {
-                for times in &tracks {
-                    let r = input.hub + j as f64 * dr;
-                    let offset = |[x, u, v]: Vector| [x, r * u - y, r * v];
-                    for pair in times.windows(2) {
-                        let a = offset(pair[0]);
-                        let b = offset(pair[1]);
-                        let l = sub(b, a);
-                        let cross = [
-                            a[1] * l[2] - a[2] * l[1],
-                            a[2] * l[0] - a[0] * l[2],
-                            a[0] * l[1] - a[1] * l[0],
-                        ];
-                        let norm2 = dot(cross, cross);
-                        if norm2 > 0. {
-                            let scale = dot(sub(unit(b), unit(a)), l) / (4. * PI * norm2);
-                            e[0] += cross[0] * scale;
-                            e[1] += cross[2] * scale;
-                        }
-                    }
-                }
+    let mut matrix = vec![vec![[0.; 2]; centers.len()]; centers.len()];
+    let mut previous = vec![[0.; 2]; centers.len()];
+    let mut edge = previous.clone();
+    let mut norms = vec![0.; centers.len()];
+    for j in 0..=centers.len() {
+        edge.fill([0.; 2]);
+        let r = input.hub + j as f64 * dr;
+        for track in &tracks {
+            let offset = |[x, u, v]: Vector| [x, r * u, r * v];
+            let mut a = offset(track[0]);
+            for (norm, y) in norms.iter_mut().zip(centers) {
+                *norm = ((a[1] - y).powi(2) + a[2].powi(2)).sqrt();
             }
-            edge.windows(2)
-                .map(|v| [v[1][0] - v[0][0], v[1][1] - v[0][1]])
-                .collect()
-        })
-        .collect())
+            for &point in &track[1..] {
+                let b = offset(point);
+                let l = sub(b, a);
+                let bb = b[0] * b[0] + b[2] * b[2];
+                let ab = a[0] * b[0] + a[2] * b[2];
+                // Finite vortex segment in endpoint form. Adjacent segments
+                // share one distance. Only the radial offset varies by station.
+                for ((e, norm), &y) in edge.iter_mut().zip(&mut norms).zip(centers) {
+                    let ay = a[1] - y;
+                    let by = b[1] - y;
+                    let nb = (bb + by * by).sqrt();
+                    let product = *norm * nb;
+                    let denom = product + (ab + ay * by);
+                    let cx = ay * l[2] - a[2] * l[1];
+                    let cz = a[0] * l[1] - ay * l[0];
+                    let scale = if denom > 1e-6 * product {
+                        (*norm + nb) / (product * denom)
+                    } else {
+                        // Nearly antiparallel endpoints lose precision in the sum.
+                        let cy = a[2] * l[0] - a[0] * l[2];
+                        let cross2 = cx * cx + cy * cy + cz * cz;
+                        if cross2 == 0. {
+                            0.
+                        } else {
+                            dot(sub(unit([b[0], by, b[2]]), unit([a[0], ay, a[2]])), l) / cross2
+                        }
+                    };
+                    e[0] += cx * scale;
+                    e[1] += cz * scale;
+                    *norm = nb;
+                }
+                a = b;
+            }
+        }
+        if j > 0 {
+            for ((row, e), prev) in matrix.iter_mut().zip(&edge).zip(&previous) {
+                row[j - 1] = [(e[0] - prev[0]) / (4. * PI), (e[1] - prev[1]) / (4. * PI)];
+            }
+        }
+        std::mem::swap(&mut previous, &mut edge);
+    }
+    Ok(matrix)
 }
+
+#[derive(PartialEq)]
+struct MeshKey {
+    radius: f64,
+    hub: f64,
+    blades: u32,
+    advance: f64,
+    count: usize,
+    length: f64,
+    refinement: f64,
+}
+
+// Each worker retains at most one matrix, shared across pitch changes.
+thread_local! {
+    static LAST_MESH: RefCell<Option<(MeshKey, Rc<Matrix>)>> = const { RefCell::new(None) };
+}
+
 fn velocity(row: &[[f64; 2]], g: &[f64], u: f64, w: f64) -> [f64; 2] {
     row.iter()
         .zip(g)
@@ -83,7 +125,7 @@ fn velocity(row: &[[f64; 2]], g: &[f64], u: f64, w: f64) -> [f64; 2] {
 }
 struct Wake<'a> {
     d: &'a Input,
-    k: Matrix,
+    k: Rc<Matrix>,
     sections: Vec<Section>,
     centers: Vec<f64>,
     dr: f64,
@@ -95,7 +137,25 @@ impl<'a> Wake<'a> {
     fn mesh(d: &'a Input, count: usize, length: f64, refinement: f64) -> Fallible<Self> {
         let dr = d.span() / count as f64;
         let centers: Vec<_> = (0..count).map(|i| d.hub + (i as f64 + 0.5) * dr).collect();
-        let k = influence(d, &centers, dr, length, refinement)?;
+        let key = MeshKey {
+            radius: d.radius,
+            hub: d.hub,
+            blades: d.blades,
+            advance: d.speed / d.omega(),
+            count,
+            length,
+            refinement,
+        };
+        let k = LAST_MESH.with_borrow_mut(|last| -> Fallible<_> {
+            if let Some((saved, k)) = last {
+                if *saved == key {
+                    return Ok(Rc::clone(k));
+                }
+            }
+            let k = Rc::new(influence(d, &centers, dr, length, refinement)?);
+            *last = Some((key, Rc::clone(&k)));
+            Ok(k)
+        })?;
         let sections = centers.iter().map(|&r| d.section(r)).collect();
         Ok(Self {
             d,
@@ -319,14 +379,29 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn test_input(blades: u32) -> Input {
+        let root = json!({"pos":0,"cl":0.6,"zero":0,"slope":6.25,"min":-1.5,"max":2,"cdmin":0.014,"at":0.5,"k":0.004,"reference":100000,"exponent":-0.4,"thickness":0});
+        let mut tip = root.clone();
+        tip["pos"] = json!(1);
+        serde_json::from_value(json!({"method":"Harada","speed":8,"rpm":120,"radius":1.6,"hub":0.2,"power":250,"rho":1.225,"nu":1.46e-5,"blades":blades,"sections":[root,tip]})).unwrap()
+    }
+
+    #[test]
+    fn pitch_reuses_wake_but_changed_advance_does_not() {
+        let mut d = test_input(2);
+        let original = Wake::new(&d).unwrap().k;
+        d.pitch = 3.;
+        assert!(Rc::ptr_eq(&original, &Wake::new(&d).unwrap().k));
+        d.rpm *= 1.2;
+        let changed = Wake::new(&d).unwrap().k;
+        assert_ne!(original, changed);
+    }
+
     #[test]
     fn wake_convergence() {
         // Same smooth physical blade on every grid. No redesign between runs.
         for blades in [2, 3] {
-            let root = json!({"pos":0,"cl":0.6,"zero":0,"slope":6.25,"min":-1.5,"max":2,"cdmin":0.014,"at":0.5,"k":0.004,"reference":100000,"exponent":-0.4,"thickness":0});
-            let mut tip = root.clone();
-            tip["pos"] = json!(1);
-            let d:Input=serde_json::from_value(json!({"method":"Harada","speed":8,"rpm":120,"radius":1.6,"hub":0.2,"power":250,"rho":1.225,"nu":1.46e-5,"blades":blades,"sections":[root,tip]})).unwrap();
+            let d = test_input(blades);
             let run = |n, length, refinement| {
                 let wake = Wake::mesh(&d, n, length, refinement).unwrap();
                 let mut blade: Vec<_> = wake
