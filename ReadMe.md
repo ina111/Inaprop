@@ -4,6 +4,10 @@
 
 低レイノルズ数域のプロペラを設計するための実験用アプリです。Rust の計算コアを WebAssembly に変換し、ブラウザの Web Worker で実行します。UI は TypeScript、React、Vite+、Tailwind CSS、shadcn/ui、Three.js で構成しています。計算サーバーは不要です。
 
+## プロジェクト保存と AI 連携
+
+「ファイル」から設計・解析条件を `.inaprop.json` に保存し、別案として読み込めます。同じファイルを `bun run inaprop run ファイル名` で計算できます。[CLI・Codex スキルの使い方と実行例](docs/projects.md)を参照してください。
+
 ## 計算の妥当性
 
 [検証状況の要約](docs/README.md)に、対象・方法・結果・未検証の範囲と再実行コマンドをまとめています。
