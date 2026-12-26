@@ -1,49 +1,31 @@
-import { profile } from "./profile";
+import { sections, type Layout } from "../cad/geometry";
 import * as T from "three";
 import type { CalculatedCase, Point } from "../model";
 
-function blade(
-  points: Point[],
-  radius: number,
-  design: CalculatedCase["design"],
-) {
-  const mesh = new T.BufferGeometry(),
-    vertices: number[] = [],
-    indices: number[] = [];
-  const n = 48;
-  points.forEach(({ r, chord, theta, thickness }, i) => {
-    for (let j = 0; j < n; j++) {
-      const [x, h] = profile((j * 2 * Math.PI) / n, thickness, design);
-      const y = x - 0.45;
-      vertices.push(
-        r / radius,
-        (chord / radius) * (y * Math.cos(theta) - h * Math.sin(theta)),
-        (chord / radius) * (y * Math.sin(theta) + h * Math.cos(theta)),
-      );
-      if (i) {
-        const p = i * n + j,
-          q = i * n + ((j + 1) % n);
-        indices.push(p - n, p, q, q, q - n, p - n);
-      }
-    }
-  });
-  for (let j = 1; j < n - 1; j++) {
-    const end = (points.length - 1) * n;
-    indices.push(end, end + j, end + j + 1, 0, j + 1, j);
-  }
-  mesh.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-  mesh.setIndex(indices);
-  mesh.computeVertexNormals();
-  return mesh;
+import { mesh } from "../cad/mesh";
+function blade(item: CalculatedCase, layout: Layout) {
+  const { vertices, faces } = mesh(sections(item, layout));
+  const geometry = new T.BufferGeometry();
+  const scale = item.design.radius * 1000;
+  geometry.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      vertices.flat().map((n) => n / scale),
+      3,
+    ),
+  );
+  geometry.setIndex(faces.flat());
+  geometry.computeVertexNormals();
+  return geometry;
 }
-export function sceneFor(c: CalculatedCase) {
+export function sceneFor(c: CalculatedCase, layout: Layout) {
   const scene = new T.Scene(),
     pivot = new T.Group(),
     rotor = new T.Group();
   scene.add(pivot);
   pivot.add(rotor);
   const { radius, blades, hub } = c.design;
-  const geometry = blade(c.result.points, radius, c.design);
+  const geometry = blade(c, layout);
   const metal = new T.MeshPhongMaterial({
     color: 0xd2e4ed,
     side: T.DoubleSide,
@@ -55,37 +37,37 @@ export function sceneFor(c: CalculatedCase) {
     b.rotation.z = (2 * Math.PI * i) / blades;
     rotor.add(b);
   }
-  const size = Math.max(0.079, hub / radius);
-  function disc(
-    r: number,
-    h: number,
-    z: number,
-    color: number,
-    x = 0,
-    y = 0,
-    n = 80,
-  ) {
-    const obj = new T.Mesh(
-      new T.CylinderGeometry(r, r, h, n),
-      new T.MeshPhongMaterial({ color, shininess: 28, specular: 0x99aacc }),
+  // The design defines a radius, not a mounting interface.
+  if (hub > 0) {
+    const edge = new T.LineLoop(
+      new T.BufferGeometry().setFromPoints(
+        Array.from(
+          { length: 96 },
+          (_, i) =>
+            new T.Vector3(
+              (Math.cos((i * Math.PI) / 48) * hub) / radius,
+              (Math.sin((i * Math.PI) / 48) * hub) / radius,
+              0,
+            ),
+        ),
+      ),
+      new T.LineBasicMaterial({
+        color: 0x84b1c8,
+        transparent: true,
+        opacity: 0.7,
+      }),
     );
-    obj.rotation.x = Math.PI / 2;
-    obj.position.set(x, y, z);
-    rotor.add(obj);
+    pivot.add(edge);
   }
-  disc(size, 0.107, 0, 0x637892);
-  disc(size * 1.035, 0.018, 0.049, 0xc6d4e1);
-  disc(size * 1.035, 0.014, -0.05, 0x9cb5cc);
-  disc(size * 0.53, 0.026, 0.068, 0x4c6076);
-  disc(size * 0.46, 0.015, 0.087, 0xcbd8e3);
-  disc(size * 0.24, 0.016, 0.088, 0x101e31);
-  for (let j = 0; j < 6; j++) {
-    const a = (j * Math.PI) / 3,
-      x = 0.76 * size * Math.cos(a),
-      y = 0.76 * size * Math.sin(a);
-    disc(0.009, 0.009, 0.061, 0x344861, x, y);
-    disc(0.007, 0.009, 0.064, 0xd5e2ed, x, y, 6);
-  }
+  const arrow = new T.ArrowHelper(
+    new T.Vector3(0, 0, 1),
+    new T.Vector3(),
+    0.33,
+    0xffcc67,
+    0.065,
+    0.035,
+  );
+  pivot.add(arrow);
   const ring = new T.Line(
     new T.BufferGeometry().setFromPoints(
       Array.from(
@@ -156,9 +138,13 @@ export function sceneFor(c: CalculatedCase) {
   marker.add(dot);
   function mark(point: Point) {
     marker.position.x = point.r / radius;
-    marker.rotation.x = point.theta;
+    const sign = layout.clockwise ? -1 : 1;
+    marker.rotation.x = sign * point.theta;
+    const offset = (point.chord / radius) * (layout.stack / 100 - 0.5);
+    marker.position.y = sign * Math.cos(point.theta) * offset;
+    marker.position.z = Math.sin(point.theta) * offset;
     band.scale.y = point.chord / radius + 0.05;
-    dot.position.y = band.scale.y * 0.5;
+    dot.position.y = sign * band.scale.y * 0.5;
   }
   return { scene, pivot, rotor, mark };
 }

@@ -1,3 +1,4 @@
+import { defaultLayout, type Layout } from "../cad/geometry";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import {
@@ -15,10 +16,14 @@ import { sceneFor } from "./scene";
 export function Preview({
   item,
   point,
+  layout = defaultLayout,
 }: {
   item: CalculatedCase;
   point: Point;
+  layout?: Layout;
 }) {
+  const [view, selectView] = useState("斜視");
+  const direction = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null),
     host = useRef<HTMLDivElement>(null);
   const [playing, play] = useState(false),
@@ -32,6 +37,7 @@ export function Preview({
     spin: (_b: boolean) => {},
   });
   useEffect(() => {
+    selectView("斜視");
     const el = host.current!;
     let renderer: T.WebGLRenderer;
     try {
@@ -40,7 +46,7 @@ export function Preview({
       fail(true);
       return;
     }
-    const { scene, pivot, rotor, mark } = sceneFor(item);
+    const { scene, pivot, rotor, mark } = sceneFor(item, layout);
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
     camera.position.z = 6;
     el.appendChild(renderer.domElement);
@@ -61,6 +67,32 @@ export function Preview({
       camera.zoom = scale;
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
+      const label = direction.current;
+      if (label) {
+        const projected = new T.Vector3(0, 0, 0.33)
+          .applyEuler(pivot.rotation)
+          .project(camera);
+        const z = Math.cos(tilt);
+        const text =
+          Math.abs(z) > 0.97
+            ? z > 0
+              ? "⊙ 進行方向・手前"
+              : "⊗ 進行方向・奥"
+            : "進行方向";
+        if (label.textContent !== text) label.textContent = text;
+        const x = ((projected.x + 1) * el.clientWidth) / 2,
+          y = ((1 - projected.y) * el.clientHeight) / 2;
+        label.style.left =
+          Math.min(el.clientWidth - 63, Math.max(63, x)) + "px";
+        label.style.top =
+          Math.max(
+            46,
+            Math.min(
+              el.clientHeight - 60,
+              Math.abs(z) > 0.97 ? y - 28 : y + (projected.y > 0 ? -16 : 16),
+            ),
+          ) + "px";
+      }
     }
     function resize() {
       const w = el.clientWidth,
@@ -91,7 +123,7 @@ export function Preview({
     };
     function tick(t: number) {
       if (!spin) return;
-      angle += Math.min(t - last, 60) * 0.001;
+      angle += (layout.clockwise ? -1 : 1) * Math.min(t - last, 60) * 0.001;
       last = t;
       draw();
       frame = requestAnimationFrame(tick);
@@ -120,7 +152,10 @@ export function Preview({
         if (b) frame = requestAnimationFrame(tick);
       },
     };
-    el.onpointerdown = (e) => el.setPointerCapture(e.pointerId);
+    el.onpointerdown = (e) => {
+      selectView("");
+      el.setPointerCapture(e.pointerId);
+    };
     el.onpointermove = (e) => {
       if (el.hasPointerCapture(e.pointerId)) {
         angle += e.movementX * 0.012;
@@ -147,9 +182,9 @@ export function Preview({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [item.result]);
-  useEffect(() => api.current.mark(point), [point, item.result]);
-  useEffect(() => api.current.spin(playing), [playing, item.result]);
+  }, [item.result, layout]);
+  useEffect(() => api.current.mark(point), [point, item.result, layout]);
+  useEffect(() => api.current.spin(playing), [playing, item.result, layout]);
   useEffect(() => {
     const f = () => expand(document.fullscreenElement === ref.current);
     document.addEventListener("fullscreenchange", f);
@@ -184,9 +219,17 @@ export function Preview({
               ].join(" ")}
             />
           ))}
-          <circle r=".065" fill="#7996ba" />
+          {item.design.hub > 0 && (
+            <circle
+              r={item.design.hub / radius}
+              stroke="#86afc1"
+              strokeWidth=".004"
+              fill="none"
+            />
+          )}
         </svg>
       )}
+      {!fallback && <div className="flightLabel" ref={direction} />}
       <div className="viewerTitle">
         <Box size={17} />
         {fallback ? "平面図" : "3D 形状"}
@@ -210,6 +253,7 @@ export function Preview({
               title="視点をリセット"
               onClick={() => {
                 play(false);
+                selectView("斜視");
                 api.current.reset();
               }}
             >
@@ -232,24 +276,30 @@ export function Preview({
       {!fallback && (
         <div className="viewAngles">
           <button
+            aria-pressed={view === "斜視"}
             onClick={() => {
               play(false);
+              selectView("斜視");
               api.current.reset();
             }}
           >
             斜視
           </button>
           <button
+            aria-pressed={view === "正面"}
             onClick={() => {
               play(false);
+              selectView("正面");
               api.current.view(0);
             }}
           >
             正面
           </button>
           <button
+            aria-pressed={view === "側面"}
             onClick={() => {
               play(false);
+              selectView("側面");
               api.current.view(-Math.PI / 2);
             }}
           >
@@ -258,7 +308,11 @@ export function Preview({
         </div>
       )}
       <div className="viewerHint">
-        {fallback ? "WebGL 無効" : "ドラッグで回転"}
+        {fallback
+          ? "平面図"
+          : layout.clockwise
+            ? "正面から時計回り"
+            : "正面から反時計回り"}
       </div>
     </div>
   );

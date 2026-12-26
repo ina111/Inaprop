@@ -5,6 +5,7 @@ export default defineConfig({
   root: "web",
   build: { outDir: "../dist", emptyOutDir: true },
   plugins: [react(), tailwindcss()],
+  optimizeDeps: { include: ["replicad", "replicad-opencascadejs"] },
   worker: { format: "es" },
   base: "./",
   server: {

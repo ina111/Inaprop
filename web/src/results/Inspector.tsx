@@ -1,6 +1,6 @@
 import { ScanLine, ChevronLeft, ChevronRight } from "lucide-react";
 import { degrees, type CalculatedCase } from "../model";
-import { profile } from "../preview/profile";
+import { profile, hasFX } from "../preview/profile";
 export function Inspector({
   item,
   index,
@@ -36,7 +36,7 @@ export function Inspector({
       >
         <path d="M6 44H218 M112 4V84" stroke="#bccbd7" strokeDasharray="4 3" />
         {p.chord > 0 ? (
-          <g transform={`translate(112 44) rotate(${-angle}) scale(${scale})`}>
+          <g transform={`translate(112 44) rotate(${angle}) scale(${scale})`}>
             <polygon
               fill="#b3e9e5"
               stroke="#00877c"
@@ -51,7 +51,7 @@ export function Inspector({
           </text>
         )}
         <text x="219" y="81" textAnchor="end" fill="#687c8e" fontSize="10">
-          {d.catalogThickness ? d.polarName : "模式図"}
+          {hasFX(d) ? "FX63-137" : d.catalogThickness ? d.polarName : "模式図"}
         </text>
       </svg>
       <div className="station">

@@ -37,3 +37,10 @@ for name in names:
 
 target = Path(__file__).resolve().parents[1] / "web/src/design/airfoils.json"
 target.write_text(json.dumps(library, allow_nan=False, separators=(",", ":")) + "\n")
+
+# NAL uses its own polar. Only the normalized outline comes from the data set.
+fx = asb.Airfoil("fx63137").normalize()
+target.with_name("fx63137-shape.json").write_text(json.dumps({
+    "camber": fx.local_camber(x).round(6).tolist(),
+    "width": fx.local_thickness(x).round(6).tolist(),
+}, allow_nan=False, separators=(",", ":")) + "\n")
