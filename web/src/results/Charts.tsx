@@ -21,29 +21,36 @@ const fields: [keyof Point, string, string, number][] = [
 ];
 const fmt = (n: number) => Number(n.toPrecision(4));
 function Chart({
+  referenceIndex,
   items,
   field,
-  index,
+  hover,
+  show,
   relative,
   station,
   pick,
 }: {
   items: CalculatedCase[];
+  referenceIndex: number;
   field: (typeof fields)[number];
-  index: number;
+  hover: number | null;
+  show: (value: number | null) => void;
   relative: boolean;
   station?: number;
   pick?: (n: number) => void;
 }) {
   const [key, title, unit, factor] = field,
     id = useId();
-  const [hover, show] = useState<number | null>(null);
+
   const data = items.map((item) =>
     item.result.points.map((p) => [
       relative ? p.r / item.design.radius : p.r,
       p[key] * factor,
     ]),
   );
+  // Draw the dashed reference last so coincident curves remain distinguishable.
+  const drawOrder = data.map((_, i) => i).filter((i) => i !== referenceIndex);
+  drawOrder.push(referenceIndex);
   const maxX = relative ? 1 : Math.max(...items.map((c) => c.design.radius));
   const ys = data.flat().map((p) => p[1]);
   const min = Math.min(0, ...ys),
@@ -54,14 +61,12 @@ function Chart({
     top = Math.max(bottom + step, Math.ceil(max / step) * step);
   const x = (v: number) => (100 * v) / maxX,
     y = (v: number) => (100 * (top - v)) / (top - bottom);
-  const color = (i: number) =>
-    colors[(items.length === 1 ? index : i) % colors.length];
+  const color = (i: number) => colors[i % colors.length];
   const ticks = Math.round((top - bottom) / step);
   const selected = station === undefined ? undefined : data[0][station];
   return (
     <section className="chart card">
       <h3>
-        <i style={{ background: color(0) }} />
         {title} <small>{unit}</small>
         {selected && (
           <b style={{ color: color(0) }}>
@@ -116,7 +121,8 @@ function Chart({
               <stop offset="100%" stopColor={color(0)} stopOpacity=".01" />
             </linearGradient>
           </defs>
-          {data.map((rows, i) => {
+          {drawOrder.map((i) => {
+            const rows = data[i];
             if (!rows.length) return null;
             const pts = rows.map(([r, v]) => x(r) + "," + y(v)).join(" ");
             return (
@@ -131,7 +137,10 @@ function Chart({
                   points={pts}
                   fill="none"
                   stroke={color(i)}
-                  strokeWidth="2.3"
+                  strokeDasharray={
+                    items.length > 1 && i === referenceIndex ? "6 4" : undefined
+                  }
+                  strokeWidth="2"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -152,6 +161,9 @@ function Chart({
             <div style={hover > 0.5 ? { right: 6 } : { left: 6 }}>
               {data.map((rows, i) => {
                 if (!rows.length) return null;
+                const outside =
+                  hover * maxX < rows[0][0] ||
+                  hover * maxX > rows[rows.length - 1][0];
                 const [r, v] = rows.reduce((a, b) =>
                   Math.abs(a[0] / maxX - hover) < Math.abs(b[0] / maxX - hover)
                     ? a
@@ -159,10 +171,24 @@ function Chart({
                 );
                 return (
                   <div key={i}>
-                    <i style={{ background: color(i) }} />
-                    {items[i].name} · {fmt(r)} {relative ? "R" : "m"}
-                    <br />
-                    {fmt(v)} {unit}
+                    {data.length > 3 ? (
+                      <i style={{ background: color(i) }} />
+                    ) : (
+                      <span>
+                        <i style={{ background: color(i) }} />
+                        {items[i].name}
+                      </span>
+                    )}
+                    {outside ? (
+                      "範囲外"
+                    ) : (
+                      <>
+                        {fmt(r)} {relative ? "R" : "m"} ·{" "}
+                        <b>
+                          {fmt(v)} {unit}
+                        </b>
+                      </>
+                    )}
                   </div>
                 );
               })}
@@ -175,14 +201,25 @@ function Chart({
   );
 }
 export function Charts({
+  performance = false,
+  referenceIndex = 0,
   items,
   station,
   pick,
 }: {
+  performance?: boolean;
+  referenceIndex?: number;
   items: CalculatedCase[];
   station?: number;
   pick?: (n: number) => void;
 }) {
+  const [hover, show] = useState<number | null>(null);
+  const ordered = performance
+    ? [
+        ...fields.filter(([key]) => key === "alpha" || key === "cl").reverse(),
+        ...fields.filter(([key]) => key !== "alpha" && key !== "cl"),
+      ]
+    : fields;
   const [relative, normalize] = useState(true);
   const [more, expand] = useState(false);
   const [table, set] = useState(false);
@@ -195,6 +232,7 @@ export function Charts({
             {["r/R", "r (m)"].map((label, i) => (
               <button
                 key={i}
+                aria-pressed={relative === !i}
                 className={relative === !i ? "active" : ""}
                 onClick={() => normalize(!i)}
               >
@@ -207,6 +245,7 @@ export function Charts({
           {[ChartSpline, TableProperties].map((Icon, i) => (
             <button
               key={i}
+              aria-pressed={table === !!i}
               className={table === !!i ? "active" : ""}
               onClick={() => set(!!i)}
             >
@@ -216,9 +255,25 @@ export function Charts({
           ))}
         </div>
       </div>
+      {!table && items.length > 1 && (
+        <div className="seriesKey">
+          {items.map((item, i) => (
+            <span key={item.id}>
+              <i
+                style={{
+                  borderColor: colors[i % colors.length],
+                  borderTopStyle: i === referenceIndex ? "dashed" : "solid",
+                }}
+              />
+              {item.name}
+              {i === referenceIndex ? "（基準）" : ""}
+            </span>
+          ))}
+        </div>
+      )}
       {table ? (
         items.map((item) => (
-          <div className="card scroll" key={item.id}>
+          <div className="card scroll stationTable" key={item.id}>
             <table>
               <caption>{item.name}</caption>
               <thead>
@@ -252,15 +307,17 @@ export function Charts({
         ))
       ) : (
         <div className="charts">
-          {fields.slice(0, more ? fields.length : 2).map((field, i) => (
+          {ordered.slice(0, more ? ordered.length : 2).map((field) => (
             <Chart
               station={station}
               pick={pick}
               relative={relative}
-              key={i}
+              key={field[0]}
               items={items}
               field={field}
-              index={i}
+              referenceIndex={referenceIndex}
+              hover={hover}
+              show={show}
             />
           ))}
         </div>
@@ -274,7 +331,9 @@ export function Charts({
         >
           {more
             ? "詳細グラフを閉じる"
-            : "詳細グラフを表示（迎角・Re・揚抗力係数など）"}
+            : performance
+              ? "詳細グラフを表示（抗力係数・Re・翼形状など）"
+              : "詳細グラフを表示（迎角・Re・揚抗力係数など）"}
         </button>
       )}
     </>

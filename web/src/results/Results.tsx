@@ -31,8 +31,17 @@ export function Results({
   analysis,
   items,
   changeMode,
+  canCompare,
   createCopy,
+  restoreDesign,
 }: Workspace["results"]) {
+  const [reference, selectReference] = useState<number>();
+  const referenceIndex = compare
+    ? Math.max(
+        0,
+        items.findIndex((item) => item.id === reference),
+      )
+    : 0;
   const [details, expand] = useState(false);
   const [cad, setCad] = useState(false);
   const [metric, showMetric] = useState<Metric>("efficiency");
@@ -141,7 +150,7 @@ export function Results({
                   <Metrics item={selected} base={current} />
                   <Limit output={selected} />
                   <Comparison items={[current, selected]} compare={false} />
-                  <Charts items={[current, selected]} />
+                  <Charts performance items={[current, selected]} />
                 </>
               )}
             </Sweep>
@@ -151,6 +160,16 @@ export function Results({
             {performance && (
               <div className="pointHeading">
                 <h2>単点解析</h2>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={
+                    JSON.stringify(draft) === JSON.stringify(current.design)
+                  }
+                  onClick={restoreDesign}
+                >
+                  設計点に戻す
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -196,7 +215,9 @@ export function Results({
               </div>
             )}
             {compare && !items.length ? (
-              <p>比較する案を選択してください。</p>
+              <p>
+                「比較する設計案」で比較したい案にチェックを入れてください。
+              </p>
             ) : !compare && !output.result ? (
               <p>
                 {pending ? "計算しています…" : "設計条件を確認してください。"}
@@ -226,18 +247,31 @@ export function Results({
                   </>
                 )}
                 {(compare || performance) && (
-                  <Comparison items={items} compare={compare} />
+                  <Comparison
+                    items={items}
+                    compare={compare}
+                    referenceIndex={referenceIndex}
+                    onReference={selectReference}
+                  />
                 )}
-                {compare && items.length === 1 && (
-                  <div className="compareHelp">
-                    設計案を複製して条件を変えると、差を確認できます。
-                    <Button variant="outline" onClick={createCopy}>
-                      <Copy />
-                      別案を作成
-                    </Button>
-                  </div>
-                )}
+                {compare &&
+                  items.length === 1 &&
+                  (canCompare ? (
+                    <p>
+                      「比較する設計案」でもう1案選ぶと、差分を確認できます。
+                    </p>
+                  ) : (
+                    <div className="compareHelp">
+                      設計案を複製して条件を変えると、差を確認できます。
+                      <Button variant="outline" onClick={createCopy}>
+                        <Copy />
+                        別案を作成
+                      </Button>
+                    </div>
+                  ))}
                 <Charts
+                  referenceIndex={referenceIndex}
+                  performance={performance}
                   items={items}
                   station={compare || performance ? undefined : index}
                   pick={compare || performance ? undefined : pick}

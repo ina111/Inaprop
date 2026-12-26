@@ -139,15 +139,7 @@ export function Sidebar(state: Workspace["sidebar"]) {
               </span>
             </label>
           ))}
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => create(true)}
-          >
-            <Copy />
-            複製して別案を作る
-          </Button>
-          <p>設計案を複製して条件を変えると、計算結果を重ねて比較できます。</p>
+          {ready.length > 1 && <p>チェックした案を同じグラフに重ねます。</p>}
         </>
       ) : (
         <>

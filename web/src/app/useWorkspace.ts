@@ -20,6 +20,7 @@ export type Workspace = ReturnType<typeof useWorkspace>;
 export function useWorkspace() {
   const { cases, save, storageError } = useCases();
   const { busy, calculate, cancel } = useSolver();
+  const [collapsed, collapse] = useState(false);
   const [panel, openPanel] = useState(false);
   const [id, select] = useState(cases[0].id);
   const current = cases.find((c) => c.id === id)!;
@@ -107,6 +108,8 @@ export function useWorkspace() {
     document.querySelector("main")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
     openPanel(false);
+    collapse(false);
+    document.querySelector("aside")?.scrollTo(0, 0);
     remember(undefined);
     storeRange(undefined);
     setRange(undefined);
@@ -171,7 +174,10 @@ export function useWorkspace() {
   }
   return {
     panel,
+    collapsed,
     header: {
+      collapsed,
+      collapse,
       range,
       mode,
       current,
@@ -220,6 +226,7 @@ export function useWorkspace() {
       },
     },
     results: {
+      restoreDesign: () => edit(current.design),
       error,
       pending,
       range,
@@ -240,6 +247,7 @@ export function useWorkspace() {
       analysis,
       items,
       changeMode,
+      canCompare: ready.length > 1,
       createCopy: () => create(true),
     },
   };

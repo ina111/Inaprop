@@ -223,3 +223,56 @@ aside :is(h2, .caseTitle) svg {
     max-width: 46vw;
   }
 }
+.mainInner .card,
+.mainInner .preview {
+  border-radius: 7px;
+  box-shadow: none;
+}
+.heading .method,
+.heading .status:not(.pending) {
+  background: none;
+  padding: 0;
+}
+.heading .method:not(.rangeTag) {
+  font-weight: 500;
+  border-left: 1px solid #bfcdd9;
+  padding-left: 10px;
+  border-radius: 0;
+}
+.mainInner .metrics {
+  padding-block: 12px;
+  margin-bottom: 12px;
+}
+.metrics .reading strong {
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+}
+.metrics .reading small {
+  margin-left: 4px;
+}
+.metrics h3 {
+  font-weight: 500;
+}
+.mainInner .chartDetails {
+  background: none;
+}
+.mainInner .chartDetails:hover {
+  background: #e5eeef;
+}
+@media (max-width: 660px) {
+  .heading .method:not(.rangeTag) {
+    padding: 0;
+    border: none;
+  }
+  .pointHeading button {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .pointHeading h2 {
+    font-size: 13px;
+  }
+  .panelOpen aside {
+    margin-top: 0;
+  }
+}

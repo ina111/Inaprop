@@ -248,6 +248,13 @@ test("HAPS preset, linked station, and comparison reference", async ({
   await page.getByLabel("差分の基準").selectOption({ index: 1 });
   await expect(page.locator("tbody tr").first()).toContainText("-8750.00");
   await expect(page.locator("tbody tr").last()).toContainText("基準");
+  await expect(page.locator(".seriesKey span").last()).toContainText("基準");
+  const first = page.locator(".comparison tbody tr").first();
+  await expect(first.getByText(/120 rpm/)).toHaveCount(1);
+  await page.getByText("条件を表示", { exact: true }).click();
+  await expect(page.locator(".comparison")).toContainText("動粘度");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
 });
 
 test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
@@ -501,4 +508,26 @@ test("翼端軌跡の前進量と通常回転の切り替え", async ({ page }) 
   await preview.getByTitle("回転", { exact: true }).click();
   await expect(preview.getByTitle("一時停止")).toBeVisible();
   await expect(preview).toContainText("r/R");
+});
+
+test("固定形状の解析で空力分布を読み、設計点へ戻す", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTitle("条件パネルを隠す").click();
+  await expect(page.locator("aside")).toBeHidden();
+  await page.getByTitle("条件パネルを表示").click();
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("回転数").fill("145");
+  await expect(page.locator(".conditions")).toContainText("145 rpm");
+  await expect(page.locator(".chart h3")).toHaveText(["迎角 °", "揚力係数 Cl"]);
+  await page.locator(".chart .plot").first().hover();
+  await expect(page.locator(".cursorLine")).toHaveCount(2);
+  const tooltip = await page.locator(".cursorLine > div").first().boundingBox();
+  expect(tooltip!.width).toBeGreaterThan(95);
+  expect(tooltip!.height).toBeLessThan(140);
+  await expect(page.locator(".comparison")).toBeHidden();
+  await page.getByText("設計点と解析点を表で比較").click();
+  await expect(page.locator(".comparison")).toBeVisible();
+  await page.getByText("設計点に戻す").click();
+  await expect(page.getByLabel("回転数")).toHaveValue("120");
+  await expect(page.locator(".conditions")).toContainText("120 rpm");
 });

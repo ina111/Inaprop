@@ -163,7 +163,12 @@
   }
   .mobileBar {
     display: flex;
-    padding: 12px 14px 0;
+    padding: 7px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #f3f6f8;
+    border-bottom: 1px solid var(--line);
   }
   .mobileBar button {
     width: 100%;
@@ -262,12 +267,11 @@
 }
 @media (max-width: 520px) {
   .conditions {
-    display: grid;
-    grid-template-columns: max-content max-content auto;
+    gap: 6px 12px;
   }
-  .conditions span:nth-child(4) {
-    padding-left: 0;
+  .mainInner .conditions span {
     border: 0;
+    padding: 0;
   }
   .subMetric {
     font-size: 10.5px;

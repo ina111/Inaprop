@@ -1,38 +1,66 @@
 import { useState } from "react";
 import { Button } from "../components/ui/button";
-import { Download } from "lucide-react";
+import { Download, TriangleAlert } from "lucide-react";
 import { downloadCsv } from "./csv";
 import { colors } from "./Charts";
-import type { CalculatedCase } from "../model";
+import type { CalculatedCase, Design } from "../model";
 import { indicators, signed } from "./performance";
+
+const conditions = [
+  ["speed", "速度", "m/s"],
+  ["rpm", "回転数", "rpm"],
+  ["pitch", "取付角増分", "°"],
+  ["radius", "直径", "m"],
+  ["blades", "翼枚数", "枚"],
+  ["rho", "密度", "kg/m³"],
+  ["nu", "動粘度", "m²/s"],
+] as const;
+function conditionValue(d: Design, key: (typeof conditions)[number][0]) {
+  return Number((key === "radius" ? d.radius * 2 : d[key]).toPrecision(7));
+}
+
 export function Comparison({
   items,
   compare,
+  referenceIndex = 0,
+  onReference,
 }: {
+  referenceIndex?: number;
+  onReference?: (id: number) => void;
   items: CalculatedCase[];
   compare: boolean;
 }) {
-  const [id, choose] = useState<number>();
-  const base = items.find((c) => c.id === id) ?? items[0];
-  const d = base.design;
-  const mismatch =
-    compare &&
-    items.some(
-      ({ design: c }) =>
-        c.speed !== d.speed ||
-        c.rpm !== d.rpm ||
-        c.rho !== d.rho ||
-        c.nu !== d.nu ||
-        c.power !== d.power,
-    );
+  const [expanded, expand] = useState(false);
+  const base = items[referenceIndex];
+  const differs = (key: keyof Design) =>
+    items.some((c) => c.design[key] !== base.design[key]);
+  const mismatch = conditions
+    .filter(([key]) => key !== "radius" && key !== "blades" && differs(key))
+    .map(([, name]) => String(name));
+  if (differs("power")) mismatch.push("指定動力");
+  const changed = conditions.filter(
+    ([key]) => differs(key) && key !== "nu" && key !== "rho",
+  );
+  const visible = expanded ? conditions : [];
+  const headers = ["推力 N", "軸動力 W", "推進効率 %", "トルク N·m"];
+  const values = (c: CalculatedCase) => [
+    c.result.thrust,
+    c.result.power,
+    c.result.efficiency,
+    indicators(c).torque,
+  ];
+  const reference = values(base);
   return (
     <>
-      <div className="curveTitle">
-        <h2>{compare ? "設計点の比較" : "設計点と解析点"}</h2>
+      <div className="curveTitle compareTools">
+        {compare && <h2>{items.length} 案を表示</h2>}
         {compare && items.length > 1 && (
           <label>
             差分の基準
-            <select value={base.id} onChange={(e) => choose(+e.target.value)}>
+            <select
+              value={base.id}
+              onChange={(e) => onReference?.(+e.target.value)}
+            >
               {items.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -41,53 +69,74 @@ export function Comparison({
             </select>
           </label>
         )}
+        <button
+          className="detailToggle"
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          {compare
+            ? expanded
+              ? "条件を隠す"
+              : "条件を表示"
+            : expanded
+              ? "比較表を閉じる"
+              : "設計点と解析点を表で比較"}
+        </button>
       </div>
-      {mismatch && (
+      {compare && mismatch.length > 0 && (
         <p className="limit">
-          速度・回転数・大気条件・指定動力のいずれかが異なります。差分には条件の影響も含まれます。
+          <TriangleAlert size={15} />
+          {mismatch.join("・")} が異なります。差分には条件の影響も含まれます。
         </p>
       )}
-      <div className="card scroll comparison">
+      <div className="card scroll comparison" hidden={!compare && !expanded}>
         <table>
           <thead>
             <tr>
-              {[
-                "設計案",
-                "推力 N",
-                "動力 W",
-                "効率 %",
-                "トルク N·m",
-                "速度 m/s",
-                "rpm",
-                "直径 m",
-                "増分 °",
-                "ρ kg/m³",
-                "ν m²/s",
-                "CSV",
-              ].map((s) => (
-                <th key={s}>{s}</th>
+              <th>設計案</th>
+              {headers.map((label) => (
+                <th key={label}>{label}</th>
               ))}
+              {visible.map(([key, label, unit]) => (
+                <th key={key}>
+                  {label} {unit}
+                </th>
+              ))}
+              <th>CSV</th>
             </tr>
           </thead>
           <tbody>
-            {items.map((c, i) => {
-              const cell = (v: number | null, b: number | null, unit = "") => (
+            {items.map((c, i) => (
+              <tr key={c.id}>
                 <td>
-                  {v?.toFixed(2) ?? "—"}
-                  {c !== base && v != null && b != null && (
+                  <i style={{ background: colors[i % colors.length] }} />
+                  {c.name}
+                  {c === base && <strong>基準</strong>}
+                  {compare && !expanded && changed.length > 0 && (
                     <small>
-                      {signed(v - b)}
-                      {unit}
+                      {changed
+                        .map(
+                          ([key, , unit]) =>
+                            (key === "radius"
+                              ? "Ø "
+                              : key === "pitch"
+                                ? "Δβ "
+                                : "") +
+                            conditionValue(c.design, key) +
+                            " " +
+                            unit,
+                        )
+                        .join(" · ")}
                     </small>
                   )}
-                </td>
-              );
-              return (
-                <tr key={c.id}>
-                  <td>
-                    <i style={{ background: colors[i % colors.length] }} />
-                    {c.name}
+                  {c.result.limited > 0 && (
+                    <small className="limited">
+                      {c.result.limited} 断面で制限あり
+                    </small>
+                  )}
+                  {expanded && (
                     <small>
+                      {c.design.method} ·{" "}
                       {c.design.method === "NAL"
                         ? "FX63-137"
                         : c.design.polar
@@ -95,35 +144,45 @@ export function Comparison({
                             (c.design.catalogThickness ? "（推定）" : "")
                           : "翼型近似式"}
                     </small>
-                    <small>
-                      {c.design.method}
-                      {c === base ? " ・ 基準" : ""}
-                      {c.result.limited ? " ・ 制限あり" : ""}
-                    </small>
+                  )}
+                </td>
+                {values(c).map((value, j) => {
+                  const b = reference[j];
+                  const delta =
+                    c !== base && value != null && b != null ? value - b : null;
+                  return (
+                    <td key={headers[j]} data-label={headers[j]}>
+                      {value?.toFixed(2) ?? "—"}
+                      {delta != null && (
+                        <small
+                          className={
+                            Math.abs(delta) < 0.005 ? "unchanged" : "difference"
+                          }
+                        >
+                          {Math.abs(delta) < 0.005 ? "±0.00" : signed(delta)}
+                          {j === 2 ? " pt" : ""}
+                        </small>
+                      )}
+                    </td>
+                  );
+                })}
+                {visible.map(([key, label, unit]) => (
+                  <td key={key} data-label={label + " " + unit}>
+                    {conditionValue(c.design, key)}
                   </td>
-                  {cell(c.result.thrust, base.result.thrust)}
-                  {cell(c.result.power, base.result.power)}
-                  {cell(c.result.efficiency, base.result.efficiency, " pt")}
-                  {cell(indicators(c).torque, indicators(base).torque)}
-                  <td>{c.design.speed}</td>
-                  <td>{Number(c.design.rpm.toPrecision(7))}</td>
-                  <td>{c.design.radius * 2}</td>
-                  <td>{c.design.pitch}</td>
-                  <td>{Number(c.design.rho.toPrecision(6))}</td>
-                  <td>{Number(c.design.nu.toPrecision(6))}</td>
-                  <td>
-                    <Button
-                      title={c.name + " の CSV 出力"}
-                      size="icon-sm"
-                      variant="ghost"
-                      onClick={() => downloadCsv(c)}
-                    >
-                      <Download />
-                    </Button>
-                  </td>
-                </tr>
-              );
-            })}
+                ))}
+                <td>
+                  <Button
+                    title={c.name + " の CSV 出力"}
+                    size="icon-sm"
+                    variant="ghost"
+                    onClick={() => downloadCsv(c)}
+                  >
+                    <Download />
+                  </Button>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
