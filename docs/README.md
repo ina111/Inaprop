@@ -13,13 +13,21 @@
 
 静止推力・逆流は適用範囲外。ほかの翼型や運転条件への精度保証はない。
 
+## 実装の回帰検査
+
+| 対象 | 比較方法 | 判定の範囲 |
+| --- | --- | --- |
+| [性能曲線と CLI](../tests/projects.spec.ts) | ブラウザで 125 rpm の取付角スイープを保存し、再読込後の曲線 CSV と CLI の全評価点を突き合わせる | 運転条件、推力、動力、効率は数値一致。トルク、前進率、CT、CP は JavaScript 実行環境間の丸め差を考慮し、相対許容差を機械イプシロンの8倍とする |
+| [最適化](robust-design.md) | [評価処理](../validation/robust.mjs)と [CLI](../validation/project.mjs) で区間の重み、制約、候補の再計算、全案不適合を確認 | 指定した離散候補の評価と順位。大域最適性は対象外 |
+| [翼型](../validation/airfoils.mjs)・[CAD](cad.md) | 23翼型で原田法と BEM の設計を計算し、[形状出力](../validation/cad.mjs)でメッシュと STEP の再読込を検査 | 組み込み表・形状・出力の整合性。実測性能、構造強度は対象外 |
+
 ## 再実行
 
 [セットアップ](../ReadMe.md#起動)後、リポジトリのルートで実行する。
 
 - `bun run validate:theory --check` で原著と照合し、[225点の保存結果](theory.csv)からの変化も検査する。保存結果との一致は回帰検査を意味する。
 - `bun run validate:physics --strict` は現在21項目中19項目が合格。UIUCの各回転数で推力符号の不一致が残るため終了コードは1になる。
-- `bun run check` でRustテスト・ビルド・理論値の回帰検査、`bun run test:e2e` でブラウザ操作を確認する。
+- `bun run check` でRustテスト・ビルド・理論値の回帰検査、`bun run test:e2e` でブラウザ操作を確認する。追加検査は[開発ガイド](development.md#検証の選び方)を参照。
 
 [旧C#版との移植比較](validation.md)と[修正前の検証](physics-baseline.md)は履歴として保存している。
 

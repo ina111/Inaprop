@@ -1,30 +1,45 @@
 # 開発ガイド
 
-コマンドはリポジトリのルートで実行します。[セットアップ](../ReadMe.md#起動)後、`bun run dev` で起動します。旧版の .NET 環境は不要です。
+[起動準備](../ReadMe.md#起動)を済ませ、リポジトリのルートから実行する。ブラウザ版は React・TypeScript・Vite+・Tailwind CSS・shadcn/ui・Three.js を使用する。旧版の [.NET プロジェクト](../legacy/winforms/) は現行ビルドに含まれない。
 
-## 入力から表示まで
+## 計算が画面に届くまで
 
-1. `web/src/design/DesignForm.tsx` と `Sections.tsx` が編集中の入力を更新します。入力と計算済みの設計案は `app/useWorkspace.ts` で区別します。
-2. `solver/useSolver.ts` が計算ごとに Worker を起動します。`solver/protocol.ts` が要求と応答の型を定義し、`solver/worker.ts` が Wasm の初期化と JSON 変換を担当します。中止時は Worker を終了します。
-3. `core/src/lib.rs` が JSON を受け取り、`core/src/solver/mod.rs` が入力の検査と手法の選択を行います。各手法は同じ断面データに計算結果を書き込みます。内部の角度はラジアン、UI の取付角増分は度です。
-4. 設計計算が成功したら入力と結果を一緒に保存します。性能解析では元の設計案を保持し、解析結果を別に表示します。`app/useCases.ts` が localStorage の読み書きを行います。現在のキーは `inaprop.designs.v3` です。v1・v2 からは入力のみ移行し、古い計算結果を破棄します。旧FX63-137のプリセットは付録表A1を反映したものに更新します。
+1. [useWorkspace](../web/src/app/useWorkspace.ts) が表示モードと選択中の案を管理する。[useCalculation](../web/src/app/useCalculation.ts) は編集中の条件、直前の結果、検証、再計算、取り消しを扱う。入力が変わったら古い計算を中断し、成功した結果だけを確定する。
+2. 単点は [useSolver](../web/src/solver/useSolver.ts)、範囲は [useCurve](../web/src/solver/useCurve.ts) が [Worker](../web/src/solver/worker.ts) に要求を送る。範囲解析では同じ Worker を使い、固定した設計断面を全点に渡す。
+3. ブラウザと [CLI](../cli/inaprop.mjs) は [evaluate](../web/src/solver/evaluate.ts) を共有する。ここで桁による翼弦下限や形状補正を扱い、[Wasm の入口](../core/src/lib.rs) に JSON を渡す。[Rust 側](../core/src/solver/mod.rs) で入力検査、駆動条件の釣り合い、断面の生成または再利用、解法の選択、結果の検査を行う。
+4. [useCases](../web/src/app/useCases.ts) が設計案の作成・更新・削除と localStorage への保存を行う。キーは `inaprop.designs.v3`。v1・v2 の入力は移行し、古い結果は破棄する。旧 FX63-137 の表も更新する。外部ファイルの版は独立しており、[project.ts](../web/src/project.ts) で検査する。
 
-## 変更箇所の目安
+### 混同しやすいデータ
 
-| 作業 | 主なファイル |
+| データ | 意味 |
 | --- | --- |
-| 手法を追加 | `core/src/solver/` に実装を追加し、`mod.rs` の分岐と `web/src/model.ts` の手法一覧を更新 |
-| 翼型の扱いを変更 | `sections.rs` の断面補間、`polar.rs` の揚抗力補間、`design/PolarInput.tsx` と `design/Sections.tsx` の入力欄 |
-| 分布の表示項目を追加 | `results/Charts.tsx` のグラフ・表共通の項目定義。CSV の列は `results/csv.ts` |
-| 3D 形状を変更 | `preview/scene.ts` の形状と照明。操作と描画の開始・終了は `preview/Preview.tsx` |
-| 画面を変更 | `app/App.tsx` が画面の枠組み、`components/ui/` が共通 UI、`styles/` が機能別のスタイル。読み込み順は `style.css` |
+| `Case.design` と `Case.result` | 設計入力と、その条件で生成した形状・性能 |
+| `Case.analysis` | 再開用の運転条件と任意の範囲。設計形状を上書きしない |
+| `Request.analysis` | Rust に固定形状の再解析を指示する断面配列。省略すると設計計算になる |
+| `Case.study` | 最適化で使う飛行区間、制約、変動幅。探索結果は含まない |
 
-## 動作確認
+取付角増分は度、計算した断面角は rad、推進効率は %。駆動特性を使うときは解いた回転数からトルク・前進率を求める。通常の断面数は 50。NAL では独自の 41 断面を使い、BEM で再解析する場合も元の格子を保つ。
 
-- `bun run validate:theory --check` は[付録Bの数値例と理論曲線](theory.md)を検査します。通常の `bun run check` にも含まれます。
-- Rust だけなら `bun run test` で [計算テスト](../core/tests/design.rs)を実行します。
-- `bun run validate:physics --plot` は Wasm で[文献・風洞データとの比較](physics.md)を実行し、図を再生成します。
-- `bun run check` は Rust とブラウザ版をまとめて検査します。Rust を変更して開発サーバーに反映するときは `bun run wasm` を実行してページを再読み込みします。
-- `bun run test:e2e` は本番ビルドを生成し、ポート 5199 でプレビューを起動します。デスクトップとスマホ幅の操作、保存済み設計案の復元を確認します。
+### 翼型データの読み込み
 
-`core/pkg/`、`core/target/`、`dist/` は生成物です。静的配信に使うのは `dist/` だけです。旧版のプロジェクト一式は `legacy/winforms/` に保管しており、現行のビルドには含みません。
+[生成スクリプト](../validation/generate_airfoils.py)は断面形状と翼厚比を `airfoils.json`、Re 別の揚抗力表を `polars.json` に出力する。形状が必要な箇所では [outlines.ts](../web/src/design/outlines.ts) を参照する。全翼型のポーラを結合する [catalog.ts](../web/src/design/catalog.ts) は「翼型・断面」を初めて開くときに読み込む。計算と最適化の Worker には選択中の表が入力に含まれる。
+
+## 変更先の早見表
+
+| 対象 | 主な変更先 |
+| --- | --- |
+| 設計法・翼型 | [Rust の解法](../core/src/solver/) と [型・手法一覧](../web/src/model.ts)、[プロジェクト形式](../web/src/project.ts)、[断面入力](../web/src/design/Sections.tsx) |
+| 範囲解析と指標 | [評価点](../web/src/solver/range.ts)、[性能指標](../web/src/results/performance.ts)、[グラフ](../web/src/results/Sweep.tsx)、[CSV](../web/src/results/csv.ts) |
+| 最適化 | [計画・候補反映](../web/src/robust/plan.ts)、[評価とパレート判定](../web/src/robust/evaluatePlan.ts)、[順位](../web/src/robust/rank.ts)、[並列実行](../web/src/robust/useStudy.ts) |
+| 候補の表示 | [候補一覧](../web/src/robust/Candidates.tsx)、[区間別結果](../web/src/robust/Breakdown.tsx)、[評価 CSV](../web/src/robust/csv.ts) |
+| 3D と CAD | [共通の断面配置](../web/src/cad/geometry.ts)、[シーン](../web/src/preview/scene.ts)、[カメラ・描画・解放](../web/src/preview/viewer.ts)、[操作部](../web/src/preview/Preview.tsx) |
+| 画面とスタイル | [画面構成](../web/src/app/App.tsx)、[結果の表示](../web/src/results/Results.tsx)、[共通 UI](../web/src/components/ui/)、[CSS 読み込み順](../web/src/style.css) |
+
+## 検証の選び方
+
+- 通常は `bun run check` を実行する。Rust の整形・Clippy・テスト、Wasm 生成、型検査、本番ビルド、NAL 理論値、最適化、CLI を確認する。Rust のみなら `bun run test`。開発中の Rust の変更は `bun run wasm` 後に再読み込みする。
+- 画面と保存形式の変更後は `bun run test:e2e` を実行する。初回は `bun run playwright install chromium` が必要。ポート 5199 で本番ビルドを起動し、PC・スマホ操作、保存と復元、ブラウザの曲線 CSV と CLI 出力の一致を検査する。
+- Wasm 生成後、翼型ライブラリは `bun validation/airfoils.mjs`、CAD は `bun validation/cad.mjs` で追加検査できる。
+- [理論値・実測値の検証一覧](README.md)には基準値の出典と既知の不一致を記載する。風洞データとの比較は通常の回帰検査と別に実行する。図を更新する場合のみ `bun run validate:physics --plot` を使う。
+
+生成物は `core/pkg/`、`core/target/`、`dist/`。静的配信に使うのは `dist/` のみ。
