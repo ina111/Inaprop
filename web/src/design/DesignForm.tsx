@@ -1,3 +1,4 @@
+import { SweepFields } from "./SweepFields";
 import { Atmosphere } from "./Atmosphere";
 import { NumberField } from "../components/ui/NumberField";
 import type { Workspace } from "../app/useWorkspace";
@@ -6,6 +7,9 @@ import { Sections } from "./Sections";
 import { Button } from "../components/ui/button";
 import { methods, nalExample, type Design } from "../model";
 export function DesignForm({
+  range,
+  changeRange,
+  toggleRange,
   current,
   draft,
   edit,
@@ -120,17 +124,47 @@ export function DesignForm({
         <>
           <h2>
             <Activity />
-            性能解析条件
+            解析方法
           </h2>
+          <div className="analysisModes" role="group" aria-label="解析方法">
+            <button
+              type="button"
+              aria-pressed={!range}
+              onClick={() => range && toggleRange()}
+            >
+              単点解析
+            </button>
+            <button
+              type="button"
+              disabled={!range && !!invalid}
+              aria-pressed={!!range}
+              onClick={() => !range && toggleRange()}
+            >
+              範囲解析
+            </button>
+          </div>
           <p>
-            設計形状を固定し、
-            {draft.method === "Harada"
-              ? "渦法"
-              : draft.method === "NAL"
-                ? "付録Bの4回反復"
-                : "翼素運動量法"}
-            で推力と軸動力を求めます。取付角の増分は全断面に加算されます。
+            {range
+              ? "翼形状を固定し、1つの条件だけを変えて性能曲線を描きます。"
+              : "設計した翼形状を固定し、指定した1組の条件で性能を求めます。"}
           </p>
+          {range && (
+            <SweepFields
+              range={range}
+              set={(r) => {
+                if (r.axis !== range.axis && invalid?.key === r.axis)
+                  edit({ ...draft, [r.axis]: current.design[r.axis] });
+                changeRange(r);
+              }}
+              draft={
+                invalid?.key === "rpm" ||
+                invalid?.key === "speed" ||
+                invalid?.key === "pitch"
+                  ? { ...draft, [invalid.key]: current.design[invalid.key] }
+                  : draft
+              }
+            />
+          )}
         </>
       )}
       {performance && draft.method === "NAL" && (
@@ -149,12 +183,14 @@ export function DesignForm({
       )}
       <h2>
         <Wind />
-        運転条件
+        {range ? "固定する条件" : "運転条件"}
       </h2>
       <div className="inputs">
-        {field("speed", "飛行速度", "m/s")}
-        {field("rpm", "回転数", "rpm")}
-        {performance && field("pitch", "取付角の増分", "°")}
+        {range?.axis !== "speed" && field("speed", "飛行速度", "m/s")}
+        {range?.axis !== "rpm" && field("rpm", "回転数", "rpm")}
+        {performance &&
+          range?.axis !== "pitch" &&
+          field("pitch", "取付角の増分", "°")}
       </div>
       <Atmosphere
         key={current.id + ":" + performance}

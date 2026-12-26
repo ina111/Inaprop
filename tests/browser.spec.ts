@@ -242,12 +242,20 @@ test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByText("解析条件を編集").click();
+  await page.getByRole("button", { name: "範囲解析", exact: true }).click();
   await page.getByLabel("変化させる条件").selectOption("rpm");
+  await expect(page.getByRole("spinbutton", { name: "回転数" })).toHaveCount(0);
+  await expect(
+    page.getByRole("spinbutton", { name: "飛行速度" }),
+  ).toBeVisible();
+
   await page.getByLabel("下限", { exact: true }).fill("200");
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByLabel("下限", { exact: true }).fill("100");
   await page.getByLabel("上限", { exact: true }).fill("140");
   await page.getByLabel("点数", { exact: true }).selectOption("5");
+  await page.locator(".backResults").click();
   await page.getByLabel("表示指標").selectOption("power");
   await page.getByLabel("性能曲線の評価点").press("ArrowRight");
   await expect(page.locator(".sample strong")).toHaveText("130 rpm");
@@ -259,7 +267,11 @@ test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
   expect(lines).toHaveLength(6);
   const point = lines[4].split(",");
   expect(point[1]).toBe("130");
-  await page.getByText("この点で解析").click();
+  await expect(page.locator(".metric strong").nth(1)).toHaveText(
+    Number(point[6]).toFixed(2),
+  );
+  await page.getByText("この点を単点解析へ").click();
+  await expect(page.locator(".conditions")).toContainText("130 rpm");
   await expect(page.locator(".metric strong").nth(1)).toHaveText(
     Number(point[6]).toFixed(2),
   );
@@ -376,4 +388,33 @@ test("catalog drives polar, section shape, CSV and saved design", async ({
   await expect(select).toHaveValue("AG24");
   await select.selectOption("model");
   await expect(page.locator(".metric strong").last()).toHaveText("89.84");
+});
+
+test("range and single-point inputs never compete, metric and range survive edits", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await expect(page.locator(".sweep")).toHaveCount(0);
+  await page.getByText("範囲解析で比較").click();
+  await expect(page.getByRole("spinbutton", { name: "飛行速度" })).toHaveCount(
+    0,
+  );
+  await page.getByLabel("表示指標").selectOption("thrust");
+  await page.getByLabel("変化させる条件").selectOption("pitch");
+  await page.getByLabel("下限", { exact: true }).fill("-2");
+  await page.getByLabel("上限", { exact: true }).fill("2");
+  await page.getByRole("spinbutton", { name: "回転数" }).fill("125");
+  await expect(page.locator(".sweepSummary")).toContainText("125 rpm");
+  await expect(page.getByLabel("表示指標")).toHaveValue("thrust");
+  await page.getByLabel("性能曲線の評価点").press("ArrowRight");
+  await expect(page.locator(".selectedTitle")).toContainText("0.5 °");
+  await page.getByText("この点を単点解析へ").click();
+  await expect(page.getByLabel("取付角の増分")).toHaveValue("0.5");
+  await expect(page.getByRole("spinbutton", { name: "回転数" })).toHaveValue(
+    "125",
+  );
+  await page.getByText("範囲解析で比較").click();
+  await expect(page.getByLabel("下限", { exact: true })).toHaveValue("-2");
+  await expect(page.locator(".sample strong")).toHaveText("0.5 °");
 });

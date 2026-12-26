@@ -13,6 +13,7 @@ import { DesignForm } from "./DesignForm";
 export function Sidebar(state: Workspace["sidebar"]) {
   const {
     current,
+    range,
     cases,
     selectCase,
     create,
@@ -130,23 +131,25 @@ export function Sidebar(state: Workspace["sidebar"]) {
               <div role="alert">{error}</div>
             ) : (
               <div className="autoState" role="status">
-                {pending ? (
+                {range ? null : pending ? (
                   <LoaderCircle size={16} className="animate-spin" />
                 ) : (
                   <CheckCircle2 size={16} />
                 )}
-                {busy
-                  ? "計算中…"
-                  : pending
-                    ? "更新待ち…"
-                    : performance
-                      ? "自動解析済み"
-                      : storageError
-                        ? "自動計算済み"
-                        : "自動計算・保存済み"}
+                {range
+                  ? "範囲の変更を自動反映"
+                  : busy
+                    ? "計算中…"
+                    : pending
+                      ? "更新待ち…"
+                      : performance
+                        ? "自動解析済み"
+                        : storageError
+                          ? "自動計算済み"
+                          : "自動計算・保存済み"}
               </div>
             )}
-            {(dirty || previous || error) && (
+            {!range && (dirty || previous || error) && (
               <Button variant="ghost" size="sm" onClick={reset}>
                 <Undo2 />
                 {dirty ? "変更を戻す" : previous ? "前の条件に戻す" : "再試行"}

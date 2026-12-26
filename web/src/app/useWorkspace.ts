@@ -1,3 +1,8 @@
+import {
+  defaultRange,
+  rangeError,
+  type RangeSettings,
+} from "../design/SweepFields";
 import { inputError } from "../design/validate";
 import { useState, useEffect } from "react";
 import { useCases } from "./useCases";
@@ -26,13 +31,28 @@ export function useWorkspace() {
   const compare = mode === "compare",
     performance = mode === "analysis";
   const output = performance && analysis ? analysis : current;
-  const dirty = JSON.stringify(output.design) !== JSON.stringify(draft);
+  const [lastRange, storeRange] = useState<RangeSettings>();
+  const [range, setRange] = useState<RangeSettings>();
+  function changeRange(next?: RangeSettings) {
+    cancel();
+    warn("");
+    if (next && !rangeError(next)) storeRange(next);
+    setRange(next);
+    document.querySelector("main")?.scrollTo(0, 0);
+  }
+  function toggleRange() {
+    changeRange(range ? undefined : (lastRange ?? defaultRange(draft)));
+  }
+  const dirty =
+    !range && JSON.stringify(output.design) !== JSON.stringify(draft);
 
   const invalid = inputError(draft);
-  const error = invalid?.message ?? solverError;
+  const error = invalid?.message ?? (range ? rangeError(range) : solverError);
   const [previous, remember] = useState<typeof draft>();
   const needsRun =
-    !compare && (dirty || !current.result || (performance && !analysis));
+    !range &&
+    !compare &&
+    (dirty || !current.result || (performance && !analysis));
   const pending = needsRun && !error;
   function edit(d: typeof draft) {
     cancel();
@@ -88,6 +108,8 @@ export function useWorkspace() {
     window.scrollTo(0, 0);
     openPanel(false);
     remember(undefined);
+    storeRange(undefined);
+    setRange(undefined);
     select(c.id);
     tab(m);
     edit(c.design);
@@ -150,6 +172,7 @@ export function useWorkspace() {
   return {
     panel,
     header: {
+      range,
       mode,
       current,
       busy: busy || pending,
@@ -163,6 +186,7 @@ export function useWorkspace() {
       storageError,
     },
     sidebar: {
+      range,
       current,
       cases,
       selectCase,
@@ -183,15 +207,30 @@ export function useWorkspace() {
       openPanel,
       dirty,
       reset,
-      form: { current, draft, edit, rename, invalid, performance },
+      form: {
+        current,
+        draft,
+        edit,
+        rename,
+        invalid,
+        performance,
+        range,
+        changeRange,
+        toggleRange,
+      },
     },
     results: {
       error,
       pending,
-      applyPoint: (d: typeof draft) => {
-        edit(d);
+      range,
+      draft,
+      toggleRange,
+      applyPoint: (selected: CalculatedCase) => {
+        changeRange();
+        remember(output.design);
+        edit(selected.design);
+        analyze({ ...selected, name: "性能解析" });
         window.scrollTo(0, 0);
-        document.querySelector("main")?.scrollTo(0, 0);
       },
       compare,
       performance,

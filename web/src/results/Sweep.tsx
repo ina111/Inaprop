@@ -6,8 +6,8 @@ import type { Response } from "../solver/protocol";
 import { indicators, signed } from "./performance";
 import { saveCsv } from "./csv";
 
-const axes = { speed: "速度 m/s", rpm: "回転 rpm", pitch: "取付角増分 °" };
-type Axis = keyof typeof axes;
+import { analysisId, type Result } from "../model";
+import { axes, type RangeSettings, type Axis } from "../design/SweepFields";
 const metrics = {
   efficiency: "推進効率 %",
   thrust: "推力 N",
@@ -16,10 +16,11 @@ const metrics = {
   CT: "推力係数 CT",
   CP: "動力係数 CP",
 };
-type Metric = keyof typeof metrics;
+export type Metric = keyof typeof metrics;
 type Sample = {
   design: Design;
   error?: string;
+  result?: Result;
   values?: ReturnType<typeof indicators> &
     Pick<
       CalculatedCase["result"],
@@ -60,14 +61,13 @@ function useCurve(
   lo: number,
   hi: number,
   count: number,
-  valid: boolean,
 ) {
   const [rows, set] = useState<Sample[]>([]);
   const [failure, fail] = useState("");
   useEffect(() => {
     set([]);
     fail("");
-    if (!valid) return;
+
     let worker: Worker | undefined;
     const abort = () => {
       worker?.terminate();
@@ -85,6 +85,7 @@ function useCurve(
             data.result;
           samples.push({
             design: d,
+            result: data.result,
             values: {
               power,
               thrust,
@@ -117,69 +118,57 @@ function useCurve(
       clearTimeout(timer);
       worker?.terminate();
     };
-  }, [base, design, axis, lo, hi, count, valid]);
+  }, [base, design, axis, lo, hi, count]);
   return { rows, failure };
 }
 function fmt(v: number) {
   return String(Number(v.toPrecision(5)));
 }
 type Props = {
+  metric: Metric;
+  show: (metric: Metric) => void;
   base: CalculatedCase;
   design: Design;
-  disabled: boolean;
-  apply: (design: Design) => void;
+  range: RangeSettings;
+  apply: (c: CalculatedCase) => void;
+  children: (selected: CalculatedCase) => React.ReactNode;
 };
-export function Sweep(props: Props) {
-  const [axis, change] = useState<Axis>("speed");
-  return (
-    <section className="card sweep">
-      <div className="curveTitle">
-        <h2>
-          <ChartSpline size={18} />
-          性能曲線
-        </h2>
-        <small>形状固定で再解析 · 上の条件から1項目を変更</small>
-      </div>
-      <RangePanel {...props} axis={axis} change={change} key={axis} />
-    </section>
-  );
-}
-function RangePanel({
+export function Sweep({
+  metric,
+  show,
   base,
   design,
-  disabled,
+  range,
   apply,
-  axis,
-  change,
-}: Props & { axis: Axis; change: (a: Axis) => void }) {
-  const center = design[axis],
-    span = axis === "pitch" ? 4 : center * 0.4;
-  const [lower, min] = useState(fmt(center - span)),
-    [upper, max] = useState(fmt(center + span));
-  const [count, size] = useState(9),
-    [metric, show] = useState<Metric>("efficiency");
+  children,
+}: Props) {
+  const { axis, count, lower, upper } = range;
+  const lo = +lower,
+    hi = +upper;
+
   const [chosen, pick] = useState<number>();
-  const lo = Number(lower),
-    hi = Number(upper),
-    valid =
-      !!lower &&
-      !!upper &&
-      Number.isFinite(hi - lo) &&
-      lo < hi &&
-      (axis === "pitch" || lo > 0);
-  const { rows, failure } = useCurve(base, design, axis, lo, hi, count, valid);
-  useEffect(() => pick(undefined), [design]);
+  const { rows, failure } = useCurve(base, design, axis, lo, hi, count);
   const index =
     chosen ??
     Math.max(
       0,
       Math.min(
         count - 1,
-        Math.round(((center - lo) / (hi - lo)) * (count - 1)),
+        Math.round(((design[axis] - lo) / (hi - lo)) * (count - 1)),
       ),
     );
   const sample = rows[index],
     value = sample?.values;
+  const selected = sample?.result
+    ? {
+        ...base,
+        id: analysisId,
+        name: "選択点",
+        design: sample.design,
+        result: sample.result,
+      }
+    : undefined;
+  const [name, unit] = axes[axis];
   const ys = rows.map((r) => r.values?.[metric]);
   const numbers = ys.filter((v): v is number => v != null);
   const low = Math.min(...numbers),
@@ -198,230 +187,204 @@ function RangePanel({
   );
   return (
     <>
-      <div className="rangeFields">
-        <label>
-          変化させる条件
-          <select value={axis} onChange={(e) => change(e.target.value as Axis)}>
-            {Object.entries(axes).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          下限
-          <input
-            type="number"
-            step="any"
-            value={lower}
-            onChange={(e) => {
-              min(e.target.value);
-              pick(undefined);
-            }}
-          />
-        </label>
-        <label>
-          上限
-          <input
-            type="number"
-            step="any"
-            value={upper}
-            onChange={(e) => {
-              max(e.target.value);
-              pick(undefined);
-            }}
-          />
-        </label>
-        <label>
-          点数
-          <select
-            aria-label="点数"
-            value={count}
-            onChange={(e) => {
-              size(+e.target.value);
-              pick(undefined);
-            }}
-          >
-            {[5, 9, 17, 33].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          表示指標
-          <select
-            value={metric}
-            onChange={(e) => show(e.target.value as Metric)}
-          >
-            {Object.entries(metrics).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {!valid ? (
-        <p role="alert">
-          下限は上限より小さく、速度と回転は正の値にしてください。
-        </p>
-      ) : failure ? (
-        <p role="alert">{failure}</p>
-      ) : rows.length !== count ? (
-        <p role="status">
-          計算中 {rows.length} / {count}
-        </p>
-      ) : (
-        <>
-          {numbers.length ? (
-            <div
-              className="plot curvePlot"
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                pick(
-                  Math.max(
-                    0,
-                    Math.min(
-                      count - 1,
-                      Math.round(
-                        ((e.clientX - r.left) / r.width) * (count - 1),
+      <section className="card sweep">
+        <div className="curveTitle">
+          <h2>
+            <ChartSpline size={18} />
+            {name}と{metrics[metric].split(" ")[0]}の関係
+          </h2>
+          <label>
+            表示指標
+            <select
+              value={metric}
+              onChange={(e) => show(e.target.value as Metric)}
+            >
+              {Object.entries(metrics).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="sweepSummary">
+          <b>
+            {name} {lower} 〜 {upper} {unit} · {count} 点
+          </b>
+          <span>
+            <b>固定条件</b>{" "}
+            {(Object.keys(axes) as Axis[])
+              .filter((k) => k !== axis)
+              .map((k) => axes[k][0] + " " + design[k] + " " + axes[k][1])
+              .join("　")}
+            {"　"}ρ {Number(design.rho.toPrecision(5))} kg/m³
+          </span>
+        </div>
+        {failure ? (
+          <p role="alert">{failure}</p>
+        ) : rows.length !== count ? (
+          <p className="curveProgress" role="status">
+            計算中 {rows.length} / {count}
+          </p>
+        ) : (
+          <>
+            {numbers.length ? (
+              <div
+                className="plot curvePlot"
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  pick(
+                    Math.max(
+                      0,
+                      Math.min(
+                        count - 1,
+                        Math.round(
+                          ((e.clientX - r.left) / r.width) * (count - 1),
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }}
-            >
-              {(high === low ? [0] : [0, 1, 2, 3, 4]).map((i) => (
-                <div
-                  key={i}
-                  className="hgrid"
-                  style={{ top: y(high - ((high - low) * i) / 4) + "%" }}
-                >
-                  <span>{fmt(high - ((high - low) * i) / 4)}</span>
-                </div>
-              ))}
-              {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="vgrid" style={{ left: i * 25 + "%" }}>
-                  <span>{fmt(lo + ((hi - lo) * i) / 4)}</span>
-                </div>
-              ))}
-              <svg
-                width="100%"
-                height="100%"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
+                  );
+                }}
               >
-                <path
-                  d={ys
-                    .map((v, i) =>
-                      v == null
-                        ? ""
-                        : (ys[i - 1] == null ? "M" : "L") + x(i) + " " + y(v),
-                    )
-                    .join(" ")}
-                  vectorEffect="non-scaling-stroke"
-                  fill="none"
-                  stroke="#00897d"
-                  strokeWidth="2.5"
-                />
-              </svg>
-              <div
-                className="cursorLine"
-                style={{ left: x(index) + "%", top: 0 }}
-              />
-              {ys.map((v, i) =>
-                v == null ? null : (
-                  <b
+                {(high === low ? [0] : [0, 1, 2, 3, 4]).map((i) => (
+                  <div
                     key={i}
-                    className={i === index ? "chosen" : ""}
-                    style={{
-                      left: x(i) + "%",
-                      top: y(v) + "%",
-                      background: rows[i].values?.limited
-                        ? "#bc690c"
-                        : "#00897d",
-                    }}
+                    className="hgrid"
+                    style={{ top: y(high - ((high - low) * i) / 4) + "%" }}
+                  >
+                    <span>{fmt(high - ((high - low) * i) / 4)}</span>
+                  </div>
+                ))}
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="vgrid" style={{ left: i * 25 + "%" }}>
+                    <span>{fmt(lo + ((hi - lo) * i) / 4)}</span>
+                  </div>
+                ))}
+                <svg
+                  width="100%"
+                  height="100%"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d={ys
+                      .map((v, i) =>
+                        v == null
+                          ? ""
+                          : (ys[i - 1] == null ? "M" : "L") + x(i) + " " + y(v),
+                      )
+                      .join(" ")}
+                    vectorEffect="non-scaling-stroke"
+                    fill="none"
+                    stroke="#00897d"
+                    strokeWidth="2.5"
                   />
-                ),
+                </svg>
+                <div
+                  className="cursorLine"
+                  style={{ left: x(index) + "%", top: 0 }}
+                />
+                {ys.map((v, i) =>
+                  v == null ? null : (
+                    <b
+                      key={i}
+                      className={i === index ? "chosen" : ""}
+                      style={{
+                        left: x(i) + "%",
+                        top: y(v) + "%",
+                        background: rows[i].values?.limited
+                          ? "#bc690c"
+                          : "#00897d",
+                      }}
+                    />
+                  ),
+                )}
+              </div>
+            ) : (
+              <p>この範囲では指標を表示できません。</p>
+            )}
+            <div className="axis">
+              {name}（{unit}） · グラフまたはスライダーで点を選択
+            </div>
+            <input
+              type="range"
+              aria-label="性能曲線の評価点"
+              min={0}
+              max={count - 1}
+              value={index}
+              onChange={(e) => pick(+e.target.value)}
+            />
+            <div className="sample">
+              <span>
+                選択点 {index + 1} / {count}
+              </span>
+              <strong>
+                {fmt(sample.design[axis])} {unit}
+              </strong>
+              {value ? (
+                <span>
+                  {metrics[metric].split(" ")[0]}{" "}
+                  {value[metric] == null
+                    ? "—"
+                    : fmt(value[metric]!) +
+                      " " +
+                      (metric === "CT" || metric === "CP"
+                        ? ""
+                        : metrics[metric].split(" ")[1])}
+                </span>
+              ) : (
+                <span role="alert">{sample.error}</span>
+              )}
+              <Button
+                disabled={!selected}
+                onClick={() => selected && apply(selected)}
+              >
+                この点を単点解析へ
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => exportCurve(base.name, rows)}
+              >
+                <Download />
+                曲線 CSV
+              </Button>
+            </div>
+            <div className="curveNotes">
+              {value && (
+                <span>
+                  設計点からの動力差{" "}
+                  <b>{signed(value.power - base.result.power, 1)} W</b>
+                </span>
+              )}
+              {best >= 0 && (
+                <button onClick={() => pick(best)}>
+                  最高効率の点を選択{"　"}
+                  {rows[best].values?.efficiency?.toFixed(2)} %
+                  {rows[best].values?.limited ? "（制限あり）" : ""}
+                </button>
               )}
             </div>
-          ) : (
-            <p>この範囲では指標を表示できません。</p>
-          )}
-          <input
-            type="range"
-            aria-label="性能曲線の評価点"
-            min={0}
-            max={count - 1}
-            value={index}
-            onChange={(e) => pick(+e.target.value)}
-          />
-          <div className="sample">
-            <strong>
-              {fmt(sample.design[axis])} {axes[axis].split(" ")[1]}
-            </strong>
-            {value ? (
-              <>
-                <span>
-                  効率{" "}
-                  {value.efficiency == null
-                    ? "—"
-                    : value.efficiency.toFixed(2) + " %"}
-                </span>
-                <span>推力 {value.thrust.toFixed(2)} N</span>
-                <span>軸動力 {value.power.toFixed(1)} W</span>
-                {!["power", "thrust", "efficiency"].includes(metric) && (
-                  <span>
-                    {metrics[metric]} {fmt(value[metric]!)}
-                  </span>
-                )}
-              </>
-            ) : (
-              sample.error
+            {limited > 0 && (
+              <p>
+                橙色は翼型データの制限・外挿を含む点です（{limited} / {count}{" "}
+                点）。
+              </p>
             )}
-            <Button
-              disabled={!value || disabled}
-              onClick={() => apply(sample.design)}
-            >
-              この点で解析
-            </Button>
-            <Button
-              variant="outline"
-              disabled={disabled}
-              onClick={() => exportCurve(base.name, rows)}
-            >
-              <Download />
-              曲線 CSV
-            </Button>
-          </div>
-          <div className="curveNotes">
-            {value && (
-              <span>
-                設計点からの動力差{" "}
-                <b>{signed(value.power - base.result.power, 1)} W</b>
-              </span>
+            {numbers.length < count && (
+              <p>
+                計算失敗または指標が未定義の {count - numbers.length}{" "}
+                点は線を切って表示します。
+              </p>
             )}
-            {best >= 0 && (
-              <button onClick={() => pick(best)}>
-                計算した点の最高効率へ　
-                {rows[best].values?.efficiency?.toFixed(2)} %
-                {rows[best].values?.limited ? "（制限あり）" : ""}
-              </button>
-            )}
-          </div>
-          {limited > 0 && (
-            <p>
-              橙色は翼型データの制限・外挿を含む点です（{limited} / {count}{" "}
-              点）。
-            </p>
-          )}
-          {numbers.length < count && (
-            <p>
-              計算失敗または指標が未定義の {count - numbers.length}{" "}
-              点は線を切って表示します。
-            </p>
-          )}
+          </>
+        )}
+      </section>
+      {selected && rows.length === count && (
+        <>
+          <h2 className="selectedTitle">
+            選択点の詳細　{name} {fmt(selected.design[axis])} {unit}
+          </h2>
+          {children(selected)}
         </>
       )}
     </>

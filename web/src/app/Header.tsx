@@ -16,6 +16,7 @@ const tabs = [
 ] as const;
 export function Header({
   mode,
+  range,
   current,
   busy,
   changeMode,
@@ -67,7 +68,7 @@ export function Header({
                 ? "解析結果は一時表示"
                 : "ブラウザ内に保存"}
         </span>
-        {!compare && (
+        {!compare && !range && (
           <Button
             variant="outline"
             className="export"
@@ -91,7 +92,9 @@ export function Header({
             : compare
               ? "比較する案を選択"
               : performance
-                ? "解析条件を編集"
+                ? range
+                  ? "範囲・固定条件を編集"
+                  : "解析条件を編集"
                 : "設計条件を編集"}
         </Button>
       </div>

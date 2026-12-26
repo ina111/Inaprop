@@ -26,14 +26,6 @@
   margin: 0;
   max-width: 190px;
 }
-.rangeFields {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 0.8fr 1.6fr;
-  gap: 10px;
-}
-.rangeFields label {
-  min-width: 0;
-}
 .curvePlot {
   margin: 25px 25px 32px 54px;
   height: 172px;
@@ -98,23 +90,8 @@
   .sample button:first-of-type {
     margin-left: 0;
   }
-  .rangeFields {
-    grid-template-columns: 1.6fr 1fr 1fr 0.9fr;
-  }
-  .rangeFields label:last-child {
-    grid-column: span 2;
-  }
 }
 @media (max-width: 600px) {
-  .rangeFields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .rangeFields label:last-child {
-    grid-column: span 2;
-  }
-  .rangeFields label:nth-child(4) {
-    grid-area: 1/2;
-  }
   .sweep {
     padding: 14px;
   }
@@ -130,10 +107,13 @@
   }
   .sample {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: auto auto;
     font-size: 12px;
     gap: 9px;
     padding: 8px;
+  }
+  .sample button:first-of-type {
+    grid-column: 1;
   }
   .sample button {
     padding: 0 4px;
@@ -164,4 +144,127 @@
 }
 .sweep p:last-child {
   margin-bottom: 0;
+}
+.analysisModes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #e9eff3;
+}
+.analysisModes button {
+  font-size: 13px;
+  color: #435974;
+  border-radius: 7px;
+  font-weight: 600;
+  height: 36px;
+}
+.analysisModes button[aria-pressed="true"] {
+  color: white;
+  background: #05796f;
+}
+.sweepFields {
+  margin-bottom: 15px;
+  background: #edf7f6;
+  padding: 12px;
+  border-radius: 10px;
+}
+.sweepFields .inputs {
+  margin-bottom: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.sweepFields select {
+  padding-left: 7px;
+  padding-right: 20px;
+  background-position: right 5px center;
+  font-size: 13px;
+}
+.sweepFields small {
+  color: #016c64;
+}
+.rangeTag {
+  margin-left: auto;
+  background: #dbf3ed;
+  color: #007669;
+}
+.sweepSummary,
+.pointHeading {
+  display: flex;
+  gap: 9px 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pointHeading {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.sweepSummary {
+  color: #475c71;
+  font-size: 12px;
+}
+.sweepSummary b {
+  color: #006d63;
+  border-radius: 5px;
+  background: #e7f6f4;
+  padding: 6px 10px;
+}
+.sweep .axis {
+  margin: 0 0 7px;
+  color: #4f637a;
+}
+.selectedTitle {
+  margin: 0 0 12px;
+}
+.sweep .curveTitle h2 {
+  font-size: 17px;
+}
+.sweep .curveTitle svg {
+  color: #00877c;
+}
+.sweep .curveTitle select {
+  width: 160px;
+}
+@media (max-width: 600px) {
+  .sweep .curveTitle label {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .sweep .curveTitle h2 {
+    font-size: 15px;
+  }
+  .sweep .sample > span:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .sweep .sample button {
+    min-width: 0;
+  }
+  .sample strong {
+    text-align: right;
+  }
+  .selectedTitle {
+    font-size: 14px;
+  }
+}
+.sweepSummary span b {
+  color: #445671;
+  background: #f0f3f7;
+  padding: 5px 8px;
+  margin-right: 4px;
+}
+.curveProgress {
+  padding: 44px 0;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .heading:has(.rangeTag) h1 {
+    width: 100%;
+  }
+  .sweepSummary span {
+    line-height: 2;
+  }
+  .sweep .axis {
+    font-size: 10px;
+  }
 }

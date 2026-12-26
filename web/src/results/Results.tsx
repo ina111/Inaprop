@@ -1,11 +1,11 @@
-import { Sweep } from "./Sweep";
+import { Sweep, type Metric } from "./Sweep";
 import type { Workspace } from "../app/useWorkspace";
 import { Inspector } from "./Inspector";
 import { Button } from "../components/ui/button";
 import { ArrowRight, Copy, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
-import { hasResult, methods } from "../model";
+import { hasResult, methods, type CalculatedCase } from "../model";
 import { Charts } from "./Charts";
 import { Metrics } from "./Metrics";
 import { Comparison } from "./Comparison";
@@ -17,6 +17,9 @@ export function Results({
   pending,
   error,
   applyPoint,
+  range,
+  draft,
+  toggleRange,
   compare,
   performance,
   current,
@@ -27,6 +30,7 @@ export function Results({
   changeMode,
   createCopy,
 }: Workspace["results"]) {
+  const [metric, showMetric] = useState<Metric>("efficiency");
   const [fraction, choose] = useState(0.75);
   const pts = current.result?.points ?? [];
   const index = pts.reduce(
@@ -53,130 +57,187 @@ export function Results({
           {!compare && (
             <>
               <span className="method">{methods[current.design.method]}</span>
-              <span
-                className={
-                  "status " +
-                  (dirty || pending || error || !output.result ? "pending" : "")
-                }
-              >
-                {error ? (
-                  <TriangleAlert size={15} />
-                ) : pending ? (
-                  <LoaderCircle size={15} className="animate-spin" />
-                ) : (
-                  <CheckCircle2 size={15} />
-                )}
-                {error
-                  ? output.result
-                    ? "前回の結果を表示中"
-                    : "入力を確認"
-                  : pending
-                    ? "自動計算中"
-                    : performance
-                      ? "固定形状の解析値"
-                      : "計算済み"}
-              </span>
+              {range ? (
+                <span className="method rangeTag">範囲解析</span>
+              ) : (
+                <span
+                  className={
+                    "status " +
+                    (dirty || pending || error || !output.result
+                      ? "pending"
+                      : "")
+                  }
+                >
+                  {error ? (
+                    <TriangleAlert size={15} />
+                  ) : pending ? (
+                    <LoaderCircle size={15} className="animate-spin" />
+                  ) : (
+                    <CheckCircle2 size={15} />
+                  )}
+                  {error
+                    ? output.result
+                      ? "前回の結果を表示中"
+                      : "入力を確認"
+                    : pending
+                      ? "自動計算中"
+                      : performance
+                        ? "固定形状の解析値"
+                        : "計算済み"}
+                </span>
+              )}
             </>
           )}
         </div>
         {!compare && error && <p className="limit">{error}</p>}
-        {!compare && (
-          <div className="conditions">
-            <span>Ø {(2 * d.radius).toFixed(2)} m</span>
-            <span>{d.blades} 枚翼</span>
-            <span>{d.speed} m/s</span>
-            <span>{d.rpm} rpm</span>
-            <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>
-            <span>
-              {d.method === "NAL"
-                ? "FX63-137"
-                : d.polar
-                  ? d.polarName + (d.catalogThickness ? "（推定）" : "")
-                  : "翼型近似式"}
-            </span>
-          </div>
-        )}
-        {compare && !items.length ? (
-          <p>比較する案を選択してください。</p>
-        ) : !compare && !output.result ? (
-          <p>{pending ? "計算しています…" : "設計条件を確認してください。"}</p>
+        {range && hasResult(current) ? (
+          error ? null : (
+            <Sweep
+              key={JSON.stringify([
+                current.id,
+                range,
+                draft.speed,
+                draft.pitch,
+                draft.rpm,
+                draft.nu,
+                draft.rho,
+                draft.narrowBucket,
+              ])}
+              metric={metric}
+              show={showMetric}
+              base={current}
+              design={draft}
+              range={range}
+              apply={applyPoint}
+            >
+              {(selected) => (
+                <>
+                  <Metrics item={selected} base={current} />
+                  <Limit output={selected} />
+                  <Comparison items={[current, selected]} compare={false} />
+                  <Charts items={[current, selected]} />
+                </>
+              )}
+            </Sweep>
+          )
         ) : (
           <>
-            {!compare && hasResult(output) && (
-              <>
-                <Metrics
-                  item={output}
-                  base={
-                    performance && analysis && hasResult(current)
-                      ? current
-                      : undefined
-                  }
-                />
-                {!performance && (
-                  <div className="geometry">
-                    <Suspense fallback={<div className="preview" />}>
-                      <Preview item={output} point={pts[index]} />
-                    </Suspense>
-                    <Inspector item={output} index={index} set={pick} />
-                  </div>
-                )}
-                {output.result.limited > 0 && (
-                  <p className="limit" role="status">
-                    <TriangleAlert size={15} />
-                    {output.result.limited} 断面で
-                    {output.design.method === "NAL"
-                      ? "付録Bの表の範囲外です。Re は5万〜35万まで線形外挿し、迎角は−19°〜24°に制限します。"
-                      : output.design.polar
-                        ? output.result.extrapolated > 0
-                          ? `ポーラの範囲外です。うち ${output.result.extrapolated} 断面の迎角を Viterna 式で外挿しました。Re 範囲外では端の値を使用します。`
-                          : "ポーラの Re または迎角が範囲外です。端の値を使用しました。"
-                        : "近似式の Cl 上下限または Re 下限（10,000）を適用しました。"}
-                  </p>
-                )}
-              </>
-            )}
-            {performance && hasResult(current) && (
-              <Sweep
-                key={current.id}
-                base={current}
-                design={output.design}
-                disabled={dirty || pending || !!error}
-                apply={applyPoint}
-              />
-            )}
-            {(compare || performance) && (
-              <Comparison items={items} compare={compare} />
-            )}
-            {compare && items.length === 1 && (
-              <div className="compareHelp">
-                設計案を複製して条件を変えると、差を確認できます。
-                <Button variant="outline" onClick={createCopy}>
-                  <Copy />
-                  別案を作成
+            {performance && (
+              <div className="pointHeading">
+                <h2>単点解析</h2>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={dirty || pending || !!error}
+                  onClick={toggleRange}
+                >
+                  範囲解析で比較
+                  <ArrowRight />
                 </Button>
               </div>
             )}
-            <Charts
-              items={items}
-              station={compare || performance ? undefined : index}
-              pick={compare || performance ? undefined : pick}
-            />
-            {!performance && !compare && (
-              <Button
-                disabled={dirty || pending || !!error}
-                onClick={() => changeMode("analysis")}
-              >
-                この形状で性能を調べる
-                <ArrowRight />
-              </Button>
+            {!compare && (
+              <div className="conditions">
+                <span>Ø {(2 * d.radius).toFixed(2)} m</span>
+                <span>{d.blades} 枚翼</span>
+                <span>{d.speed} m/s</span>
+                <span>{d.rpm} rpm</span>
+                {performance && <span>取付角増分 {d.pitch}°</span>}
+                <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>
+                <span>
+                  {d.method === "NAL"
+                    ? "FX63-137"
+                    : d.polar
+                      ? d.polarName + (d.catalogThickness ? "（推定）" : "")
+                      : "翼型近似式"}
+                </span>
+              </div>
             )}
-            <p>
-              3D 表示の断面とハブは模式図です。推力が負または軸動力が 0
-              以下の場合は推進効率を表示しません。
-            </p>
+            {compare && !items.length ? (
+              <p>比較する案を選択してください。</p>
+            ) : !compare && !output.result ? (
+              <p>
+                {pending ? "計算しています…" : "設計条件を確認してください。"}
+              </p>
+            ) : (
+              <>
+                {!compare && hasResult(output) && (
+                  <>
+                    <Metrics
+                      item={output}
+                      base={
+                        performance && analysis && hasResult(current)
+                          ? current
+                          : undefined
+                      }
+                    />
+                    {!performance && (
+                      <div className="geometry">
+                        <Suspense fallback={<div className="preview" />}>
+                          <Preview item={output} point={pts[index]} />
+                        </Suspense>
+                        <Inspector item={output} index={index} set={pick} />
+                      </div>
+                    )}
+                    <Limit output={output} />
+                  </>
+                )}
+                {(compare || performance) && (
+                  <Comparison items={items} compare={compare} />
+                )}
+                {compare && items.length === 1 && (
+                  <div className="compareHelp">
+                    設計案を複製して条件を変えると、差を確認できます。
+                    <Button variant="outline" onClick={createCopy}>
+                      <Copy />
+                      別案を作成
+                    </Button>
+                  </div>
+                )}
+                <Charts
+                  items={items}
+                  station={compare || performance ? undefined : index}
+                  pick={compare || performance ? undefined : pick}
+                />
+                {!performance && !compare && (
+                  <Button
+                    disabled={dirty || pending || !!error}
+                    onClick={() => changeMode("analysis")}
+                  >
+                    この形状で性能を調べる
+                    <ArrowRight />
+                  </Button>
+                )}
+                <p>
+                  3D 表示の断面とハブは模式図です。推力が負または軸動力が 0
+                  以下の場合は推進効率を表示しません。
+                </p>
+              </>
+            )}
           </>
-        )}
+        )}{" "}
       </div>
     </main>
+  );
+}
+
+function Limit({ output }: { output: CalculatedCase }) {
+  return (
+    <>
+      {" "}
+      {output.result.limited > 0 && (
+        <p className="limit" role="status">
+          <TriangleAlert size={15} />
+          {output.result.limited} 断面で
+          {output.design.method === "NAL"
+            ? "付録Bの表の範囲外です。Re は5万〜35万まで線形外挿し、迎角は−19°〜24°に制限します。"
+            : output.design.polar
+              ? output.result.extrapolated > 0
+                ? `ポーラの範囲外です。うち ${output.result.extrapolated} 断面の迎角を Viterna 式で外挿しました。Re 範囲外では端の値を使用します。`
+                : "ポーラの Re または迎角が範囲外です。端の値を使用しました。"
+              : "近似式の Cl 上下限または Re 下限（10,000）を適用しました。"}
+        </p>
+      )}
+    </>
   );
 }
