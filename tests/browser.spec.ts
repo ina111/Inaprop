@@ -1,5 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+// A stable root gutter can occupy part of the 390px viewport.
+async function expectNoHorizontalOverflow(page: Page) {
+  const widths = await page.evaluate(() => ({
+    available: document.documentElement.getBoundingClientRect().width,
+    body: document.body.scrollWidth,
+    page: document.documentElement.scrollWidth,
+  }));
+  expect(widths.body).toBe(widths.available);
+  expect(widths.page).toBe(widths.available);
+}
 test("Wasm design, export, compare and analysis", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".metric strong")).toHaveText([
@@ -53,7 +63,7 @@ test("small screen, validation and BEM", async ({ page }) => {
   ]);
   await page.getByText("表", { exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(50);
-  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390);
+  await expectNoHorizontalOverflow(page);
 });
 test("custom sections and multi-blade momentum design", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
@@ -276,9 +286,7 @@ test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
     Number(point[6]).toFixed(2),
   );
   await expect(page.locator(".comparison tbody tr")).toHaveCount(2);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    390,
-  );
+  await expectNoHorizontalOverflow(page);
   await page.getByText("設計", { exact: true }).first().click();
   await expect(page.locator(".conditions")).toContainText("120 rpm");
 });

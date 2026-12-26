@@ -82,3 +82,16 @@ main {
 .mobileBar {
   display: none;
 }
+
+/* Reserve space on the element that scrolls, once per viewport width. */
+@media (width > 760px) {
+  aside,
+  main {
+    scrollbar-gutter: stable;
+  }
+}
+@media (width <= 760px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}

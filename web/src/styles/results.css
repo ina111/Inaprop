@@ -124,6 +124,7 @@ i {
   white-space: nowrap;
 }
 .scroll {
+  scrollbar-gutter: stable;
   overflow: auto;
   max-height: 60vh;
   margin-bottom: 15px;
