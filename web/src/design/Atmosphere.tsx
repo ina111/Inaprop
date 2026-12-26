@@ -142,7 +142,10 @@ export function Atmosphere({ draft: d, edit, invalid }: Props) {
         </>
       )}
       {mode !== "direct" && (
-        <div className="airReadout">
+        <details className="airReadout">
+          <summary>
+            適用中の物性値 <small>ρ {Number(d.rho.toPrecision(5))}</small>
+          </summary>
           <b>
             <LockKeyhole size={12} />
             {fixed
@@ -170,12 +173,12 @@ export function Atmosphere({ draft: d, edit, invalid }: Props) {
               <dd>{d.nu.toExponential(4)} m²/s</dd>
             </dl>
           )}
-        </div>
-      )}
-      {fixed && (
-        <p>
-          気温・気圧は参考値です。高度を編集するまで規定の密度と動粘性係数を使います。
-        </p>
+          {fixed && (
+            <p>
+              気温・気圧は参考値です。高度を編集するまで規定の密度と動粘性係数を使います。
+            </p>
+          )}
+        </details>
       )}
     </section>
   );

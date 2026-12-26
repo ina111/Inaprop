@@ -13,7 +13,7 @@ export function DesignForm({
   current,
   draft,
   edit,
-  rename,
+
   invalid,
   performance,
 }: Workspace["sidebar"]["form"]) {
@@ -53,14 +53,6 @@ export function DesignForm({
             設計条件
           </h2>
           <div className="inputs">
-            <label className="wide">
-              設計名
-              <input
-                value={current.name}
-                maxLength={50}
-                onChange={(e) => rename(e.target.value)}
-              />
-            </label>
             <label className="wide">
               設計手法
               <select
@@ -105,13 +97,16 @@ export function DesignForm({
               </div>
             )}
             {draft.method !== "NAL" && (
-              <p className="wide methodHelp">
-                {draft.method === "Harada"
-                  ? "後流の渦を考慮し、指定動力で推力を最大化。"
-                  : draft.method === "Larrabee"
-                    ? "軽負荷を仮定した設計。性能解析は BEM を使用。"
-                    : "翼素運動量法で、誘導損失を抑える翼形状を設計。"}
-              </p>
+              <details className="wide methodDetails">
+                <summary>手法の説明</summary>
+                <p className="methodHelp">
+                  {draft.method === "Harada"
+                    ? "後流の渦を考慮し、指定動力で推力を最大化。"
+                    : draft.method === "Larrabee"
+                      ? "軽負荷を仮定した設計。性能解析は BEM を使用。"
+                      : "翼素運動量法で、誘導損失を抑える翼形状を設計。"}
+                </p>
+              </details>
             )}
             {field("blades", "翼枚数", "枚")}
             {field("power", "入力動力", "W")}

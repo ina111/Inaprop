@@ -1,0 +1,184 @@
+.cadDialog {
+  margin: auto;
+  max-width: calc(100vw - 24px);
+  max-height: 92dvh;
+  width: 885px;
+  border-radius: 16px;
+  color: #162339;
+  box-shadow: 0 20px 80px #07182945;
+  overscroll-behavior: contain;
+}
+.cadDialog::backdrop {
+  background: #0c2033a3;
+  backdrop-filter: blur(3px);
+}
+.cadHead,
+.cadFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  position: sticky;
+  z-index: 3;
+  padding: 13px 22px;
+}
+.cadHead {
+  top: 0;
+  border-bottom: 1px solid #dee6ed;
+}
+.cadHead h2 {
+  font-size: 18px;
+}
+.cadHead h2 svg {
+  color: #007d73;
+  width: 20px;
+}
+.cadFoot {
+  bottom: 0;
+  border-top: 1px solid #dee6ed;
+  color: #52667d;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.cadFoot [role="alert"] {
+  margin: 0;
+}
+.cadBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 25px;
+  padding: 21px 23px;
+}
+.cadFields {
+  min-width: 0;
+}
+.cadFields > label,
+.cadFields .inputs {
+  display: block;
+  margin: 11px 0 0;
+}
+.cadFields .inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cadFormats {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  background: #eaf0f4;
+  border-radius: 9px;
+  margin: 8px 0;
+}
+.cadFormats button {
+  flex: auto;
+  font-size: 12px;
+  min-height: 34px;
+  font-weight: 600;
+  border-radius: 6px;
+  color: #465971;
+}
+.cadFormats button[aria-pressed="true"] {
+  color: white;
+  background: #007d73;
+}
+.cadFields p {
+  margin: 0 0 12px;
+}
+.cadView h3 {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.cadStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #455d75;
+}
+.cadView .preview:not(:fullscreen) {
+  height: 278px;
+  min-height: 0;
+}
+.cadView .viewerHint {
+  display: none;
+}
+.cadView .preview:not(:fullscreen) .viewAngles {
+  left: auto;
+  right: 12px;
+  transform: none;
+}
+.cadWarning {
+  padding: 9px 12px;
+  color: #94540a;
+  background: #fff6e6;
+  border-radius: 8px;
+}
+@media (max-width: 760px) {
+  .cadBody {
+    display: block;
+    padding: 14px;
+  }
+  .cadHead,
+  .cadFoot {
+    padding: 10px 14px;
+  }
+  .cadView .preview:not(:fullscreen) {
+    height: 210px;
+  }
+  .cadView h3 {
+    margin-top: 8px;
+  }
+  .cadFoot {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cadFoot button {
+    width: 100%;
+  }
+  .cadView .viewerTitle svg {
+    display: none;
+  }
+  .cadView .viewAngles button {
+    padding: 5px;
+  }
+}
+.datControls {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+}
+.datControls input[type="file"] {
+  padding: 5px;
+  font-size: 11px;
+  height: auto;
+}
+.datControls input::file-selector-button {
+  background: #e6f6f3;
+  color: #00766d;
+  cursor: pointer;
+  border-radius: 5px;
+  padding: 6px;
+}
+.datControls button {
+  flex: none;
+  font-size: 12px;
+  color: #006f63;
+  padding-bottom: 10px;
+}
+.datOptions summary {
+  height: 38px;
+  color: #006c63;
+  font-size: 12px;
+}
+.datOptions summary:before {
+  content: "＋";
+}
+.datOptions[open] summary:before {
+  content: "−";
+}
+.cadView small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

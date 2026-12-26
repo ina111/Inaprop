@@ -2,13 +2,16 @@ import { Sweep, type Metric } from "./Sweep";
 import type { Workspace } from "../app/useWorkspace";
 import { Inspector } from "./Inspector";
 import { Button } from "../components/ui/button";
-import { ArrowRight, Copy, TriangleAlert } from "lucide-react";
+import { ArrowRight, Copy, TriangleAlert, Box } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
 import { hasResult, methods, type CalculatedCase } from "../model";
 import { Charts } from "./Charts";
 import { Metrics } from "./Metrics";
 import { Comparison } from "./Comparison";
+const CadExport = lazy(() =>
+  import("../cad/CadExport").then((m) => ({ default: m.CadExport })),
+);
 const Preview = lazy(() =>
   import("../preview/Preview").then((m) => ({ default: m.Preview })),
 );
@@ -30,6 +33,8 @@ export function Results({
   changeMode,
   createCopy,
 }: Workspace["results"]) {
+  const [details, expand] = useState(false);
+  const [cad, setCad] = useState(false);
   const [metric, showMetric] = useState<Metric>("efficiency");
   const [fraction, choose] = useState(0.75);
   const pts = current.result?.points ?? [];
@@ -86,6 +91,27 @@ export function Results({
                         : "計算済み"}
                 </span>
               )}
+              {!performance && hasResult(current) && (
+                <div className="designActions">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={dirty || pending || !!error}
+                    onClick={() => changeMode("analysis")}
+                  >
+                    性能を調べる
+                    <ArrowRight />
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={dirty || pending || !!error}
+                    onClick={() => setCad(true)}
+                  >
+                    <Box />
+                    CAD 出力
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -136,6 +162,15 @@ export function Results({
                 </Button>
               </div>
             )}
+            {!compare && !performance && hasResult(current) && (
+              <>
+                {cad && (
+                  <Suspense fallback={<p>CAD を準備中…</p>}>
+                    <CadExport item={current} close={() => setCad(false)} />
+                  </Suspense>
+                )}
+              </>
+            )}
             {!compare && (
               <div className="conditions">
                 <span>Ø {(2 * d.radius).toFixed(2)} m</span>
@@ -143,7 +178,7 @@ export function Results({
                 <span>{d.speed} m/s</span>
                 <span>{d.rpm} rpm</span>
                 {performance && <span>取付角増分 {d.pitch}°</span>}
-                <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>
+                {details && <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>}
                 <span>
                   {d.method === "NAL"
                     ? "FX63-137"
@@ -151,6 +186,13 @@ export function Results({
                       ? d.polarName + (d.catalogThickness ? "（推定）" : "")
                       : "翼型近似式"}
                 </span>
+                <button
+                  className="detailToggle"
+                  aria-expanded={details}
+                  onClick={() => expand(!details)}
+                >
+                  {details ? "詳細を閉じる" : "詳細指標"}
+                </button>
               </div>
             )}
             {compare && !items.length ? (
@@ -164,6 +206,7 @@ export function Results({
                 {!compare && hasResult(output) && (
                   <>
                     <Metrics
+                      details={details}
                       item={output}
                       base={
                         performance && analysis && hasResult(current)
@@ -199,23 +242,10 @@ export function Results({
                   station={compare || performance ? undefined : index}
                   pick={compare || performance ? undefined : pick}
                 />
-                {!performance && !compare && (
-                  <Button
-                    disabled={dirty || pending || !!error}
-                    onClick={() => changeMode("analysis")}
-                  >
-                    この形状で性能を調べる
-                    <ArrowRight />
-                  </Button>
-                )}
-                <p>
-                  3D 表示の断面とハブは模式図です。推力が負または軸動力が 0
-                  以下の場合は推進効率を表示しません。
-                </p>
               </>
             )}
           </>
-        )}{" "}
+        )}
       </div>
     </main>
   );
@@ -224,7 +254,6 @@ export function Results({
 function Limit({ output }: { output: CalculatedCase }) {
   return (
     <>
-      {" "}
       {output.result.limited > 0 && (
         <p className="limit" role="status">
           <TriangleAlert size={15} />

@@ -83,6 +83,7 @@ test("custom sections and multi-blade momentum design", async ({ page }) => {
     "250.00",
     "90.92",
   ]);
+  await page.getByText("詳細グラフを表示", { exact: false }).click();
   await expect(
     page.locator(".chart").filter({ hasText: "循環" }).locator("polyline"),
   ).toBeVisible();
@@ -117,6 +118,7 @@ test("restores v1 designs and keeps drafts separate from saved results", async (
   await expect(page.getByText("前回の結果を表示中")).toBeVisible();
   await page.getByRole("button", { name: "変更を戻す" }).click();
   await expect(page.getByLabel("回転数")).toHaveValue("120");
+  await page.getByTitle("名前を変更").click();
   await page.getByLabel("設計名").fill("保存確認");
   await page.getByLabel("回転数").fill("-1");
   await page.reload();
@@ -425,4 +427,60 @@ test("range and single-point inputs never compete, metric and range survive edit
   await page.getByText("範囲解析で比較").click();
   await expect(page.getByLabel("下限", { exact: true })).toHaveValue("-2");
   await expect(page.locator(".sample strong")).toHaveText("0.5 °");
+});
+
+test("inspect flight direction, optional metrics and CAD downloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await expect(page.locator(".chart")).toHaveCount(2);
+  await expect(page.locator(".subMetric")).toHaveCount(0);
+  await page.getByText("詳細指標", { exact: true }).click();
+  await expect(page.locator(".subMetric")).toHaveCount(4);
+  await page.getByText("正面", { exact: true }).click();
+  await expect(page.locator(".flightLabel")).toContainText("手前");
+  await page.getByText("側面", { exact: true }).click();
+  await expect(page.locator(".flightLabel")).toHaveText("進行方向");
+  await page.getByRole("button", { name: "CAD 出力" }).click();
+  const modal = page.getByRole("dialog");
+  await expect(modal).toBeVisible();
+  await modal.getByLabel("翼弦の基準位置").fill("110");
+  await expect(modal.getByText("STEP を保存")).toBeDisabled();
+  await modal.getByLabel("翼弦の基準位置").fill("45");
+  const download = async (name: string) => {
+    const got = page.waitForEvent("download");
+    await modal.getByText(name + " を保存", { exact: true }).click();
+    return readFile(await (await got).path());
+  };
+  const step = (await download("STEP")).toString();
+  expect(step).toContain("ISO-10303-21");
+  expect(step).toContain("MANIFOLD_SOLID_BREP");
+  await modal.getByText("STL", { exact: true }).click();
+  const binary = await download("STL");
+  expect(binary.length).toBe(84 + binary.readUInt32LE(80) * 50);
+  await modal.getByText("DXF", { exact: true }).click();
+  const dxf = (await download("DXF")).toString();
+  expect(dxf).toContain("B1_LE");
+  expect(dxf).toContain("B1_TE");
+  await modal.getByText("XYZ CSV", { exact: true }).click();
+  await modal.getByLabel("出力する翼").selectOption("all");
+  await modal.getByLabel("正面（+Z 側）から見た回転方向").selectOption("cw");
+  await modal.getByText("詳細 · 翼型座標の差し替え").click();
+  const load = (text: string) =>
+    modal
+      .getByLabel("翼型座標（任意）")
+      .setInputFiles({
+        name: "example.dat",
+        mimeType: "text/plain",
+        buffer: Buffer.from(text),
+      });
+  await load("invalid");
+  await expect(modal.getByRole("alert")).toBeVisible();
+  await load("Sample\n1 0\n.75 .05\n.25 .07\n0 0\n.25 -.03\n.75 -.02\n1 0");
+  await expect(modal.getByText(/適用中 · example.dat/)).toBeVisible();
+  const csv = (await download("XYZ CSV")).toString().trim().split("\r\n");
+  expect(csv).toHaveLength(9509);
+  await modal.getByLabel("閉じる").click();
+  await expect(page.locator(".metric strong").first()).toHaveText("28.08");
 });

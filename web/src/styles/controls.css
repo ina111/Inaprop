@@ -1,0 +1,225 @@
+/* Common visual language for parameter groups and result controls. */
+:root {
+  --ink: #142940;
+  --muted: #52677d;
+  --teal: #00796f;
+  --pale: #e8f6f3;
+  --line: #dce5eb;
+}
+body {
+  color: var(--ink);
+  background: #f3f6f8;
+}
+:is(.analysisModes, .airModes, .cadFormats, .switch) {
+  background: #eaf0f3;
+  gap: 3px;
+  border-radius: 9px;
+  padding: 3px;
+}
+:is(.analysisModes, .airModes, .cadFormats, .switch) button {
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+  color: #486074;
+  min-height: 32px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+:is(.analysisModes, .airModes, .cadFormats, .switch)
+  :is(button[aria-pressed="true"], button.active) {
+  color: var(--teal);
+  background: white;
+  box-shadow: 0 1px 4px #12273f21;
+}
+:is(.analysisModes, .airModes, .cadFormats) button[aria-pressed="true"] {
+  background: var(--teal);
+  color: white;
+}
+aside :is(h2, .caseTitle) {
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+aside :is(h2, .caseTitle) svg {
+  width: 16px;
+  height: 16px;
+  color: var(--teal);
+}
+.caseRow {
+  gap: 3px;
+}
+.caseRow select {
+  background-color: white;
+}
+.caseRow button {
+  width: 32px;
+  height: 34px;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.caseRow button:hover {
+  background: var(--pale);
+}
+.templates button {
+  border-color: var(--line);
+  background: white;
+  color: var(--teal);
+}
+.methodDetails {
+  border: none;
+  margin: -6px 0 -2px;
+}
+.methodDetails summary,
+.airReadout summary,
+.chartDetails,
+.detailToggle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal);
+  height: auto;
+}
+.methodDetails summary:before,
+.airReadout summary:before,
+.detailToggle:after,
+.chartDetails:after {
+  content: "";
+  display: inline-block;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  width: 6px;
+  height: 6px;
+  transform: translateY(-2px) rotate(45deg);
+}
+:is(.methodDetails, .airReadout)[open] summary:before,
+:is(.detailToggle, .chartDetails)[aria-expanded="true"]:after {
+  transform: translateY(1px) rotate(225deg);
+}
+.methodDetails p {
+  margin: 6px 0;
+}
+.airReadout {
+  background: #f3f7f8;
+  border: none;
+}
+.airReadout summary small {
+  font-size: 11px;
+}
+.airReadout b {
+  margin: 12px 0 6px;
+}
+.airReadout p {
+  margin-bottom: 0;
+}
+.heading {
+  margin-bottom: 9px;
+  gap: 10px;
+}
+.method {
+  color: #436079;
+  background: #e4ecf1;
+}
+.heading .status {
+  font-size: 12px;
+}
+.designActions,
+.detailToggle,
+.chartDetails {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.designActions button {
+  height: 35px;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.designActions button:first-child {
+  color: #245667;
+}
+.detailToggle {
+  margin-left: auto;
+  padding: 4px;
+}
+.chartDetails {
+  margin: 2px auto 20px;
+  padding: 9px 15px;
+  border-radius: 8px;
+  background: #e7efef;
+}
+.chartDetails:hover {
+  background: #d9ebe8;
+}
+.card {
+  border-color: var(--line);
+  border-radius: 12px;
+}
+.conditions {
+  margin: 0 0 12px;
+}
+.limit {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.preview {
+  border-radius: 12px;
+}
+.preview .tools button,
+.viewAngles button {
+  border-radius: 6px;
+}
+.viewAngles {
+  padding: 2px;
+  gap: 2px;
+}
+.viewAngles button[aria-pressed="true"] {
+  color: #82efde;
+  background: #3664786e;
+}
+@media (max-width: 1130px) {
+  .designActions button:first-child {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  .heading h1 {
+    font-size: 18px;
+  }
+  .heading .method {
+    font-size: 11px;
+  }
+  .designActions {
+    margin-left: auto;
+  }
+}
+@media (max-width: 660px) {
+  .heading:has(.designActions) h1 {
+    width: 100%;
+  }
+  .heading {
+    gap: 6px;
+  }
+  .designActions button {
+    font-size: 12px;
+    height: 31px;
+    padding: 0 10px;
+  }
+  .heading .status {
+    font-size: 11px;
+  }
+  .conditions .detailToggle {
+    font-size: 11px;
+  }
+  .chartDetails {
+    font-size: 11px;
+  }
+  .conditions span {
+    font-size: 11px;
+  }
+  .conditions span:last-of-type {
+    overflow-wrap: anywhere;
+    max-width: 46vw;
+  }
+}

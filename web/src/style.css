@@ -6,4 +6,6 @@
 @import "./styles/preview.css";
 @import "./styles/analysis.css";
 @import "./styles/responsive.css";
+@import "./styles/cad.css";
+@import "./styles/controls.css";
 @source "./";

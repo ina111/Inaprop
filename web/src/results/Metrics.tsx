@@ -2,9 +2,11 @@ import { Wind, Zap, Gauge, RotateCw } from "lucide-react";
 import type { CalculatedCase } from "../model";
 import { indicators, signed } from "./performance";
 export function Metrics({
+  details = false,
   item,
   base,
 }: {
+  details?: boolean;
   item: CalculatedCase;
   base?: CalculatedCase;
 }) {
@@ -69,7 +71,8 @@ export function Metrics({
                     : "—"}
                 </b>
               </div>
-            ) : (
+            ) : null}
+            {details && (
               <div className="subMetric">
                 {caption} <b>{data}</b>
               </div>

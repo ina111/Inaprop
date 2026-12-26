@@ -1,4 +1,5 @@
-import { Plane, Mountain, FolderOpen } from "lucide-react";
+import { useState } from "react";
+import { Plane, Mountain, FolderOpen, Pencil, Check } from "lucide-react";
 import { Button } from "../components/ui/button";
 import type { Workspace } from "../app/useWorkspace";
 import {
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import { DesignForm } from "./DesignForm";
 export function Sidebar(state: Workspace["sidebar"]) {
+  const [editing, setEditing] = useState(false);
   const {
     current,
     range,
@@ -38,19 +40,43 @@ export function Sidebar(state: Workspace["sidebar"]) {
         <FolderOpen size={16} /> 設計案 <small>{cases.length} 件</small>
       </div>
       <div className="caseRow">
-        <select
-          aria-label="設計案"
-          value={current.id}
-          onChange={(e) =>
-            selectCase(cases.find((c) => c.id === Number(e.target.value))!)
-          }
-        >
-          {cases.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+        {editing && !performance && !compare ? (
+          <input
+            aria-label="設計名"
+            autoFocus
+            maxLength={50}
+            value={current.name}
+            onChange={(e) => state.form.rename(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing)
+                setEditing(false);
+            }}
+          />
+        ) : (
+          <select
+            aria-label="設計案"
+            value={current.id}
+            onChange={(e) =>
+              selectCase(cases.find((c) => c.id === Number(e.target.value))!)
+            }
+          >
+            {cases.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        )}
+        {!compare && !performance && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            title={editing ? "名前を確定" : "名前を変更"}
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? <Check /> : <Pencil />}
+          </Button>
+        )}
         <Button
           variant="outline"
           size="icon"

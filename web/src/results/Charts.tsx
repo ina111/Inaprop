@@ -184,6 +184,7 @@ export function Charts({
   pick?: (n: number) => void;
 }) {
   const [relative, normalize] = useState(true);
+  const [more, expand] = useState(false);
   const [table, set] = useState(false);
   return (
     <>
@@ -251,7 +252,7 @@ export function Charts({
         ))
       ) : (
         <div className="charts">
-          {fields.map((field, i) => (
+          {fields.slice(0, more ? fields.length : 2).map((field, i) => (
             <Chart
               station={station}
               pick={pick}
@@ -263,6 +264,18 @@ export function Charts({
             />
           ))}
         </div>
+      )}
+      {!table && (
+        <button
+          type="button"
+          className="chartDetails"
+          aria-expanded={more}
+          onClick={() => expand(!more)}
+        >
+          {more
+            ? "詳細グラフを閉じる"
+            : "詳細グラフを表示（迎角・Re・揚抗力係数など）"}
+        </button>
       )}
     </>
   );
