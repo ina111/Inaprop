@@ -15,7 +15,7 @@ export const fmt = (v: number | null | undefined, n = 2) =>
 function delta(n: number) {
   return (n > 0 ? "+" : "") + n;
 }
-function changes(v: Variant) {
+export function changes(v: Variant) {
   return [
     v.chord && "翼弦 " + delta(v.chord) + "%",
     v.twist && "ねじり " + delta(v.twist) + "°",
@@ -96,15 +96,23 @@ export function exportStudy(
   );
 }
 type Props = {
+  energy: boolean;
   reports: Report[];
   p: Plan;
   selected: Report;
   select: (n: number) => void;
   name: (a: Report) => string;
 };
-export function Candidates({ reports, p, selected, select, name }: Props) {
-  const [compareWork, setWork] = useState(false);
-  const energy = compareWork && hasDemand(p);
+export function Candidates({
+  energy,
+  reports,
+  p,
+  selected,
+  select,
+  name,
+}: Props) {
+  const [graph, showGraph] = useState(false);
+  const [onlyFront, filter] = useState(false);
   const axisValue = (r: Report) => (energy ? r.energy! : r.mean!);
   const front = frontier(reports, energy),
     metric = hasDemand(p) ? "最小推力余裕 N" : "最低効率 %";
@@ -116,25 +124,19 @@ export function Candidates({ reports, p, selected, select, name }: Props) {
   return (
     <section className="studyGroup">
       <div className="studyTitle">
-        <h2>候補の比較</h2>
-        {hasDemand(p) && (
-          <label>
-            比較軸
-            <select
-              aria-label="比較軸"
-              value={energy ? "work" : "efficiency"}
-              onChange={(e) => setWork(e.target.value === "work")}
-            >
-              <option value="efficiency">総合推進効率を最大化</option>
-              <option value="work">軸仕事を最小化</option>
-            </select>
-          </label>
+        <h2>候補一覧</h2>
+        {points.length > 1 && (
+          <div className="switch viewSwitch">
+            <button aria-pressed={!graph} onClick={() => showGraph(false)}>
+              表
+            </button>
+            <button aria-pressed={graph} onClick={() => showGraph(true)}>
+              パレート図
+            </button>
+          </div>
         )}
-        <span>
-          パレート候補 {front.length} / {reports.length} 案
-        </span>
       </div>
-      {points.length > 1 && (
+      {graph && points.length > 1 ? (
         <div className="card pareto">
           <div className="studyTitle">
             <b>{metric}</b>
@@ -204,55 +206,67 @@ export function Candidates({ reports, p, selected, select, name }: Props) {
             　灰色は他案が優位、橙色は制約違反
           </div>
         </div>
+      ) : (
+        <>
+          <label className="check frontOnly">
+            <input
+              type="checkbox"
+              checked={onlyFront}
+              onChange={(e) => filter(e.target.checked)}
+            />
+            パレート候補のみ表示（{front.length} / {reports.length} 案）
+          </label>
+          <div className="studyScroll card candidateList">
+            <table aria-label="探索候補">
+              <thead>
+                <tr>
+                  <th>選択</th>
+                  <th>基準案からの変更</th>
+                  <th>総合効率 %</th>
+                  <th>{metric}</th>
+                  <th>軸仕事 Wh</th>
+                  <th>判定</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reports.map((r, i) =>
+                  onlyFront && !front.includes(r) ? null : (
+                    <tr
+                      key={i}
+                      data-active={selected === r}
+                      onClick={() => select(i)}
+                    >
+                      <td>
+                        <button aria-pressed={selected === r}>{name(r)}</button>
+                      </td>
+                      <td>{changes(r.variant) || "—"}</td>
+                      <td data-label="総合効率 %">{fmt(r.mean)}</td>
+                      <td data-label={metric}>{fmt(r.worst)}</td>
+                      <td data-label="軸仕事 Wh">{fmt(r.energy)}</td>
+                      <td>
+                        {r.blocked ||
+                          (r.unknown
+                            ? "未評価あり"
+                            : r.failures
+                              ? "制約違反"
+                              : !eligible(r)
+                                ? "集計不可"
+                                : front.includes(r)
+                                  ? "パレート候補"
+                                  : "比較対象")}
+                        {r.limited > 0 ? " *" : ""}
+                      </td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
-      <div className="studyScroll card">
-        <table aria-label="探索候補">
-          <thead>
-            <tr>
-              <th>選択</th>
-              <th>補正</th>
-              <th>総合効率 %</th>
-              <th>{metric}</th>
-              <th>軸仕事 Wh</th>
-              <th>判定</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reports.map((r, i) => (
-              <tr
-                key={i}
-                data-active={selected === r}
-                onClick={() => select(i)}
-              >
-                <td>
-                  <button aria-pressed={selected === r}>{name(r)}</button>
-                </td>
-                <td>{changes(r.variant) || "—"}</td>
-                <td>{fmt(r.mean)}</td>
-                <td>{fmt(r.worst)}</td>
-                <td>{fmt(r.energy)}</td>
-                <td>
-                  {r.blocked ||
-                    (r.unknown
-                      ? "未評価あり"
-                      : r.failures
-                        ? "制約違反"
-                        : !eligible(r)
-                          ? "集計不可"
-                          : front.includes(r)
-                            ? "パレート候補"
-                            : "比較対象")}
-                  {r.limited > 0 ? " *" : ""}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
       <p>
-        総合効率は標準条件の有効仕事 ÷ 軸仕事。* は翼型データの制限を含みます。
-        {!hasDemand(p) &&
-          "全必須区間に必要推力を入力すると、縦軸を最小推力余裕に切り替えます。"}
+        一方の指標を維持してもう一方を改善できる別案がないものを、パレート候補と呼びます。
+        {!graph && " * は翼型データの範囲外を含みます。"}
       </p>
     </section>
   );

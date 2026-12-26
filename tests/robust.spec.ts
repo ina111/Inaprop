@@ -27,13 +27,14 @@ test("frozen-blade study, margins, independent sensitivity, interval and drive r
   await expect(rows.last()).toContainText("134.6", { timeout: 12000 });
   await expect(page.locator(".metrics")).toContainText("最小推力余裕");
   await expect(page.locator(".metrics strong").nth(1)).toHaveText("2.58");
+  await page.getByText(/製作誤差・性能低下/).click();
   await page.getByLabel("抗力係数 +").fill("10");
   await page.getByLabel("隣接区間の中間点も検証").check();
   await expect(page.locator(".studyStatus")).toContainText("10 / 10", {
     timeout: 18000,
   });
   await page.getByText("変動要因ごとの感度").click();
-  await expect(page.locator(".sensitivity")).toContainText("Cd +10%");
+  await expect(page.locator(".sensitivity[open]")).toContainText("Cd +10%");
   await page.getByLabel("全変動を表示").check();
   await expect(rows).toHaveCount(10);
   await rows.nth(4).getByText("単点解析").click();
@@ -50,10 +51,18 @@ test("pareto selection, CSV, case replay and comparison", async ({ page }) => {
   await expect(page.locator(".studyStatus")).toContainText("探索完了", {
     timeout: 18000,
   });
+  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 4");
+  await page.getByLabel("比較軸").selectOption("floor");
+  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 8");
+  await page.getByRole("button", { name: "パレート図", exact: true }).click();
   await expect(page.locator(".dot")).toHaveCount(9);
   await page.getByLabel("比較軸").selectOption("work");
   await expect(page.locator(".dot[data-front=true]").first()).toBeVisible();
+  await page.getByRole("button", { name: "表", exact: true }).click();
   await page.getByRole("button", { name: "候補 2", exact: true }).click();
+  await page.getByText("飛行条件に戻る").click();
+  await page.getByText("比較結果を見る").click();
+  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 2");
   const eta = await page.locator(".metrics strong").first().textContent();
   const download = page.waitForEvent("download");
   await page.getByText("評価 CSV").click();
@@ -71,9 +80,12 @@ test("pareto selection, CSV, case replay and comparison", async ({ page }) => {
   await page.getByText(/同じ条件で比較/).click();
   const other = page.locator(".studyPanel details").first().locator("input");
   await other.check();
+  await page.getByText(/比較する案を表示/).click();
   await expect(
     page.getByRole("table", { name: "探索候補" }).locator("tbody tr"),
   ).toHaveCount(2);
+  await page.getByText("飛行条件に戻る").click();
+  await page.getByText(/同じ条件で比較/).click();
   await other.uncheck();
   await expect(page.getByRole("table", { name: "探索候補" })).toHaveCount(0);
   await expect(page.locator(".studyStatus")).toContainText("評価完了");
@@ -84,8 +96,10 @@ test("study mobile navigation, constraints and HAPS", async ({ page }) => {
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByText("最適化", { exact: true }).click();
+  await page.getByText(/高度・時間・必須区分/).click();
   await page.getByLabel("高度 1").fill("20000");
   await page.getByText("探索条件を編集").click();
+  await page.getByText(/動力・回転数の上限/).click();
   await page.getByLabel("回転数上限").fill("500");
   await page.getByRole("button", { name: "結果に戻る", exact: true }).click();
   await expect(page.getByText("回転数超過").first()).toBeVisible();
@@ -119,4 +133,26 @@ test("source rpm, switched settings, cancellation and missing equilibria", async
   );
   await mode.selectOption("rpm");
   await expect(page.getByLabel("回転数 1", { exact: true })).toHaveValue("115");
+});
+
+test("no feasible design is recommended when thrust is insufficient", async ({
+  page,
+}) => {
+  await openStudy(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByLabel("必要推力 1").fill("100");
+  await expect(page.locator(".stageEditor")).toContainText("不足");
+  await page.getByRole("button", { name: "候補を探索", exact: true }).click();
+  await expect(page.locator(".choiceInfo")).toContainText(
+    "評価できた案がありません",
+    { timeout: 18000 },
+  );
+  await expect(page.getByText("別案として保存")).toHaveCount(0);
+  await page.getByRole("button", { name: "候補 6", exact: true }).click();
+  await expect(page.locator(".studyGroup h2").first()).toHaveText("候補 6");
+  expect(
+    await page
+      .locator(".candidateList")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
 });

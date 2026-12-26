@@ -1,4 +1,5 @@
-import { DriveFields } from "../design/DriveFields";
+import { GoalField, type Goal } from "./Choice";
+import { drives, DriveFields } from "../design/DriveFields";
 import { NumberField } from "../components/ui/NumberField";
 import type { CalculatedCase } from "../model";
 import type { Plan } from "./plan";
@@ -7,6 +8,11 @@ import { Button } from "../components/ui/button";
 import { FolderOpen } from "lucide-react";
 type Props = {
   p: Plan;
+  goal: Goal;
+  onGoal: (g: Goal) => void;
+  results: boolean;
+  exploring: boolean;
+  edit: () => void;
   base: CalculatedCase;
   cases: CalculatedCase[];
   others: number[];
@@ -21,6 +27,11 @@ type Props = {
 };
 export function Settings({
   p,
+  goal,
+  onGoal,
+  results,
+  exploring,
+  edit,
   base,
   cases,
   others,
@@ -81,6 +92,72 @@ export function Settings({
     );
   }
   const count = variants(p).length;
+  if (results)
+    return (
+      <aside className="studyPanel">
+        <div className="goalField">
+          <GoalField p={p} goal={goal} onGoal={onGoal} />
+          <p>優先する性能を変えると、条件を満たす案から自動で選び直します。</p>
+        </div>
+        <h2>比較条件</h2>
+        <dl className="planSummary">
+          <dt>基準案</dt>
+          <dd>{base.name}</dd>
+          <dt>駆動条件</dt>
+          <dd>{drives[p.drive?.kind ?? "rpm"]}</dd>
+          <dt>飛行区間</dt>
+          <dd>{p.stages.length} 区間</dd>
+          <dt>必要推力</dt>
+          <dd>
+            {p.stages.some((s) => s.demand != null)
+              ? p.stages.filter((s) => s.demand != null).length + " 区間で指定"
+              : "未指定"}
+          </dd>
+          {exploring && (
+            <>
+              <dt>翼弦長</dt>
+              <dd>±{p.chord}%</dd>
+              <dt>翼端ねじり</dt>
+              <dd>±{p.twist}°</dd>
+              {p.drive && "ratio" in p.drive && (
+                <>
+                  <dt>変速比</dt>
+                  <dd>±{p.ratio}%</dd>
+                </>
+              )}
+            </>
+          )}
+          {p.maxPower != null && (
+            <>
+              <dt>軸動力上限</dt>
+              <dd>{p.maxPower} W</dd>
+            </>
+          )}
+          {p.maxRpm != null && (
+            <>
+              <dt>回転数上限</dt>
+              <dd>{p.maxRpm} rpm</dd>
+            </>
+          )}
+          {p.strict && (
+            <>
+              <dt>翼型範囲外</dt>
+              <dd>除外</dd>
+            </>
+          )}
+          <dt>評価点数</dt>
+          <dd>各案 {stages(p).length * stresses(p).length} 点</dd>
+        </dl>
+        <Button variant="outline" onClick={edit}>
+          条件を編集
+        </Button>
+        <div className="action">
+          <Button className="backResults" onClick={back}>
+            結果に戻る
+          </Button>
+        </div>
+      </aside>
+    );
   return (
     <aside className="studyPanel">
       <h2>
@@ -115,6 +192,15 @@ export function Settings({
             ))}
         </details>
       )}
+      <div className="goalField">
+        <GoalField p={p} goal={goal} onGoal={onGoal} />
+        <p>
+          制約を満たす案の中から選びます。
+          {p.stages.some((s) => s.required && s.demand == null)
+            ? "必須区間の必要推力をすべて入力すると、推力余裕や軸仕事でも選べます。"
+            : "優先する性能は探索後も切り替えられます。"}
+        </p>
+      </div>
       <DriveFields
         d={{ ...d, drive: p.drive }}
         reference={d}
@@ -139,47 +225,59 @@ export function Settings({
           });
         }}
       />
-      <h2>運転の制約</h2>
-      <div className="inputs">
-        {limit("maxPower", "軸動力上限", "W")}
-        {limit("maxRpm", "回転数上限", "rpm")}
-      </div>
-      {check("strict", "翼型データの範囲外を除外")}
-      <details open>
-        <summary>ばらつきの評価</summary>
-        <div className="inputs">
-          {field("angle", "翼端ねじり ±", "°")}
-          {field("drag", "抗力係数 +")}
-          {p.drive && field("loss", "駆動出力の低下")}
-        </div>
-        {check("midpoints", "隣接区間の中間点も検証")}
-        <p>
-          基準を含む {stresses(p).length}{" "}
-          通りを各点で評価。中間点は時間集計から除き、両側が必須なら判定に含めます。
-        </p>
-      </details>
-      <details open>
-        <summary>探索する形状と駆動系</summary>
+      <section className="shapeRange">
+        <h2>形状の変更幅</h2>
+        <p>基準と上下の値を組み合わせます。0 にすると固定できます。</p>
         <div className="inputs">
           {field("chord", "翼弦長 ±")}
           {field("twist", "翼端ねじり ±", "°")}
           {p.drive && "ratio" in p.drive && field("ratio", "変速比 ±")}
         </div>
         <p>
-          翼弦は全体を拡大・縮小し、ねじりの変更量はハブ端でゼロ、翼端まで線形に変化します。0
-          で固定。
+          翼弦は全断面で同じ割合、ねじりはハブ端で 0°
+          から翼端まで直線的に変えます。
+        </p>
+      </section>
+      <details>
+        <summary>
+          動力・回転数の上限
+          {p.maxPower || p.maxRpm || p.strict ? "（設定中）" : ""}
+        </summary>
+        <div className="inputs">
+          {limit("maxPower", "軸動力上限", "W")}
+          {limit("maxRpm", "回転数上限", "rpm")}
+        </div>
+        {check("strict", "翼型データの範囲外を除外")}
+      </details>
+      <details>
+        <summary>
+          製作誤差・性能低下
+          {stresses(p).length > 1 || p.midpoints ? "（設定中）" : ""}
+        </summary>
+        <p>各案に誤差を加え、厳しい条件での性能も確認します。</p>
+        <div className="inputs">
+          {field("angle", "翼端ねじり誤差 ±", "°")}
+          {field("drag", "抗力係数 +")}
+          {p.drive && field("loss", "駆動出力の低下")}
+        </div>
+        {check("midpoints", "隣接区間の中間点も検証")}
+        <p>
+          標準を含めて各区間 {stresses(p).length}{" "}
+          通り。中間点は両側が必須の場合に判定に含めます。
         </p>
       </details>
+
       <div className="action">
         {error ? (
           <div role="alert">{error}</div>
         ) : (
           <small>
-            {count} 案 × {stages(p).length * stresses(p).length} 条件
+            基準案を含む {count + others.length} 案 ×{" "}
+            {stages(p).length * stresses(p).length} 条件
           </small>
         )}
         <Button
-          disabled={!!error}
+          disabled={!!error || count === 1}
           size="sm"
           className="panelSearch"
           onClick={
