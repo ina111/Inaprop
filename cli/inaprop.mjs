@@ -11,18 +11,6 @@ import {
   maxBytes,
 } from "../web/src/project.ts";
 import { evaluate } from "../web/src/solver/evaluate.ts";
-import {
-  defaultPlan,
-  worstMetric,
-  variants,
-  candidate,
-} from "../web/src/robust/plan.ts";
-import {
-  evaluatePlan,
-  frontier,
-  eligible,
-} from "../web/src/robust/evaluatePlan.ts";
-import { rank } from "../web/src/robust/rank.ts";
 import { rangeDesigns } from "../web/src/solver/range.ts";
 import { performanceValues } from "../web/src/results/performance.ts";
 
@@ -30,8 +18,6 @@ const help = `bun run inaprop <command> [file|-]
   init [human|haps]       Emit a browser project
   schema                             Project JSON Schema
   run FILE [--full]                  Design and fixed-blade analysis (optional range)
-  optimize FILE [work|floor] [--full]
-                                     Compare variants, return bestProject if feasible
 Use - for stdin. JSON to stdout. See docs/projects.md for units and examples.`;
 
 function main([cmd, file, ...args]) {
@@ -57,62 +43,18 @@ function main([cmd, file, ...args]) {
         name: file === "haps" ? "HAPS 20 km" : "人力飛行機",
         design,
         analysis: snapshot(design),
-        study: defaultPlan(design, evaluate(design)),
       },
       "design",
     );
   }
-  const goal = args[0] ?? "work";
-  if (
-    !file ||
-    !(
-      (cmd === "run" && !args.length) ||
-      (cmd === "optimize" &&
-        args.length <= 1 &&
-        ["floor", "work"].includes(goal))
-    )
-  )
-    throw new Error(help);
+  if (cmd !== "run" || !file || args.length) throw new Error(help);
   if (file !== "-" && statSync(file).size > maxBytes)
     throw new Error("Project exceeds 16 MiB");
   const buf = readFileSync(file === "-" ? 0 : file);
   if (buf.length > maxBytes) throw new Error("Project exceeds 16 MiB");
   const p = parseProject(JSON.parse(buf.toString("utf8")));
   const result = evaluate(p.design);
-  const item = { id: 1, name: p.name, design: p.design, result };
-  return cmd === "optimize"
-    ? optimize(p, item, goal, full)
-    : run(p, result, full);
-}
-function optimize(p, item, goal, full) {
-  const plan = p.study ?? defaultPlan(p.design, item.result);
-  const all = variants(plan).map((variant) =>
-    evaluatePlan({ item, plan, variant }),
-  );
-  const front = frontier(all);
-  const best = rank(all, goal)[0];
-  const v = best?.variant;
-  return {
-    goal,
-    worstMetric: worstMetric.key,
-    bestIndex: best ? all.indexOf(best) : null,
-    candidates: all.map(({ samples, ...r }, i) => ({
-      ...r,
-      eligible: eligible(all[i]),
-      pareto: front.includes(all[i]),
-      samples: full ? samples : undefined,
-    })),
-    bestProject: v
-      ? project(
-          {
-            ...p,
-            name: p.name + " 探索案",
-            ...candidate(p.design, plan, v),
-          },
-          "robust",
-        )
-      : null,
-  };
+  return run(p, result, full);
 }
 function run(p, result, full) {
   function summary(design, r) {

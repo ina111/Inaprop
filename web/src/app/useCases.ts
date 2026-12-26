@@ -1,11 +1,36 @@
 import { useCallback, useState, useEffect } from "react";
+import { theoryDesign } from "../project";
 import { humanAircraft, type Case } from "../model";
 const start: Case = { id: 1, name: "人力飛行機 01", design: humanAircraft };
-const storageKey = "inaprop.designs.v4";
+const storageKey = "inaprop.designs.v6";
 function load(): Case[] {
   try {
-    const saved: Case[] = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-    return saved.length ? saved : [start];
+    const current = localStorage.getItem(storageKey);
+    if (current) {
+      const cases: Case[] = JSON.parse(current);
+      return cases.length ? cases : [start];
+    }
+    // Earlier Harada results predate the circulation-dependent lift tables.
+    const saved: Case[] = JSON.parse(
+      localStorage.getItem("inaprop.designs.v5") ??
+        localStorage.getItem("inaprop.designs.v4") ??
+        "[]",
+    );
+    if (!saved.length) return [start];
+    return saved.map(({ id, name, design, analysis, clockwise, result }) => {
+      const next = theoryDesign(design);
+      return {
+        id,
+        name,
+        design: next,
+        analysis,
+        clockwise,
+        result:
+          next !== design || (design.method === "Harada" && !!design.polar)
+            ? undefined
+            : result,
+      };
+    });
   } catch {
     return [start];
   }

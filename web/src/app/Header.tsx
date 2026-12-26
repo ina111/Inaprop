@@ -1,22 +1,15 @@
 import { ProjectFiles } from "./ProjectFiles";
 import { Button } from "../components/ui/button";
-import {
-  ScatterChart,
-  Activity,
-  Layers,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Activity, Layers, SlidersHorizontal } from "lucide-react";
 import type { Workspace } from "./useWorkspace";
 const tabs = [
   ["design", "設計", SlidersHorizontal],
   ["analysis", "性能解析", Activity],
-  ["robust", "ロバスト設計", ScatterChart],
   ["compare", "比較", Layers],
 ] as const;
 export function Header({
   files,
   mode,
-  range,
   current,
   busy,
   changeMode,
@@ -36,10 +29,7 @@ export function Header({
           {tabs.map(([key, label, Icon]) => (
             <button
               key={key}
-              disabled={
-                busy ||
-                (!current.result && (key === "analysis" || key === "robust"))
-              }
+              disabled={busy || (!current.result && key === "analysis")}
               aria-current={mode === key ? "page" : undefined}
               className={mode === key ? "active" : ""}
               onClick={() => changeMode(key)}
@@ -76,15 +66,11 @@ export function Header({
             <SlidersHorizontal />
             {panel
               ? "結果に戻る"
-              : mode === "robust"
-                ? "探索条件を編集"
-                : compare
-                  ? "比較する案を選択"
-                  : performance
-                    ? range
-                      ? "範囲・固定条件を編集"
-                      : "解析条件を編集"
-                    : "設計条件を編集"}
+              : compare
+                ? "比較する案を選択"
+                : performance
+                  ? "解析条件を編集"
+                  : "設計条件を編集"}
           </Button>
         </div>
       )}

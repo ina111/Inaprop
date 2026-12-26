@@ -79,7 +79,7 @@ test("range settings survive reload and a file round-trip through the CLI", asyn
     }
   }
 });
-test("CLI project, single point and study persist without replacing the design", async ({
+test("CLI operating conditions load without replacing the design", async ({
   page,
 }) => {
   const data = JSON.parse(
@@ -87,7 +87,6 @@ test("CLI project, single point and study persist without replacing the design",
   );
   data.view = "analysis";
   data.analysis.rpm = 130;
-  data.study.stages[0].demand = 12;
   await load(page, JSON.stringify(data));
   await expect(page.getByRole("spinbutton", { name: "回転数" })).toHaveValue(
     "130",
@@ -95,17 +94,6 @@ test("CLI project, single point and study persist without replacing the design",
   const saved = JSON.parse(await save(page));
   expect(saved.design.rpm).toBe(120);
   expect(saved.analysis.rpm).toBe(130);
-  await button(page, "ロバスト設計").click();
-  await expect(page.getByLabel("必要推力 1")).toHaveValue("12");
-  await page.getByLabel("必要推力 1").fill("");
-  await expect(page.locator("main")).toContainText("全区間に正の必要推力");
-  await page.getByLabel("必要推力 1").fill("16");
-  const updated = await save(page);
-  await load(page, updated);
-  await expect(
-    page.getByLabel("基準案", { exact: true }).locator("option"),
-  ).toHaveCount(3);
-  await expect(page.getByLabel("必要推力 1")).toHaveValue("16");
 });
 test("invalid projects leave the active case intact on mobile", async ({
   page,
@@ -126,17 +114,18 @@ test("invalid projects leave the active case intact on mobile", async ({
 test("catalog polar and orientation round-trip as a new design", async ({
   page,
 }) => {
-  await button(page, "翼型・断面").click();
+  await button(page, "翼型").click();
   await page.getByLabel("翼型特性").selectOption("AG24");
-  await expect(page.locator(".metric strong").last()).toHaveText("89.91");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.85");
   const text = await save(page);
   const data = JSON.parse(text);
+  expect(data.design.optimizeCl).toBe(false);
   expect(data.design.polar.length).toBeGreaterThan(0);
   await load(page, JSON.stringify({ ...data, clockwise: true }));
   await expect(
     page.getByLabel("設計案", { exact: true }).locator("option"),
   ).toHaveCount(2);
-  await expect(page.locator(".metric strong").last()).toHaveText("89.91");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.85");
   const copy = JSON.parse(await save(page));
   expect(copy.clockwise).toBe(true);
   expect(copy.design).toEqual(data.design);
@@ -166,64 +155,35 @@ test("one file entry separates saved conditions and CSV results", async ({
   await expect(button(page, "CSV 出力")).toHaveCount(0);
 });
 
-test("再設計条件だけを保存し、再読み込みで復元する", async ({ page }) => {
-  await button(page, "ロバスト設計").click();
-  await expect(button(page, "形状を微調整")).toHaveCount(0);
-  await expect(page.getByLabel("翼弦長 ±")).toHaveCount(0);
-  await page.getByLabel("必要推力 1").fill("19");
-  const data = JSON.parse(await save(page));
-  expect(data.version).toBe(2);
-  expect(data.study.radius).toBe(0);
-  expect(data.study.speed).toBe(5);
-  expect(data.study.power).toBe(10);
-  expect(data.study.rpm).toBe(0);
-  expect(data.study.levels).toBe(3);
-  expect(data.study).not.toHaveProperty("chord");
-  await load(page, JSON.stringify(data));
-  await expect(
-    page.getByLabel("基準案", { exact: true }).locator("option"),
-  ).toHaveCount(2);
-  await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
-  await page.reload();
-  await button(page, "ロバスト設計").click();
-  await page.getByLabel("基準案", { exact: true }).selectOption({ index: 1 });
-  await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
-});
-test("独自設計はその設計点から開始する", async ({ page }) => {
-  await page.getByLabel("回転数", { exact: true }).fill("125");
-  await expect(page.locator(".status")).toHaveText("計算済み");
-  await button(page, "ロバスト設計").click();
-  await expect(page.getByLabel("時間 1")).toHaveValue("60");
-  await expect(page.getByLabel("必要推力 2")).toHaveCount(0);
-  await expect(page.locator(".intro").last()).toContainText("設計点での飛行");
-});
-
-test("円筒桁の寸法と直線軸をファイルから復元する", async ({ page }) => {
-  await button(page, "翼型・断面").click();
-  await expect(page.getByLabel("循環に応じた設計 Cl")).toHaveValue("smooth");
-  await page.getByLabel("桁を考慮").check();
-  await page.getByLabel("外皮・余裕（片側）").fill("1.5");
-  await expect(page.locator(".inspector [data-spar]")).toBeVisible();
-  await expect(page.locator(".status")).toHaveText("計算済み");
-  const text = await save(page);
-  expect(JSON.parse(text).design.smooth.spar).toEqual({
-    diameter: 30,
-    allowance: 1.5,
-    position: 30,
-    end: 40,
+test("旧設計の平滑化済みの結果を破棄し、全翼の Cl を編集できる", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const key = "inaprop.designs.v4";
+    const [saved] = JSON.parse(localStorage.getItem("inaprop.designs.v6")!);
+    localStorage.removeItem("inaprop.designs.v6");
+    saved.design.hub = 0.0325; // Preserve the previous human-powered preset.
+    saved.design.smooth = { spar: { diameter: 30 } };
+    saved.design.optimizeCl = true;
+    saved.study = {};
+    saved.result.thrust = 999;
+    localStorage.setItem(key, JSON.stringify([saved]));
   });
-  await load(page, text);
-  await expect(
-    page.getByLabel("設計案", { exact: true }).locator("option"),
-  ).toHaveCount(2);
-  await button(page, "翼型・断面").click();
-  await expect(page.getByLabel("外皮・余裕（片側）")).toHaveValue("1.5");
-  await page.getByLabel("翼断面の半径位置").press("Home");
-  const value = page
-    .locator(".inspector dl div")
-    .filter({ hasText: "桁と外形の隙間" })
-    .locator("dd");
-  expect(parseFloat(await value.innerText())).toBeGreaterThanOrEqual(1.5);
-  await page.getByLabel("翼断面の半径位置").press("End");
-  await expect(page.locator(".inspector [data-spar]")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("nav button")).toHaveText([
+    "設計",
+    "性能解析",
+    "比較",
+  ]);
+  await expect(page.locator(".metric strong").first()).toHaveText("25.63");
+  await button(page, "翼型").click();
+  await page.getByLabel("設計 Cl", { exact: true }).fill("0.7");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  const saved = JSON.parse(await save(page));
+  expect(saved.design.sections.map((s: { cl: number }) => s.cl)).toEqual([
+    0.7, 0.7,
+  ]);
+  expect(saved.design.optimizeCl).toBe(false);
+  expect(saved.design).not.toHaveProperty("smooth");
+  expect(saved).not.toHaveProperty("study");
 });

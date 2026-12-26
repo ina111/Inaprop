@@ -278,20 +278,3 @@ aside :is(h2, .caseTitle) svg {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-
-@media (max-width: 760px) {
-  .conditions.secondaryPoint {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
-    padding-inline: 8px;
-  }
-  .conditions.secondaryPoint span {
-    padding: 0;
-    border: 0;
-    max-width: none;
-  }
-  .secondaryPoint span:nth-child(5) {
-    grid-column: 1 / -1;
-  }
-}

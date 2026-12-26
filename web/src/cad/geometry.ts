@@ -1,4 +1,3 @@
-import { sparSection, edgeDistance } from "../design/spar";
 import type { Outline } from "./outline";
 import { profile } from "../preview/profile";
 import type { CalculatedCase, Design, Point } from "../model";
@@ -25,17 +24,8 @@ export function section(p: Point, d: Design, layout: Layout): Station {
     chord = p.chord * 1000,
     c = Math.cos(p.theta),
     s = Math.sin(p.theta);
-  const center = d.smooth?.spar
-    ? sparSection(d, p.thickness, layout.stack, layout.custom).center
-    : 0;
   const points: XYZ[] = Array.from({ length: 96 }, (_, i) => {
-    const [x, height] = profile(
-      (i * Math.PI) / 48,
-      p.thickness,
-      d,
-      layout.custom,
-    );
-    const h = height - center;
+    const [x, h] = profile((i * Math.PI) / 48, p.thickness, d, layout.custom);
     const v = layout.stack / 100 - x;
     return [
       radius,
@@ -53,20 +43,9 @@ export function bladeRange(points: Point[]) {
 }
 export function sections(item: CalculatedCase, layout: Layout) {
   const { start, end } = bladeRange(item.result.points);
-  const points = item.result.points;
-  const d = item.design;
-  const rings = points.slice(start, end + 1).map((p) => section(p, d, layout));
-  // The vortex solver samples midpoints. Extend only the two half-cells
-  // touched by the spar, never a deliberately trimmed CAD export.
-  const spar = d.smooth?.spar;
-  if (spar) {
-    const f = (r: number) => (r - d.hub) / (d.radius - d.hub);
-    if (Math.abs(f(points[start].r) - 0.01) < 1e-8)
-      rings.unshift(section({ ...points[start], r: d.hub }, d, layout));
-    if (spar.end > 99 && Math.abs(f(points[end].r) - 0.99) < 1e-8)
-      rings.push(section({ ...points[end], r: d.radius }, d, layout));
-  }
-  return rings;
+  return item.result.points
+    .slice(start, end + 1)
+    .map((p) => section(p, item.design, layout));
 }
 function rotate([x, y, z]: XYZ, a: number): XYZ {
   return [
@@ -167,40 +146,4 @@ export function coordinates({ stations, blades, format }: Job) {
   }
   if (!csv) lines.push("0", "ENDSEC", "0", "EOF");
   return lines.join("\r\n") + "\r\n";
-}
-
-// Distance to the common radial axis is the distance to the origin in YZ.
-// Test the same two triangles per panel as mesh.ts, not just the section rings.
-function panelRadius(a: XYZ, b: XYZ, c: XYZ) {
-  const cross = (p: XYZ, q: XYZ) => p[1] * q[2] - p[2] * q[1];
-  const u = cross(a, b),
-    v = cross(b, c),
-    w = cross(c, a);
-  if ((u > 0 && v > 0 && w > 0) || (u < 0 && v < 0 && w < 0)) return 0;
-  const gap = (p: XYZ, q: XYZ) => edgeDistance(p[1], p[2], q[1], q[2]);
-  return Math.min(gap(a, b), gap(b, c), gap(c, a));
-}
-export function sparClearance(d: Design, points: Point[]) {
-  const spar = d.smooth?.spar;
-  if (!spar) return Infinity;
-  const limit = d.hub + ((d.radius - d.hub) * spar.end) / 100;
-  const layout = { clockwise: false, stack: spar.position };
-  let previous: XYZ[] | undefined;
-  let radius = Infinity;
-  for (const p of points) {
-    const ring = section(p, d, layout).points;
-    for (let i = 0; i < ring.length; i++) {
-      const j = (i + 1) % ring.length;
-      const a = previous ?? ring;
-      radius = Math.min(
-        radius,
-        panelRadius(a[i], a[j], ring[i]),
-        panelRadius(a[j], ring[j], ring[i]),
-      );
-    }
-    // Check the entire final panel including its outer station, conservatively.
-    if (p.r >= limit) break;
-    previous = ring;
-  }
-  return radius - spar.diameter / 2;
 }

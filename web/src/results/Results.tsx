@@ -181,28 +181,6 @@ function CaseResults(props: Props) {
               {performance && details && d.drive && hasResult(current) && (
                 <DrivePlot base={current} item={output} />
               )}
-              {!performance && output.result.secondary && (
-                <div className="conditions secondaryPoint">
-                  <span>
-                    <b>第2速度 {d.smooth?.secondary} m/s</b>
-                  </span>
-                  <span>
-                    推力 {output.result.secondary.thrust.toFixed(2)} N
-                  </span>
-                  <span>
-                    軸動力 {output.result.secondary.power.toFixed(1)} W
-                  </span>
-                  <span>
-                    推進効率 {output.result.secondary.efficiency.toFixed(2)} %
-                  </span>
-                  {!!output.result.secondary.limited && (
-                    <span>
-                      翼型データの制限あり {output.result.secondary.limited}{" "}
-                      断面
-                    </span>
-                  )}
-                </div>
-              )}
               {performance ? (
                 <>
                   <Limit output={output} />

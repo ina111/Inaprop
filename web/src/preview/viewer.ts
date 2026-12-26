@@ -29,7 +29,7 @@ export function mountViewer(
   } catch {
     return;
   }
-  const { showSpar, scene, pivot, rotor, mark, marker, ring, arrow } = sceneFor(
+  const { scene, pivot, rotor, mark, marker, ring, arrow } = sceneFor(
     item,
     layout,
   );
@@ -151,10 +151,6 @@ export function mountViewer(
     }
   };
   return {
-    showSpar: (visible: boolean) => {
-      showSpar(visible);
-      draw();
-    },
     mark: (p: Point) => {
       mark(p);
       draw();

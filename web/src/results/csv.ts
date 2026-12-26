@@ -58,16 +58,6 @@ export function serializeCsv(c: CalculatedCase) {
               : "CSV"
           : "analytic",
     ],
-    ...(d.smooth
-      ? [
-          ["Smooth design", true],
-          ["Secondary speed(m/s)", d.smooth.secondary],
-          ["Spar position(% chord)", d.smooth.spar?.position],
-          ["Spar span(%)", d.smooth.spar?.end],
-          ["Spar diameter(mm)", d.smooth.spar?.diameter],
-          ["Skin and allowance per side(mm)", d.smooth.spar?.allowance],
-        ]
-      : []),
     ...(d.drive
       ? [
           ["Drive", d.drive.kind],

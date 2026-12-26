@@ -9,8 +9,8 @@ import { Activity, SlidersHorizontal, Wind } from "lucide-react";
 
 import { Button } from "../components/ui/button";
 import { methods, nalExample } from "../model";
-const Sections = lazy(() =>
-  import("./Sections").then((m) => ({ default: m.Sections })),
+const AirfoilSettings = lazy(() =>
+  import("./AirfoilSettings").then((m) => ({ default: m.AirfoilSettings })),
 );
 export function DesignForm({
   range,
@@ -19,11 +19,10 @@ export function DesignForm({
   current,
   draft,
   edit,
-  choose,
   invalid,
   performance,
 }: Workspace["sidebar"]["form"]) {
-  // Delay loading the polar library, then keep the section editor mounted across tabs.
+  // Delay loading the polar library, then keep the airfoil editor mounted across tabs.
   const [tab, selectTab] = useState<"basic" | "wing">();
   const wing = tab === "wing";
   function field(
@@ -45,7 +44,7 @@ export function DesignForm({
     <fieldset>
       {!performance && (
         <div className="designTabs" role="group" aria-label="設計の編集項目">
-          {["基本条件", "翼型・断面"].map((text, i) => (
+          {["基本条件", "翼型"].map((text, i) => (
             <button
               type="button"
               key={text}
@@ -86,13 +85,10 @@ export function DesignForm({
                             catalogThickness: undefined,
                             cd90: null,
                             optimizeCl: false,
-                            smooth: undefined,
                           }
                         : {
                             ...draft,
-                            smooth:
-                              e.target.value === "Harada" ? {} : undefined,
-                            optimizeCl: e.target.value === "Harada",
+                            optimizeCl: false,
                             method: e.target.value,
                           },
                     )
@@ -242,7 +238,7 @@ export function DesignForm({
             </>
           ) : (
             <Suspense fallback={<p role="status">翼型を読み込み中…</p>}>
-              <Sections design={draft} update={edit} choose={choose} />
+              <AirfoilSettings design={draft} update={edit} />
             </Suspense>
           )}
         </div>

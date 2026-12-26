@@ -30,13 +30,8 @@ export type Drive =
       efficiency: number;
       curve: number[][];
     };
-export type LayoutDesign = {
-  spar?: { diameter: number; allowance: number; position: number; end: number };
-  secondary?: number;
-};
 export const initial = {
   drive: undefined as Drive | undefined,
-  smooth: undefined as LayoutDesign | undefined,
   weather: undefined as Weather | undefined,
   directAir: false,
   polar: null as Curve[] | null,
@@ -62,11 +57,9 @@ export type Design = typeof initial;
 // imports and solver comparisons. See validation/reports/methods.md.
 export const humanAircraft: Design = {
   ...initial,
-  smooth: {},
-  optimizeCl: true,
   speed: 7.45,
   radius: 1.58,
-  hub: 0.0325,
+  hub: 0.1, // Aerodynamic root radius, independent of the mounting hardware.
   power: 212,
   sections: initial.sections.map((section) => ({ ...section, cl: 0.75 })),
 };
@@ -121,13 +114,6 @@ export type Point = Record<
   number
 >;
 export type Result = {
-  availablePower?: number;
-  secondary?: {
-    efficiency: number;
-    power: number;
-    thrust: number;
-    limited: number;
-  };
   rpm: number;
   thrust: number;
   power: number;
@@ -138,7 +124,6 @@ export type Result = {
 };
 export type Case = {
   analysis?: import("./project").AnalysisSettings;
-  study?: import("./robust/plan").Plan;
   clockwise?: boolean;
   id: number;
   name: string;

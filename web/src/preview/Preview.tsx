@@ -27,12 +27,11 @@ export function Preview({
   layout?: Layout;
   setClockwise?: (cw: boolean) => void;
 }) {
-  const stack = item.design.smooth?.spar?.position ?? defaultLayout.stack;
+  const stack = defaultLayout.stack;
   const layout = useMemo(
     () => override ?? { stack, clockwise: !!item.clockwise },
     [override, item.clockwise, stack],
   );
-  const [sparVisible, showSpar] = useState(false);
   const [flight, setFlight] = useState(false);
   const J = indicators(item).J;
   const [view, selectView] = useState("斜視");
@@ -65,10 +64,6 @@ export function Preview({
       api.current = undefined;
     };
   }, [item.result, layout, flight]);
-  useEffect(
-    () => api.current?.showSpar(sparVisible && !!item.design.smooth?.spar),
-    [sparVisible, item.result, layout, flight],
-  );
   useEffect(
     () => api.current?.mark(point),
     [point, item.result, layout, flight],
@@ -149,15 +144,6 @@ export function Preview({
               <Orbit size={15} />
               翼端軌跡
             </button>
-            {item.design.smooth?.spar && (
-              <button
-                aria-pressed={sparVisible}
-                title="桁を透かして表示"
-                onClick={() => showSpar(!sparVisible)}
-              >
-                桁
-              </button>
-            )}
           </>
         )}
       </div>

@@ -4,7 +4,7 @@ import { initial } from "../web/src/model";
 // Preserve the 250 W regression case independently of the new-aircraft preset.
 export async function openReference(page: Page) {
   await page.addInitScript((design) => {
-    const key = "inaprop.designs.v4";
+    const key = "inaprop.designs.v6";
     if (!localStorage.getItem(key))
       localStorage.setItem(
         key,

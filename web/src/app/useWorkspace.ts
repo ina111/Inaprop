@@ -1,5 +1,4 @@
 import { project, snapshot, type Project } from "../project";
-import { defaultPlan, type Plan } from "../robust/plan";
 import { useState } from "react";
 import { useCases } from "./useCases";
 import { useCalculation } from "./useCalculation";
@@ -11,7 +10,7 @@ import {
   type Design,
   type CalculatedCase,
 } from "../model";
-export type Mode = "robust" | "design" | "analysis" | "compare";
+export type Mode = "design" | "analysis" | "compare";
 export type Workspace = ReturnType<typeof useWorkspace>;
 export function useWorkspace() {
   const { cases, update, add, remove, storageError } = useCases();
@@ -24,7 +23,6 @@ export function useWorkspace() {
   const [id, select] = useState(cases[0].id);
   const current = cases.find((c) => c.id === id)!;
   const [mode, tab] = useState<Mode>("design");
-  const [invalidStudy, setInvalidStudy] = useState(false);
   const [hidden, hide] = useState<number[]>([]);
   const compare = mode === "compare",
     performance = mode === "analysis";
@@ -56,14 +54,13 @@ export function useWorkspace() {
     load(c, m, point);
   }
   function duplicate() {
-    const { clockwise, analysis, study } = current;
+    const { clockwise, analysis } = current;
     switchTo(
       add(
         {
           design: draft,
           clockwise: !!clockwise,
           analysis,
-          study,
         },
         (n) => current.name + " 複製 " + n,
       ),
@@ -110,10 +107,10 @@ export function useWorkspace() {
 
   function openProject(p: Project, result: CalculatedCase["result"]) {
     const label = p.name.trim() || "名称未設定";
-    const { design, analysis, clockwise, study } = p;
+    const { design, analysis, clockwise } = p;
     leaveDraft(() =>
       switchTo(
-        add({ design, analysis, clockwise, study, result }, (n) =>
+        add({ design, analysis, clockwise, result }, (n) =>
           n === 1 ? label : label + " (" + n + ")",
         ),
         p.view,
@@ -143,28 +140,17 @@ export function useWorkspace() {
     header: {
       files: {
         storageError,
-        csv: !compare && mode !== "robust" && !range ? output : undefined,
+        csv: !compare && !range ? output : undefined,
         openProject,
         data: project(
           {
             ...current,
             analysis: performance ? snapshot(draft, range) : current.analysis,
-            study:
-              current.study ??
-              (mode === "robust" && current.result
-                ? defaultPlan(current.design, current.result)
-                : undefined),
           },
           compare ? "design" : mode,
         ),
-        canSave:
-          !pending &&
-          !busy &&
-          !dirty &&
-          !error &&
-          !!current.result &&
-          !(mode === "robust" && invalidStudy),
-        canOpen: !busy && !pending && !(mode === "robust" && invalidStudy),
+        canSave: !pending && !busy && !dirty && !error && !!current.result,
+        canOpen: !busy && !pending,
       },
       range,
       mode,
@@ -175,24 +161,6 @@ export function useWorkspace() {
       panel,
       openPanel,
       performance,
-    },
-    robust: {
-      setInvalidStudy,
-      cases,
-      current,
-      selectCase: (c: CalculatedCase) => switchTo(c, "robust"),
-      openPanel,
-      storageError,
-      store: (study: Plan) => update(id, { study }),
-      inspect: (c: CalculatedCase, d: Design) => switchTo(c, "analysis", d),
-      adopt: (design: Design, study: Plan) =>
-        switchTo(
-          add(
-            { design, study, clockwise: current.clockwise },
-            (n) => current.name + " 探索案 " + n,
-          ),
-          "design",
-        ),
     },
     sidebar: {
       range,
@@ -216,7 +184,6 @@ export function useWorkspace() {
       dirty,
       reset,
       form: {
-        choose,
         current,
         draft,
         edit,

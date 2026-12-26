@@ -42,22 +42,12 @@ test("scrollable and short views keep the same content width", async ({
   expect(await width(".mainInner")).toBe(mobile);
 });
 
-test("spar and drive controls keep their spacing in a narrow panel", async ({
+test("drive controls keep their spacing in a narrow panel", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1140, height: 770 });
   await page.goto("/");
   await expect(page.locator(".status")).toHaveText("計算済み");
-  await page.getByRole("button", { name: "翼型・断面" }).click();
-  await page.getByLabel("循環に応じた設計 Cl").selectOption("smooth");
-  await page.getByLabel("桁を考慮").check();
-  await page.getByLabel("別の飛行速度も評価").check();
-  await expect(page.locator(".status")).toHaveText("計算済み");
-  const fields = await page
-    .locator(".dimensionRows .field")
-    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left));
-  expect(fields).toHaveLength(5);
-  expect(new Set(fields).size).toBe(1);
   const footer = page.locator(".action");
   expect(await footer.evaluate((el) => el.clientHeight)).toBeLessThan(65);
   await page.getByText("性能解析", { exact: true }).first().click();
@@ -69,6 +59,49 @@ test("spar and drive controls keep their spacing in a narrow panel", async ({
     const range = await page.locator(".sweepFields").boundingBox();
     const drive = await page.locator(".driveFields").boundingBox();
     expect(drive!.y - range!.y - range!.height).toBeGreaterThanOrEqual(12);
+    expect(
+      await page
+        .locator("aside")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+});
+
+test("翼型の輪郭と入力欄が狭いパネルにも収まる", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "翼型", exact: true }).click();
+  const select = page.getByLabel("翼型特性");
+  const names = await select
+    .locator("optgroup option")
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("value")!));
+  for (const name of names) {
+    await select.selectOption(name);
+    const outline = page.getByRole("img", {
+      name: name + " の翼型",
+      exact: true,
+    });
+    expect(
+      await outline.evaluate((el) => {
+        const v = (el as SVGSVGElement).viewBox.baseVal;
+        const b = el.querySelector("polygon")!.getBBox();
+        return (
+          b.x >= v.x + 1 &&
+          b.y >= v.y + 1 &&
+          b.x + b.width <= v.x + v.width - 1 &&
+          b.y + b.height <= v.y + v.height - 1
+        );
+      }),
+      name,
+    ).toBe(true);
+  }
+  await select.selectOption("S1223");
+  await page.locator(".polarSettings summary").click();
+  await page.getByLabel("表の迎角範囲外").selectOption("viterna");
+  for (const width of [1024, 320]) {
+    await page.setViewportSize({ width, height: 820 });
+    if (width === 320) await page.getByText("設計条件を編集").click();
+    await expect(select).toBeVisible();
     expect(
       await page
         .locator("aside")

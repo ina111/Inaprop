@@ -139,7 +139,7 @@ export function ProjectFiles({
                   ? "・範囲解析"
                   : "・単点解析"
                 : ""}
-              {data.study ? "・ロバスト設計" : ""}の条件（.inaprop.json）
+              の条件（.inaprop.json）
             </small>
           </span>
         </button>

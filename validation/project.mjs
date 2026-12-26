@@ -1,3 +1,4 @@
+import polars from "../web/src/design/polars.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 function cli(args, p, fail = false) {
@@ -18,8 +19,9 @@ function cli(args, p, fail = false) {
 const p = cli(["init"]);
 assert.equal(cli(["schema"]).properties.version.const, 2);
 const run = ["run", "-"];
+assert.equal(p.design.hub, 0.1);
 const baseline = cli(run, p);
-assert(Math.abs(baseline.design.thrust - 25.70797188757) < 1e-5);
+assert(Math.abs(baseline.design.thrust - 25.620964096921) < 1e-5);
 assert(Math.abs(baseline.analysis.thrust - baseline.design.thrust) < 1e-5);
 const high = cli(["init", "haps"]);
 assert(cli([...run, "--full"], high).analysis.points.length > 1);
@@ -30,15 +32,6 @@ assert(sweep.range.values[0].thrust > baseline.design.thrust);
 assert(
   Math.abs(sweep.range.values[2].thrust - baseline.analysis.thrust) < 1e-6,
 );
-const opt = ["optimize", "-"];
-cli([...opt, "efficiency"], p, true);
-p.study.levels = 3;
-const r = cli([...opt, "floor"], p);
-assert.equal(r.candidates.length, 9);
-assert(r.candidates[r.bestIndex].pareto);
-assert(cli(run, r.bestProject).design.thrust > 0);
-p.study.stages[0].demand = 100;
-assert.equal(cli(opt, p).bestProject, null);
 for (const patch of [
   { version: 9 },
   { result: {} },
@@ -48,18 +41,37 @@ for (const patch of [
   },
 ])
   cli(run, { ...p, ...patch }, true);
-console.log(
-  "Verified project schema, CLI, fixed blade sweep, HAPS, infeasibility and candidate replay.",
-);
+console.log("Verified project schema, CLI, fixed blade sweep, HAPS.");
+assert(!("study" in p));
+assert(!("smooth" in p.design));
+const legacy = {
+  ...p,
+  view: "robust",
+  study: {},
+  design: { ...p.design, smooth: { spar: {} }, optimizeCl: true },
+};
+assert.deepEqual(cli(run, legacy), sweep);
+cli(["optimize", "-"], p, true);
 
-const mission = cli(["init", "haps"]);
-mission.study.levels = 3;
-const result = cli(["optimize", "-"], mission);
-assert.equal(result.worstMetric, "power_margin_W");
-assert.equal(result.goal, "work");
-assert.equal(result.bestProject.design.radius, mission.design.radius);
-assert.equal(result.bestProject.design.power, 8100);
-assert.equal(result.bestProject.study.stages[0].setting, 9000);
-assert(result.candidates[result.bestIndex].pareto);
-mission.study.stages[0].demand = null;
-cli(["optimize", "-"], mission, true);
+// Check the actual geometry used for analysis, including a highly cambered foil.
+for (const [name, optimizeCl] of [
+  ["S1223", false],
+  ["DAE51", true],
+]) {
+  const polar = polars[name];
+  const sample = cli(["init"]);
+  Object.assign(sample.design, { polar, polarName: name, optimizeCl });
+  const { design, analysis } = cli([...run, "--full"], sample);
+  assert(Math.abs(analysis.power - sample.design.power) < 1e-5);
+  assert(Math.abs(analysis.thrust - design.thrust) < 1e-6);
+  for (const [i, point] of design.points.entries()) {
+    assert(Math.abs(analysis.points[i].chord - point.chord) < 1e-12);
+    assert(Math.abs(analysis.points[i].theta - point.theta) < 1e-12);
+    if (!i || i === design.points.length - 1) continue;
+    const bend = (key) =>
+      Math.abs(
+        design.points[i - 1][key] - 2 * point[key] + design.points[i + 1][key],
+      );
+    assert(bend("chord") < 0.003 && bend("theta") < 0.006, name + " at " + i);
+  }
+}

@@ -4,7 +4,6 @@ import type { Case, Design } from "./model";
 import { inputError } from "./design/validate";
 import { deriveAir } from "./design/weather";
 import { rangeError, sampleCounts, type RangeSettings } from "./solver/range";
-import { planError, resolutions } from "./robust/plan";
 
 const num = z.number(),
   nullable = num.nullable(),
@@ -80,49 +79,6 @@ const design = z.strictObject({
     .min(1)
     .nullable(),
   catalogThickness: num.optional(),
-  smooth: z
-    .strictObject({
-      spar: z
-        .strictObject({
-          diameter: num.positive(),
-          allowance: num.nonnegative(),
-          position: num,
-          end: num,
-        })
-        .optional(),
-      secondary: num.optional(),
-    })
-    .optional(),
-});
-const stage = z.strictObject({
-  name: str,
-  speed: num,
-  min: num,
-  altitude: nullable,
-  demand: num.positive(),
-  required: flag,
-  setting: num,
-  prior: z
-    .partialRecord(z.enum(["power", "torque", "human", "motor"]), num)
-    .optional(),
-});
-const study = z.strictObject({
-  speed: num,
-  power: num,
-  radius: num,
-  rpm: num,
-  diameterLimit: nullable.optional(),
-  levels: z.literal(resolutions),
-  drive: drive.unwrap(),
-  stages: z.array(stage).min(1),
-  maxPower: nullable,
-  maxRpm: nullable,
-  strict: flag,
-  drag: num,
-  angle: num,
-  loss: num,
-  ratio: num,
-  midpoints: flag,
 });
 const range = z.strictObject({
   axis: z.enum(["rpm", "speed", "pitch"]),
@@ -134,22 +90,21 @@ export const schema = z.strictObject({
   format: z.literal("inaprop"),
   version: z.literal(2),
   name: str,
-  view: z.enum(["design", "analysis", "robust"]),
+  view: z.enum(["design", "analysis"]),
   clockwise: flag,
   design,
   analysis: z
     .strictObject({ ...operating, range: range.optional() })
     .optional(),
-  study: study.optional(),
 });
 export type AnalysisSettings = Pick<Design, keyof typeof operating> & {
   range?: RangeSettings;
 };
-export type Project = Pick<Case, "name" | "design" | "study" | "analysis"> & {
+export type Project = Pick<Case, "name" | "design" | "analysis"> & {
   format: "inaprop";
   version: 2;
   clockwise: boolean;
-  view: "design" | "analysis" | "robust";
+  view: "design" | "analysis";
 };
 export function snapshot(
   {
@@ -185,7 +140,7 @@ export function operatingDesign(d: Design, a: AnalysisSettings): Design {
   return { ...d, ...params, weather: a.weather, drive: a.drive };
 }
 export function project(
-  c: Pick<Case, "name" | "design" | "study" | "analysis" | "clockwise">,
+  c: Pick<Case, "name" | "design" | "analysis" | "clockwise">,
   view: Project["view"],
 ): Project {
   return {
@@ -195,12 +150,36 @@ export function project(
     clockwise: !!c.clockwise,
     design: c.design,
     analysis: c.analysis,
-    study: c.study,
     view,
   };
 }
+export function theoryDesign(d: Design & { smooth?: unknown }): Design {
+  if (!d || typeof d !== "object" || !("smooth" in d)) return d;
+  const { smooth: _, ...design } = d;
+  return { ...design, optimizeCl: false };
+}
 export const maxBytes = 16 * 1024 * 1024;
 export function parseProject(value: unknown): Project {
+  // Old v2 files can contain settings that no longer participate in design.
+  if (
+    value &&
+    typeof value === "object" &&
+    "version" in value &&
+    value.version === 2 &&
+    "design" in value
+  ) {
+    const {
+      study: _,
+      view,
+      design,
+      ...rest
+    } = value as Omit<Project, "view"> & { view: unknown; study?: unknown };
+    value = {
+      ...rest,
+      view: view === "robust" ? "design" : view,
+      design: theoryDesign(design),
+    };
+  }
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -232,7 +211,7 @@ export function parseProject(value: unknown): Project {
   }
   normalize(p.design);
   if (p.design.drive)
-    throw new Error("駆動特性は analysis または study に指定してください。");
+    throw new Error("駆動特性は analysis に指定してください。");
   if (p.view === "analysis" && !p.analysis)
     throw new Error("性能解析条件がありません。");
   if (p.analysis) {
@@ -246,10 +225,6 @@ export function parseProject(value: unknown): Project {
         throw new Error("駆動特性の指定中は回転数を掃引できません。");
     }
     p.analysis = snapshot(d, r);
-  }
-  if (p.study) {
-    const error = planError(p.study, p.design);
-    if (error) throw new Error(error);
   }
   return p;
 }

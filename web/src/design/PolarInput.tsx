@@ -63,6 +63,7 @@ export function PolarInput({
       ...design,
       catalogThickness,
       polar: grid,
+      optimizeCl: design.method === "Harada" && !!grid && design.optimizeCl,
       polarName: name,
       cd90: null,
     });
@@ -108,7 +109,7 @@ export function PolarInput({
           <svg
             role="img"
             aria-label={polarName + " の翼型"}
-            viewBox="-3 -25 206 47"
+            viewBox="-4 -32 208 52"
           >
             <polygon
               fill="var(--foil-fill)"
@@ -141,10 +142,7 @@ export function PolarInput({
           {polar[0].rows.at(-1)![0]}°
         </p>
       ) : (
-        <p>
-          翼型を指定せず、Cl と Cd
-          を近似式で計算します。係数は断面ごとに変更できます。
-        </p>
+        <p>翼型を指定せず、Cl と Cd を近似式で計算します。</p>
       )}
       <details className="polarSettings">
         <summary>
