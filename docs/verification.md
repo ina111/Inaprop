@@ -1,36 +1,30 @@
 # 計算の検証状況
 
-**NAL TR-1071 の設計例と理論曲線は高い精度で再現できた。実機性能の予測精度は未確立。** 風速17 m/s・前進率1.52では、付録Bの再現と既存BEMの効率差は0.028ポイント。風洞実測との差は約4.5ポイントあり、両解法の違いだけでは説明できない。風洞模型は設計形状から翼端を切り落としている。
+**NAL TR-1071 の設計例は掲載精度で再現できました。実機性能の予測精度は未確立です。** 17 m/s、前進率 1.52 の例では、付録 B の推進効率は 89.20 %、BEM は 89.17 %、風洞試験は 84.7 % です。風洞模型は翼端を切断しており、設計時と半径が異なります。[比較条件と計算値](../validation/reports/theory.md#既存のbemに対する意味)
 
-| 検証対象 | 方法 | 確認できた範囲・残る課題 |
-|---|---|---|
-| [桁を考慮した設計と運転点](README.md#設計と性能解析) | 翼弦下限と動力収支を検査し、固定形状で再解析 | 特性表の補間と駆動条件の数値整合を確認。直線桁の通り、強度、実機との一致は未検証。 |
-| [NALの理論計算](../validation/reports/theory.md) | 付録BのプログラムをRustで再現し、掲載値・表2・図19〜24の理論線と照合 | 設計・再解析の出力は掲載最終桁の1単位以内。全21断面の翼弦・取付角が掲載桁で一致。図から読んだ225点のうち効率87点の平均絶対誤差は0.153ポイント。 |
-| [設計式と動力収支](../validation/reports/physics.md) | 原田・Larrabee・Adkins & Liebeckの設計形状を同じ条件で再解析。後二者は別実装でも積分 | 標準条件で3手法とも推力・動力の差は1%以内。Adkins論文の表1の取付角をそのまま使った性能再現は未解決。 |
-| [原田法の後流](../validation/reports/nal.md#原田法の後流) | 2枚・3枚の試験翼で半径分割数、後流長、らせんの刻みを個別に変更 | 標準設定から細かくした際の推力・動力の変化は各0.05%未満。誘導速度自体の独立検証は未実施。 |
-| [風洞試験](../validation/reports/nal.md#風洞試験の結果)・[UIUC](../validation/reports/physics.md#UIUC風洞データ) | NALの5ピッチ・64点で推力とトルクを比較。UIUCのAPCプロペラは2種類の回転数で計33点で比較 | NALでは平均で推力を過大、トルクを過小に予測。UIUCでは既定の翼型係数で16点の推力符号が不一致。 |
-| [失速域](../validation/reports/nal.md#失速域の扱い) | FX63-137の翼型表を±15°に制限し、端値保持とViterna外挿を元の表と比較 | 正ピッチ側では外挿で誤差が減り、負側では動力誤差が増加。深い失速域の実測精度は未検証。 |
+## どこまで確認できたか
 
-静止推力・逆流は適用範囲外。ほかの翼型や運転条件への精度保証はない。
+| 対象 | 確認結果と限界 |
+| --- | --- |
+| [NAL の理論値](../validation/reports/theory.md) | 表 2 の全 21 断面で翼弦長と取付角が掲載桁まで一致。図から読み取った効率 87 点の平均絶対誤差は 0.153 ポイントです。 |
+| [設計点の再解析](../validation/reports/physics.md) | 標準条件では原田・Larrabee・Adkins & Liebeck の 3 手法で推力・動力の差が 1 % 以内でした。Adkins 論文の表 1 の取付角を使った性能再現は未解決です。 |
+| [原田法の翼根](../validation/reports/harada.md)・[後流](../validation/reports/nal.md#原田法の後流) | 論文の翼弦・効率と照合しました。試験翼で後流の計算を細かくしたときの推力・動力の変化は各 0.05 % 未満です。誘導速度の独立検証は未実施です。 |
+| [NAL 風洞試験](../validation/reports/nal.md#風洞試験の結果)・[UIUC 風洞試験](../validation/reports/physics.md#uiuc風洞データ) | NAL の 64 点では平均して推力を過大、トルクを過小に予測しました。UIUC の 33 点では既定の翼型係数で 16 点の推力符号が実測と異なります。 |
+| [失速域](../validation/reports/nal.md#失速域の扱い) | FX63-137 の表を制限した試験で、Viterna 外挿は正ピッチ側の誤差を減らし、負側の動力誤差を増やしました。深い失速域の実測精度は未検証です。 |
+
+静止推力と逆流は適用範囲外です。翼型表、駆動特性、CAD の前提と限界は[入力データと評価方法](../validation/reports/methods.md)にまとめています。
 
 ## 実装の回帰検査
 
-[入力データと評価方法](../validation/reports/methods.md)に、翼型表の生成条件、駆動側との釣り合い、ロバスト設計の判定式、CAD の検証条件をまとめた。
-
-| 対象 | 比較方法 | 判定の範囲 |
-| --- | --- | --- |
-| [性能曲線と CLI](../tests/projects.spec.ts) | ブラウザで 125 rpm の取付角スイープを保存し、再読込後の曲線 CSV と CLI の全評価点を突き合わせる | 運転条件、推力、動力、効率は数値一致。トルク、前進率、CT、CP は JavaScript 実行環境間の丸め差を考慮し、相対許容差を機械イプシロンの8倍とする |
-| [必要推力から再設計](../validation/reports/methods.md#必要推力から再設計) | 数値解の再解析と人力・HAPS 各 9 案の動力収支、保存後の再現 | 仮の飛行要求に対する計算の整合性。飛行試験との比較は未実施 |
-| [円筒桁](../validation/reports/methods.md#桁の寸法) | [断面・パネル・CAD 軸](../validation/robust.mjs)の検査とブラウザでの保存・再読込 | 外径 22 mm、片側余裕 1 mm の試験例で最小隙間 1.024 mm。左右の回転方向で桁中心が一致し、意図的な断面間の干渉も検出。強度・STEP ロフト後の保証は含まない |
-| [ロバスト設計](../validation/reports/methods.md#パレート判定の検証) | [評価処理](../validation/robust.mjs)と [CLI](../validation/project.mjs) で区間の重み、制約、候補の再計算、全案不適合を確認 | 9・25・81 案で全案の一対比較と前線が一致。大域最適性は対象外 |
-| [翼型](../validation/airfoils.mjs)・[CAD](README.md#cad出力) | 23翼型で原田法と BEM の設計を計算し、[形状出力](../validation/cad.mjs)でメッシュと STEP の再読込を検査 | 組み込み表・形状・出力の整合性。実測性能、構造強度は対象外 |
+- [保存と CLI](../tests/projects.spec.ts) は 125 rpm で取付角を変え、保存・再読込後の曲線 CSV と CLI 出力を全評価点で照合します。
+- [性能曲線](../tests/range.spec.ts) は気温・湿度・高度の切り替え、物性値、CSV、負の推力・動力の表示を検査します。
+- [翼型](../validation/airfoils.mjs)と [CAD](../validation/cad.mjs) は組み込み翼型の計算、メッシュの閉じ方、STEP の再読込を検査します。構造強度や加工公差は対象外です。
 
 ## 再実行
 
-[セットアップ](../ReadMe.md#起動)後、リポジトリのルートで実行する。
+[起動準備](../ReadMe.md#起動)後、リポジトリのルートで実行します。
 
-- `bun run validate:theory --check` で原著と照合し、[225点の保存結果](../validation/reports/theory.csv)からの変化も検査する。保存結果との一致は回帰検査を意味する。
-- `bun run validate:physics --strict` は現在21項目中19項目が合格。UIUCの各回転数で推力符号の不一致が残るため終了コードは1になる。
-- `bun run check` でRustテスト・ビルド・理論値の回帰検査、`bun run test:e2e` でブラウザ操作を確認する。追加検査は[開発ガイド](development.md#検証の選び方)を参照。
+- `bun run validate:theory --check` は原著との比較に加え、[保存済みの 225 点](../validation/reports/theory.csv)からの変化を検査します。
+- `bun run validate:physics --strict` は 21 項目中 19 項目が合格です。UIUC の 4014 rpm と 6020 rpm で推力符号の不一致が残り、終了コード 1 を返します。`--plot` は図と CSV を更新する場合に使います。
 
-[旧C#版との移植比較](../validation/reports/validation.md)と[修正前の検証](../validation/reports/physics-baseline.md)は履歴として保存している。
+[通常の開発・画面テスト](development.md#検証の選び方) · [旧 C# 版との比較](../validation/reports/validation.md) · [修正前の検証](../validation/reports/physics-baseline.md)

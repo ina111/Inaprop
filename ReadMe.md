@@ -19,7 +19,7 @@ bun run dev
 
 ## ガイド
 
-- [使い方](docs/README.md)　人力飛行機の例で設計、性能解析、ロバスト設計、CAD 出力を試す
+- [使い方](docs/README.md)　人力飛行機の例で設計、性能解析、比較、CAD 出力を試す
 - [保存と CLI](docs/projects.md)　設計を別の端末に移す、AI と連携する
 - [計算の検証](docs/verification.md)　論文の理論値や風洞試験と照らし合わせる
 - [開発](docs/development.md)　実装を変更してテストする

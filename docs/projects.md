@@ -1,20 +1,20 @@
-# プロジェクトの保存と AI 連携
+# 設計案の保存と CLI
 
-## ブラウザで設計を引き継ぐ
+## ブラウザで保存する
 
-同じブラウザには設計案ごとに直近の解析条件が自動保存されます。端末を移るときや、複数の条件を残したいときは「ファイル」を開きます。
+設計案と直近の有効な解析条件は同じブラウザに自動保存されます。グラフの選択位置は保存されません。端末を移るときや複数の解析条件を残すときは、条件ごとにファイルを保存します。
 
 | 目的 | 操作 |
 | --- | --- |
-| 後で編集する | 「ファイルに保存」で現在の 1 案を `.inaprop.json` に保存します。翼型、回転方向、性能解析、ロバスト設計の条件を含みます。 |
-| 別の端末で再開する | 「ファイルを開く」で別案として追加し、現在の計算コアで再計算します。上限は 16 MiB です。 |
-| 数値を記録する | 設計・単点は「CSV 出力」、範囲解析は「曲線 CSV」、ロバスト設計は「評価 CSV」を使います。 |
+| 編集を再開する | 「ファイル」→「ファイルに保存」。現在の 1 案の設計条件、翼型、回転方向、解析条件を `.inaprop.json` に保存 |
+| 別案として取り込む | 「ファイル」→「ファイルを開く」。上限 16 MiB。読み込んだ条件で再計算 |
+| 設計結果と断面分布を残す | 「設計」→「ファイル」→「CSV 出力」 |
+| 性能曲線を残す | 「性能解析」→「曲線 CSV」。環境を横軸にすると気象条件の列も追加 |
+| 選択条件の断面分布を残す | 「設計点と解析点を表で比較」を開き、「選択条件」の行から CSV を出力 |
 
-探索結果、比較する案の組み合わせ、CAD 出力設定は保存されません。採用した形状は「別案として保存」してから書き出してください。
+## CLI で計算する
 
-## CLI で使う
-
-[起動準備](../ReadMe.md#起動)のあと、リポジトリのルートで実行する。初回と Rust 更新時には `bun run wasm` が必要。ブラウザや API キーは不要。
+[起動準備](../ReadMe.md#起動)後、リポジトリのルートで実行します。初回と Rust 更新後は `bun run wasm` で計算コアを生成します。
 
 ```sh
 bun run inaprop init human > human.inaprop.json
@@ -24,46 +24,50 @@ bun run inaprop run human.inaprop.json
 bun run inaprop run haps.inaprop.json --full > results.json
 ```
 
-`run` は設計を計算し、analysis があれば固定形状で性能も求める。標準出力は JSON、ファイル名に `-` を指定すると標準入力を読む。エラー時は標準エラーに JSON を出して終了コード 1。範囲解析で一部の点が解けない場合はその点の error を確認する。`--full` は断面ごとの点列、ロバスト設計では各候補の各評価点を含める。
+`run` は結果を JSON で標準出力に書きます。`--full` で断面配列 `points` を含めます。ファイル名に `-` を指定すると標準入力から読みます。
 
-### 必要推力を揃えて再設計する例
+### 同じ翼を 100〜140 rpm で評価する
 
-```sh
-bun run inaprop init human > flight.inaprop.json
-bun run inaprop optimize flight.inaprop.json work --full
-```
-
-HAPS は `human` を `haps` に変更。 `study` の speed、power、radius、rpm、ratio は基準からの変更幅（±%）、diameterLimit は直径上限（m）。全行に正の demand（N）を指定する。優先指標は `work` で軸仕事最小、`floor` で軸動力余裕最大。各点の margin と availablePower は W。
-
-### 回転数だけを変える例
-
-以下の加工例は jq を使う。ブラウザから出力した設計だけのファイルにも適用できる。
+上で作成した `human.inaprop.json` の解析範囲を jq で指定し、別案として保存します。
 
 ```sh
-jq '.view="analysis" | .analysis=(.design | {speed,rpm,pitch,narrowBucket,cd90,rho,nu,directAir} + (if .weather then {weather} else {} end)) |
+jq '.view="analysis" |
   .analysis.range={axis:"rpm",lower:"100",upper:"140",count:5}' human.inaprop.json > rpm.inaprop.json
-bun run inaprop run rpm.inaprop.json | jq '.range.values[] | {rpm,thrust,power,efficiency,limited}'
+bun run inaprop run rpm.inaprop.json | jq '.range.values[] | {x,thrust,power,efficiency,limited,error}'
 ```
 
-- ブラウザと CLI は共通の v2 ファイルを使用。旧版のファイルとブラウザの保存領域は読み込まない。
-- design が基準形状を決める。analysis と study は個別に条件を持ち、設計点を変更しても自動追従しない。analysis.range の軸は speed、rpm、pitch のいずれか。上下限は文字列で、点数は 5、9、17、33。駆動特性がある場合は回転数が計算結果になる。
-- 長さ m、速度 m/s、取付角増分 °、回転数 rpm、推力 N、動力 W、トルク N·m、効率 %、密度 kg/m³、動粘性係数 m²/s。断面点列の角度は rad。weather があり directAir が false のときは気象条件から物性値を更新する。
-- limited は翼型特性の制限、extrapolated は外挿のある断面数。効率が null の点にも注意する。
+## プロジェクトファイルの形式
 
-### 選んだ候補をブラウザへ戻す例
+Web 版と CLI は共通の `.inaprop.json` を使います。`format` は `"inaprop"`、`version` は数値の `2` で固定です。全項目の型と必須条件は `bun run inaprop schema` で確認できます。
 
-```sh
-jq '.study.stages[].demand=16 | .study.drag=10' human.inaprop.json > mission.inaprop.json
-bun run inaprop optimize mission.inaprop.json floor > search.json
-jq -e '.bestProject // empty' search.json > candidate.inaprop.json && bun run inaprop run candidate.inaprop.json
-```
+| 項目 | 役割 |
+| --- | --- |
+| `name`、`clockwise` | 設計案名と回転方向。正面から見て時計回りなら `true` |
+| `design` | 翼形状を決める設計条件。原田法で翼型表を使うとき、`optimizeCl: true` で循環に応じて Cl を自動選択 |
+| `analysis` | 設計した翼を固定して評価する条件。任意指定。速度や回転数は `design` から独立 |
+| `view` | Web 版で開く画面。`"design"` は設計、`"analysis"` は性能解析。後者には `analysis` が必須 |
 
-`study.levels` は各軸の点数（3、5、9）。変更幅 0% は固定し、最大 729 案を比較する。既定の `work` は軸仕事（Wh）が最小、`floor` は必須区間の最小軸動力余裕（W）が最大の案を選ぶ。16 N と抗力係数増加 10% は説明用。初期条件は[ロバスト設計の説明](README.md#ロバスト設計)を参照。
+### 性能曲線の指定
 
-bestIndex は candidates の 0 始まりの添字。0 は基準案。適合案がない場合は bestIndex と bestProject が null になり、上の jq は失敗する。成功時は candidate.inaprop.json を開ける。探索した離散候補内での比較であり、実機の性能保証はない。
+`analysis.range` に横軸 `axis`、下限 `lower`、上限 `upper`、評価点数 `count` を指定します。上下限は文字列、点数は 5、9、17、33、65、129 のいずれかの整数です。
 
-## AI への依頼例
+| `range.axis` | 単位・条件 |
+| --- | --- |
+| `speed`、`rpm`、`pitch` | 対気速度 m/s、回転数 rpm、取付角増分 °。`analysis.drive` がある場合は `rpm` を選べません。 |
+| `temperature`、`humidity`、`altitude` | 気温 °C、相対湿度 %、飛行高度 m。[固定する気象条件](README.md#飛行環境の影響を比べる)を参照。 |
 
-リポジトリに [Codex 用スキル](../.agents/skills/inaprop/SKILL.md)を同梱。CLI を実行できるほかのエージェントでもこのページを渡して使える。アプリから AI サービスへの自動送信は行わない。
+`weather` があり `directAir` が false のときに気象値から密度（kg/m³）と動粘性係数（m²/s）を求めます。環境を横軸にするとこの設定にかかわらず再計算します。現地気圧は hPa、長さは m、断面配列の角度は rad です。
 
-> $inaprop で human.inaprop.json を読み、翼形状を固定したまま 100〜140 rpm を9点で評価して。推力が 20 N 以上の点で効率を比較し、翼型データの制限も示して。元案を残して範囲解析を別ファイルに保存して。
+CLI は指定した点数で計算します。`analysis` に `range` を指定しない場合は、その運転条件だけを評価します。Web 版の性能解析は常に曲線を表示し、範囲を省略すると保存速度を中心に表示します。点数は通常 129、駆動条件から回転数を解く場合は 33 に自動設定します。
+
+### 結果とエラー
+
+`range.values` の各要素に横軸の値 `x`、推力 `thrust`（N）、軸動力 `power`（W）、トルク `torque`（N·m）、効率 `efficiency`（%）などが入ります。推力が負、または軸動力が 0 以下のとき、効率は `null` です。
+
+入力エラーなどで実行に失敗すると、標準エラーに JSON を出して終了コード 1 を返します。曲線の一部だけ解けない場合は各点の `error` を確認します。`limited` は翼型特性を制限した断面数、`extrapolated` は外挿した断面数です。
+
+## AI に依頼する例
+
+[Codex 用スキル](../.agents/skills/inaprop/SKILL.md)を同梱しています。
+
+> $inaprop で human.inaprop.json の翼形状を固定し、100〜140 rpm で推力 20 N 以上の条件の効率を比較して。翼型データの制限と計算できない条件を示し、解析条件を別ファイルに保存して。
