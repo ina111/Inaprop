@@ -41,7 +41,7 @@
   border: 1px solid white;
 }
 .curvePlot b[data-limited="true"] {
-  background: #b96716;
+  background: #a76d38;
   border-radius: 2px;
   transform: translate(-50%, -50%) rotate(45deg);
 }

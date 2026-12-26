@@ -48,7 +48,7 @@ export function trails(
   for (let i = 0; i < count; i++) {
     const arm = new T.Group();
     arm.rotation.z = (tau * i) / count;
-    const color = [0x91b6df, 0xe9b083, 0x85cfc3, 0xb9aad7][i % 4];
+    const color = [0x91b6df, 0xd9ad8c, 0x85cfc3, 0xb9aad7][i % 4];
     arm.add(
       new T.Mesh(
         trail,

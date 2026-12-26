@@ -65,7 +65,7 @@
 }
 .viewerInfo span {
   margin-right: 4px;
-  color: var(--brand-orange);
+  color: var(--marker-orange);
 }
 .viewerHint {
   right: 20px;

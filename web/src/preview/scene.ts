@@ -126,13 +126,13 @@ export function sceneFor(c: CalculatedCase, layout: Layout) {
   rotor.add(marker);
   const band = new T.Mesh(
     new T.BoxGeometry(0.012, 1, 0.008),
-    new T.MeshBasicMaterial({ color: 0xff9750, depthTest: false }),
+    new T.MeshBasicMaterial({ color: 0xe8a471, depthTest: false }),
   );
   band.renderOrder = 5;
   marker.add(band);
   const dot = new T.Mesh(
     new T.SphereGeometry(0.019),
-    new T.MeshBasicMaterial({ color: 0xff9750, depthTest: false }),
+    new T.MeshBasicMaterial({ color: 0xe8a471, depthTest: false }),
   );
   dot.renderOrder = 6;
   marker.add(dot);
