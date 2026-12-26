@@ -56,6 +56,28 @@ test("range settings survive reload and a file round-trip through the CLI", asyn
   await expect(page.getByLabel("変化させる条件")).toHaveValue("pitch");
   await expect(page.locator(".sweepSummary")).toContainText("125 rpm");
   await expect(page.locator(".sample strong")).toBeVisible();
+  const download = page.waitForEvent("download");
+  await button(page, "曲線 CSV").click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  const rows = csv.trim().split(/\r?\n/).slice(1);
+  expect(rows).toHaveLength(run.range.values.length);
+  for (const [index, row] of rows.entries()) {
+    const v = run.range.values[index];
+    const columns = row.split(",");
+    expect(columns.at(-1)).toBe("ok");
+    expect(columns.slice(0, 3).map(Number)).toEqual([v.speed, v.rpm, v.pitch]);
+    expect(columns.slice(5, 8).map(Number)).toEqual([
+      v.thrust,
+      v.power,
+      v.efficiency,
+    ]);
+    // JS engines can round the powers in CT and CP differently.
+    for (const [i, expected] of [v.torque, v.J, v.CT, v.CP].entries()) {
+      expect(Math.abs(Number(columns[8 + i]) - expected)).toBeLessThanOrEqual(
+        8 * Number.EPSILON * Math.abs(expected),
+      );
+    }
+  }
 });
 test("CLI project, single point and study persist without replacing the design", async ({
   page,
@@ -118,7 +140,9 @@ test("catalog polar and orientation round-trip as a new design", async ({
   expect(copy.design).toEqual(data.design);
 });
 
-test("one file entry separates saved conditions and CSV results", async ({ page }) => {
+test("one file entry separates saved conditions and CSV results", async ({
+  page,
+}) => {
   await expect(page.locator("header > button")).toHaveCount(1);
   await expect(button(page, "CSV 出力")).toHaveCount(0);
   await button(page, "ファイル").click();

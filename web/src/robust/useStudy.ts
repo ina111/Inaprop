@@ -94,13 +94,22 @@ export function useStudy(
       cleanup();
     };
   }, [items, plan, invalid, search, cancelled, per, revision]);
+  const finished = progress === per * count && reports.length === count;
+  const running = search && !finished && !cancelled && !failure;
+  function status() {
+    if (failure) return search ? "探索に失敗しました" : "評価失敗";
+    if (cancelled) return "探索を停止しました";
+    if (finished) return search ? "探索完了" : "評価完了";
+    return search ? "候補を計算中" : "評価中";
+  }
   return {
     reports,
+    finished,
+    running,
+    status: status(),
     progress,
     total: per * count,
-    count,
     search,
-    cancelled,
     failure,
     reset: () => {
       set([]);

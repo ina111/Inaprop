@@ -12,7 +12,6 @@ import {
   planError,
   stages,
   variants,
-  stresses,
   type Plan,
 } from "./plan";
 import { eligible, operating, type Report } from "./evaluatePlan";
@@ -92,8 +91,7 @@ function Editor({
     set(next);
     if (!planError(next, base.design)) store(next);
   }
-  const reports = run.reports;
-  const finished = run.progress === run.total && reports.length === run.count;
+  const { reports, finished, running } = run;
   const best = finished ? rank(reports, goal)[0] : undefined;
   const results = view === "results";
   const selected = results
@@ -116,9 +114,9 @@ function Editor({
     const { design, study } = candidate(base.design, plan, selected.variant);
     adopt(design, study);
   };
-  const running = run.search && !finished && !run.cancelled && !run.failure;
+
   const count = variants(plan).length;
-  const points = stages(plan).length * stresses(plan).length;
+
   const start = () => {
     pick(undefined);
     screen("results");
@@ -222,34 +220,17 @@ function Editor({
               <div>
                 <b>
                   {results
-                    ? run.cancelled
-                      ? "探索を停止しました"
-                      : run.failure
-                        ? "探索に失敗しました"
-                        : finished
-                          ? run.search
-                            ? "探索完了"
-                            : "評価完了"
-                          : "候補を計算中"
+                    ? run.status
                     : count === 1
                       ? "変更幅がすべて 0 です"
                       : "基準案を含む " + (count + others.length) + " 案を比較"}
                 </b>
                 <span role="status">
-                  {results
-                    ? run.progress + " / " + run.total + " 点"
-                    : (finished
-                        ? "基準案の評価完了"
-                        : run.cancelled
-                          ? "探索停止中"
-                          : run.failure
-                            ? "評価失敗"
-                            : "基準案を評価中") +
-                      "　" +
-                      Math.min(run.progress, points) +
-                      " / " +
-                      points +
-                      " 点"}
+                  {!results &&
+                    (run.search || items.length > 1
+                      ? run.status
+                      : "基準案の" + run.status)}{" "}
+                  {run.progress} / {run.total} 点
                 </span>
                 {!results && (
                   <p>
@@ -260,9 +241,7 @@ function Editor({
                         : "必要推力は空欄でも探索できます。未指定の区間では推力不足を判定しません。"}
                   </p>
                 )}
-                {results && running && (
-                  <progress value={run.progress} max={run.total} />
-                )}
+                {running && <progress value={run.progress} max={run.total} />}
               </div>
               {running ? (
                 <Button variant="outline" size="sm" onClick={run.stop}>
@@ -273,7 +252,7 @@ function Editor({
                   比較結果を見る
                   <ArrowRight />
                 </Button>
-              ) : !results || run.cancelled || run.failure ? (
+              ) : !results || !finished ? (
                 <Button disabled={count === 1} onClick={start}>
                   候補を探索
                 </Button>
