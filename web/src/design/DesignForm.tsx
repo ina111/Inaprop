@@ -15,7 +15,7 @@ export function DesignForm({
   draft,
   edit,
   rename,
-  busy,
+  invalid,
   performance,
 }: Workspace["sidebar"]["form"]) {
   function field(
@@ -36,13 +36,14 @@ export function DesignForm({
       <NumberField
         label={label}
         unit={unit}
+        invalid={invalid?.key === key}
         value={draft[key]}
         change={(n) => edit({ ...draft, [key]: n })}
       />
     );
   }
   return (
-    <fieldset disabled={busy}>
+    <fieldset>
       {!performance && (
         <>
           <h2>

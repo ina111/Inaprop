@@ -4,7 +4,7 @@ import { Inspector } from "./Inspector";
 import { Button } from "../components/ui/button";
 import { ArrowRight, Copy, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, LoaderCircle } from "lucide-react";
 import { hasResult, methods } from "../model";
 import { Charts } from "./Charts";
 import { Metrics } from "./Metrics";
@@ -14,12 +14,13 @@ const Preview = lazy(() =>
 );
 
 export function Results({
+  pending,
+  error,
   applyPoint,
   compare,
   performance,
   current,
   output,
-  busy,
   dirty,
   analysis,
   items,
@@ -54,25 +55,31 @@ export function Results({
               <span className="method">{methods[current.design.method]}</span>
               <span
                 className={
-                  "status " + (dirty || busy || !output.result ? "pending" : "")
+                  "status " +
+                  (dirty || pending || error || !output.result ? "pending" : "")
                 }
               >
-                <CheckCircle2 size={15} />
-                {busy
-                  ? "計算中"
-                  : !output.result
-                    ? "未計算"
-                    : dirty
-                      ? "変更前の結果"
-                      : performance && !analysis
-                        ? "設計点の値"
-                        : performance
-                          ? "固定形状の解析値"
-                          : "計算済み"}
+                {error ? (
+                  <TriangleAlert size={15} />
+                ) : pending ? (
+                  <LoaderCircle size={15} className="animate-spin" />
+                ) : (
+                  <CheckCircle2 size={15} />
+                )}
+                {error
+                  ? output.result
+                    ? "前回の結果を表示中"
+                    : "入力を確認"
+                  : pending
+                    ? "自動計算中"
+                    : performance
+                      ? "固定形状の解析値"
+                      : "計算済み"}
               </span>
             </>
           )}
         </div>
+        {!compare && error && <p className="limit">{error}</p>}
         {!compare && (
           <div className="conditions">
             <span>Ø {(2 * d.radius).toFixed(2)} m</span>
@@ -92,9 +99,7 @@ export function Results({
         {compare && !items.length ? (
           <p>比較する案を選択してください。</p>
         ) : !compare && !output.result ? (
-          <p>
-            {busy ? "計算しています…" : "設計条件を確認して計算してください。"}
-          </p>
+          <p>{pending ? "計算しています…" : "設計条件を確認してください。"}</p>
         ) : (
           <>
             {!compare && hasResult(output) && (
@@ -135,7 +140,7 @@ export function Results({
                 key={current.id}
                 base={current}
                 design={output.design}
-                disabled={dirty || busy}
+                disabled={dirty || pending || !!error}
                 apply={applyPoint}
               />
             )}
@@ -158,7 +163,7 @@ export function Results({
             />
             {!performance && !compare && (
               <Button
-                disabled={dirty || busy}
+                disabled={dirty || pending || !!error}
                 onClick={() => changeMode("analysis")}
               >
                 この形状で性能を調べる

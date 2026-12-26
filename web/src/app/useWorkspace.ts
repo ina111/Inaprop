@@ -1,3 +1,4 @@
+import { inputError } from "../design/validate";
 import { useState, useEffect } from "react";
 import { useCases } from "./useCases";
 import { useSolver } from "../solver/useSolver";
@@ -17,9 +18,9 @@ export function useWorkspace() {
   const [panel, openPanel] = useState(false);
   const [id, select] = useState(cases[0].id);
   const current = cases.find((c) => c.id === id)!;
-  const [draft, edit] = useState(current.design);
+  const [draft, setDraft] = useState(current.design);
   const [mode, tab] = useState<Mode>("design");
-  const [error, warn] = useState("");
+  const [solverError, warn] = useState("");
   const [analysis, analyze] = useState<CalculatedCase>();
   const [hidden, hide] = useState<number[]>([]);
   const compare = mode === "compare",
@@ -27,42 +28,70 @@ export function useWorkspace() {
   const output = performance && analysis ? analysis : current;
   const dirty = JSON.stringify(output.design) !== JSON.stringify(draft);
 
-  function run(c = current, d = draft, perf = performance) {
+  const invalid = inputError(draft);
+  const error = invalid?.message ?? solverError;
+  const [previous, remember] = useState<typeof draft>();
+  const needsRun =
+    !compare && (dirty || !current.result || (performance && !analysis));
+  const pending = needsRun && !error;
+  function edit(d: typeof draft) {
+    cancel();
     warn("");
-    calculate(
-      { ...d, analysis: perf ? c.result?.points : undefined },
-      (data) => {
-        if ("error" in data) {
-          openPanel(true);
-          warn(data.error);
-          return;
-        }
-        openPanel(false);
-        window.scrollTo(0, 0);
-        document.querySelector("main")?.scrollTo(0, 0);
-        const next = { ...c, design: d, result: data.result };
-        if (perf) analyze({ ...next, id: analysisId, name: "性能解析" });
-        else
-          save((prev) =>
-            prev.map((a) => (a.id === c.id ? { ...next, name: a.name } : a)),
-          );
-      },
-    );
+    setDraft(d);
   }
   useEffect(() => {
-    if (!current.result) run();
-  }, []);
+    if (!pending) return;
+    const timer = setTimeout(
+      () => {
+        calculate(
+          {
+            ...draft,
+            analysis: performance ? current.result?.points : undefined,
+          },
+          (data) => {
+            if ("error" in data) {
+              warn(data.error);
+              return;
+            }
+            if (dirty) remember(output.design);
+            const next = { ...current, design: draft, result: data.result };
+            if (performance)
+              analyze({ ...next, id: analysisId, name: "性能解析" });
+            else
+              save((prev) =>
+                prev.map((a) =>
+                  a.id === current.id ? { ...next, name: a.name } : a,
+                ),
+              );
+          },
+        );
+      },
+      dirty ? 180 : 0,
+    );
+    return () => {
+      clearTimeout(timer);
+      cancel();
+    };
+  }, [
+    pending,
+    draft,
+    current,
+    output,
+    performance,
+    dirty,
+    calculate,
+    cancel,
+    save,
+  ]);
   function switchTo(c: Case, m = mode) {
     document.querySelector("main")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
     openPanel(false);
-    cancel();
+    remember(undefined);
     select(c.id);
     tab(m);
     edit(c.design);
-    warn("");
     analyze(undefined);
-    if (!c.result) run(c, c.design, false);
   }
   function create(copy: boolean, high = false) {
     let n = 1;
@@ -101,8 +130,8 @@ export function useWorkspace() {
     save((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)));
   }
   function reset() {
-    edit(output.design);
-    warn("");
+    edit(dirty ? output.design : (previous ?? output.design));
+    remember(undefined);
   }
   function toggle(caseId: number) {
     hide((prev) =>
@@ -123,10 +152,10 @@ export function useWorkspace() {
     header: {
       mode,
       current,
-      busy,
+      busy: busy || pending,
       changeMode,
       compare,
-      dirty,
+      dirty: dirty || !!error,
       output,
       panel,
       openPanel,
@@ -149,22 +178,25 @@ export function useWorkspace() {
       hidden,
       toggle,
       error,
-      cancel,
-      run: () => run(),
+      pending,
+      previous,
+      openPanel,
       dirty,
       reset,
-      form: { current, draft, edit, rename, busy, performance },
+      form: { current, draft, edit, rename, invalid, performance },
     },
     results: {
+      error,
+      pending,
       applyPoint: (d: typeof draft) => {
         edit(d);
-        run(current, d, true);
+        window.scrollTo(0, 0);
+        document.querySelector("main")?.scrollTo(0, 0);
       },
       compare,
       performance,
       current,
       output,
-      busy,
       dirty,
       analysis,
       items,

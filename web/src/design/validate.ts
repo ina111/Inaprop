@@ -1,0 +1,68 @@
+import type { Design } from "../model";
+
+// Fast checks while typing. Rust still validates every request.
+export function inputError(d: Design) {
+  const positive = {
+    radius: "半径",
+    power: "入力動力",
+    speed: "飛行速度",
+    rpm: "回転数",
+    rho: "空気密度",
+    nu: "動粘性係数",
+  };
+  for (const key of Object.keys(positive) as (keyof typeof positive)[]) {
+    if (!Number.isFinite(d[key]) || d[key] <= 0)
+      return { key, message: positive[key] + "は正の数を入力してください。" };
+  }
+  if (!Number.isInteger(d.blades) || d.blades < 1 || d.blades > 16)
+    return {
+      key: "blades",
+      message: "翼枚数は1〜16の整数で入力してください。",
+    };
+  if (!Number.isFinite(d.hub) || d.hub < 0 || d.radius - d.hub <= 0.0001)
+    return {
+      key: "hub",
+      message: "ハブ半径は0以上、半径との差は0.0001 mより大きくしてください。",
+    };
+  if (d.method === "NAL" && d.hub === 0)
+    return {
+      key: "hub",
+      message: "NALではハブ半径を正にしてください。標準条件も読み込めます。",
+    };
+  if (!Number.isFinite(d.pitch))
+    return { key: "pitch", message: "取付角の増分を入力してください。" };
+  if (d.cd90 !== null && !(Number.isFinite(d.cd90) && d.cd90 > 0))
+    return { key: "cd90", message: "Cd90は正の数を入力してください。" };
+  for (const [i, s] of d.sections.entries()) {
+    const message = "翼断面 " + (i + 1) + " の";
+    if (Object.entries(s).some(([k, v]) => k !== "name" && !Number.isFinite(v)))
+      return {
+        key: "sections",
+        message: message + "数値をすべて入力してください。",
+      };
+    if (s.pos < 0 || s.pos > 1 || (i > 0 && s.pos <= d.sections[i - 1].pos))
+      return {
+        key: "sections",
+        message: "翼幅比は0〜1の範囲で昇順にしてください。",
+      };
+    if (s.cl <= 0 || s.thickness < 0)
+      return {
+        key: "sections",
+        message: message + "設計 Cl は正、翼厚比は0以上にしてください。",
+      };
+    if (
+      !d.polar &&
+      (s.cl < s.min ||
+        s.cl > s.max ||
+        s.reference <= 0 ||
+        s.cdmin < 0 ||
+        s.k < 0 ||
+        s.slope <= 0)
+    )
+      return {
+        key: "sections",
+        message:
+          message + "Cl の範囲・揚力傾斜・抗力・基準 Re を確認してください。",
+      };
+  }
+}

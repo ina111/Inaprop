@@ -206,3 +206,35 @@ summary small {
 summary small + svg:last-child {
   margin-left: 0;
 }
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.action [role="alert"] {
+  width: 100%;
+  margin: 0;
+}
+.autoState {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #00746a;
+  font-size: 12px;
+  font-weight: 600;
+}
+.action .backResults {
+  display: none;
+}
+.field input[aria-invalid="true"] {
+  border-color: #cc5347;
+  background: #fff6f4;
+}
+@media (max-width: 760px) {
+  .action .backResults {
+    display: flex;
+    width: 100%;
+  }
+}

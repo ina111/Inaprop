@@ -1,7 +1,14 @@
 import { Plane, Mountain, FolderOpen } from "lucide-react";
 import { Button } from "../components/ui/button";
 import type { Workspace } from "../app/useWorkspace";
-import { Copy, Trash2, Layers, LoaderCircle, Play, Undo2 } from "lucide-react";
+import {
+  Copy,
+  Trash2,
+  Layers,
+  LoaderCircle,
+  CheckCircle2,
+  Undo2,
+} from "lucide-react";
 import { DesignForm } from "./DesignForm";
 export function Sidebar(state: Workspace["sidebar"]) {
   const {
@@ -18,8 +25,9 @@ export function Sidebar(state: Workspace["sidebar"]) {
     hidden,
     toggle,
     error,
-    cancel,
-    run,
+    pending,
+    previous,
+    openPanel,
     dirty,
     reset,
   } = state;
@@ -46,7 +54,7 @@ export function Sidebar(state: Workspace["sidebar"]) {
           variant="outline"
           size="icon"
           title="複製して編集"
-          disabled={performance || busy}
+          disabled={performance || busy || !!error}
           onClick={() => create(true)}
         >
           <Copy />
@@ -118,24 +126,41 @@ export function Sidebar(state: Workspace["sidebar"]) {
         <>
           <DesignForm {...state.form} />
           <div className="action">
-            {error && <div role="alert">{error}</div>}
-            <Button
-              className="w-full h-11"
-              onClick={() => (busy ? cancel() : run())}
-            >
-              {busy ? (
-                <LoaderCircle className="animate-spin" />
-              ) : (
-                <Play fill="currentColor" />
-              )}
-              {busy ? "計算を中止" : performance ? "解析を実行" : "設計を計算"}
-            </Button>
-            {dirty && (
-              <Button variant="ghost" className="w-full mt-1" onClick={reset}>
+            {error ? (
+              <div role="alert">{error}</div>
+            ) : (
+              <div className="autoState" role="status">
+                {pending ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <CheckCircle2 size={16} />
+                )}
+                {busy
+                  ? "計算中…"
+                  : pending
+                    ? "更新待ち…"
+                    : performance
+                      ? "自動解析済み"
+                      : storageError
+                        ? "自動計算済み"
+                        : "自動計算・保存済み"}
+              </div>
+            )}
+            {(dirty || previous || error) && (
+              <Button variant="ghost" size="sm" onClick={reset}>
                 <Undo2 />
-                変更を戻す
+                {dirty ? "変更を戻す" : previous ? "前の条件に戻す" : "再試行"}
               </Button>
             )}
+            <Button
+              className="backResults"
+              onClick={() => {
+                openPanel(false);
+                window.scrollTo(0, 0);
+              }}
+            >
+              結果に戻る
+            </Button>
           </div>
         </>
       )}

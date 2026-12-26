@@ -4,12 +4,14 @@ export function NumberField({
   value,
   change,
   disabled = false,
+  invalid = false,
 }: {
   label: string;
   unit?: string;
   value: number;
   change: (n: number) => void;
   disabled?: boolean;
+  invalid?: boolean;
 }) {
   return (
     <label>
@@ -19,6 +21,7 @@ export function NumberField({
           type="number"
           aria-label={label}
           step="any"
+          aria-invalid={invalid || !Number.isFinite(value)}
           disabled={disabled}
           value={Number.isFinite(value) ? value : ""}
           onChange={(e) => change(e.target.valueAsNumber)}
