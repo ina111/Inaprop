@@ -7,6 +7,8 @@ function delta(n: number) {
 }
 export function changes(v: Variant) {
   return [
+    v.radius && "半径 " + delta(v.radius) + "%",
+    v.rpm && "設計回転数 " + delta(v.rpm) + "%",
     v.chord && "翼弦 " + delta(v.chord) + "%",
     v.twist && "ねじり " + delta(v.twist) + "°",
     v.ratio && "変速比 " + delta(v.ratio) + "%",

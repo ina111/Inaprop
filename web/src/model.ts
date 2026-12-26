@@ -121,6 +121,7 @@ export type Point = Record<
   number
 >;
 export type Result = {
+  availablePower?: number;
   secondary?: {
     efficiency: number;
     power: number;

@@ -1,5 +1,5 @@
 import { type Report } from "./evaluatePlan";
-import { hasDemand, type Plan } from "./plan";
+import { worstMetric, hasDemand, type Plan } from "./plan";
 import { fmt } from "./format";
 import type { Goal } from "./rank";
 export function GoalField({
@@ -20,9 +20,15 @@ export function GoalField({
         value={goal}
         onChange={(e) => onGoal(e.target.value as Goal)}
       >
-        <option value="efficiency">全区間の総合効率を高く</option>
+        {!p.mission && (
+          <option value="efficiency">全区間の総合効率を高く</option>
+        )}
         <option value="floor">
-          {demand ? "最小の推力余裕を大きく" : "最も低い効率を高く"}
+          {p.mission
+            ? "最小の軸動力余裕を大きく"
+            : demand
+              ? "最小の推力余裕を大きく"
+              : "最も低い効率を高く"}
         </option>
         <option value="work" disabled={!demand}>
           必要な軸仕事を少なく
@@ -40,7 +46,7 @@ export function Metrics({
   refCase?: Report;
   p: Plan;
 }) {
-  const demand = hasDemand(p);
+  const m = worstMetric(p);
   const stats: [
     string,
     number | null,
@@ -49,13 +55,7 @@ export function Metrics({
     string,
   ][] = [
     ["総合推進効率", r.mean, "% ", refCase?.mean, "pt"],
-    [
-      demand ? "最小推力余裕" : "最低推進効率",
-      r.worst,
-      demand ? "N" : "%",
-      refCase?.worst,
-      demand ? "N" : "pt",
-    ],
+    [m.label, r.worst, m.unit, refCase?.worst, m.unit === "%" ? "pt" : m.unit],
     ["軸仕事", r.energy, "Wh", refCase?.energy, "Wh"],
     [
       r.unknown ? "未評価の条件" : "制約違反",

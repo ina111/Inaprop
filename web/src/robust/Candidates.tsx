@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { verticalAxis } from "../results/axis";
 import { dominates, eligible, frontier, type Report } from "./evaluatePlan";
-import { hasDemand, type Plan } from "./plan";
+import { worstMetric, type Plan } from "./plan";
 import { fmt, changes } from "./format";
 type Props = {
   energy: boolean;
@@ -22,13 +22,14 @@ export function Candidates({
   const [graph, showGraph] = useState(true);
   const [onlyFront, filter] = useState(false);
   const axisValue = (r: Report) => (energy ? r.energy! : r.mean!);
+  const axis = worstMetric(p);
   const front = frontier(reports, energy),
-    metric = hasDemand(p) ? "最小推力余裕 N" : "最低効率 %";
+    metric = axis.label + " " + axis.unit;
   const points = reports.filter((r) => r.mean != null && r.worst != null);
   const superior = front.find((r) => dominates(r, selected, energy));
   const plotted = graph && points.length > 1;
   const xLabel = energy ? "軸仕事" : "総合効率";
-  const yLabel = hasDemand(p) ? "最小推力余裕" : "最低効率";
+  const yLabel = axis.label;
   const reading = (r: Report) =>
     xLabel +
     " " +
@@ -38,7 +39,8 @@ export function Candidates({
     yLabel +
     " " +
     fmt(r.worst, 4) +
-    (hasDemand(p) ? " N" : "%");
+    " " +
+    axis.unit;
   const ax = verticalAxis(points.map(axisValue)),
     ay = verticalAxis(points.map((r) => r.worst!));
   const x = (r: Report) => 100 - ax.y(axisValue(r)),

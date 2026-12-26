@@ -26,12 +26,18 @@ export function StageTable({
         : "%";
   const label =
     unit === "%"
-      ? "特性倍率"
+      ? p.mission
+        ? "供給上限"
+        : "特性倍率"
       : unit === "rpm"
         ? "回転数"
         : unit === "W"
-          ? "軸動力"
-          : "トルク";
+          ? p.mission
+            ? "軸動力上限"
+            : "軸動力"
+          : p.mission
+            ? "トルク上限"
+            : "トルク";
   const fields = [
     ["speed", "対気速度", "m/s"],
     ["setting", label, unit],
@@ -67,9 +73,20 @@ export function StageTable({
         </button>
       </div>
       <p>
-        区間ごとに速度と{label}を指定してください。
-        {unit === "%" ? "特性倍率は駆動側の出力またはトルクに適用します。" : ""}
-        必要推力が分かる場合は、機体がその速度で飛ぶための推力を入力します。
+        {p.mission ? (
+          "必要推力と時間を入力すると、必要な回転数と軸動力を求めます。"
+        ) : (
+          <>
+            区間ごとに速度と{label}を指定してください。
+            {unit === "%"
+              ? "特性倍率は駆動側の出力またはトルクに適用します。"
+              : ""}
+            必要推力が分かる場合は、機体がその速度で飛ぶための推力を入力します。
+          </>
+        )}
+        {p.mission &&
+          unit === "%" &&
+          "供給上限は駆動特性表の値に対する割合です。"}
       </p>
       <div className="card stageEditor">
         <table aria-label="飛行条件">
@@ -83,7 +100,7 @@ export function StageTable({
               ))}
               {expanded && <th>必須</th>}
               <th className="computed">
-                基準案の推力 <small>N</small>
+                {p.mission ? "必要軸動力 W" : "基準案の推力 N"}
               </th>
               <th className="computed">
                 効率 <small>%</small>
@@ -119,7 +136,9 @@ export function StageTable({
                             key === "altitude"
                               ? "基準"
                               : key === "demand"
-                                ? "任意"
+                                ? p.mission
+                                  ? "必須"
+                                  : "任意"
                                 : ""
                           }
                           value={
@@ -156,8 +175,16 @@ export function StageTable({
                     </td>
                   )}
                   <td className="computed">
-                    <span>基準案の推力 N</span>
-                    {a?.error ? "未評価" : fmt(v?.thrust)}
+                    <span>{p.mission ? "必要軸動力 W" : "基準案の推力 N"}</span>
+                    {a?.error
+                      ? "未評価"
+                      : fmt(p.mission ? v?.power : v?.thrust)}
+                    {v?.margin != null && (
+                      <small data-short={v.margin < 0}>
+                        {v.margin < 0 ? "不足 " : "余裕 "}
+                        {fmt(Math.abs(v.margin), 1)} W
+                      </small>
+                    )}
                     {v?.reserve != null && (
                       <small data-short={v.reserve < 0}>
                         {v.reserve < 0 ? "不足 " : "余裕 "}

@@ -1,10 +1,14 @@
 import { grid, type Plan } from "./plan";
 
 export function SearchGrid({ plan }: { plan: Plan }) {
-  const { chords, twists, ratios } = grid(plan);
+  const { horizontal: chords, vertical: twists, ratios } = grid(plan);
   const axes = [
-    ["翼弦長", chords, "%"],
-    ["翼端ねじり", twists, "°"],
+    [plan.mission ? "半径" : "翼弦長", chords, "%"],
+    [
+      plan.mission ? "設計回転数" : "翼端ねじり",
+      twists,
+      plan.mission ? "%" : "°",
+    ],
     ["変速比", ratios, "%"],
   ] as const;
   return (
@@ -15,8 +19,10 @@ export function SearchGrid({ plan }: { plan: Plan }) {
           twists.map((t) => (
             <circle
               key={c + ":" + t}
-              cx={40 + (c ? (40 * c) / plan.chord : 0)}
-              cy={40 - (t ? (40 * t) / plan.twist : 0)}
+              cx={
+                40 + (c ? (40 * c) / (plan.mission?.radius ?? plan.chord) : 0)
+              }
+              cy={40 - (t ? (40 * t) / (plan.mission?.rpm ?? plan.twist) : 0)}
               r={c || t ? 2.6 : 4.5}
               fill={c || t ? "var(--plot)" : "var(--ink)"}
             />
@@ -24,7 +30,9 @@ export function SearchGrid({ plan }: { plan: Plan }) {
         )}
       </svg>
       <div>
-        <b>横に翼弦長、縦に翼端ねじり</b>
+        <b>
+          横に{axes[0][0]}、縦に{axes[1][0]}
+        </b>
         {axes.map(
           ([label, values, unit]) =>
             values.length > 1 && (

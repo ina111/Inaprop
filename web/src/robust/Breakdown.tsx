@@ -16,7 +16,11 @@ export function Breakdown({
   if (r.blocked) return <p role="alert">{r.blocked}</p>;
   const rows = stages(p);
   const metric = (s: Sample) =>
-    hasDemand(p) ? s.reading?.reserve : s.reading?.eta;
+    p.mission
+      ? s.reading?.margin
+      : hasDemand(p)
+        ? s.reading?.reserve
+        : s.reading?.eta;
   const worst =
     r.worst == null
       ? null
@@ -62,9 +66,11 @@ export function Breakdown({
                   {p.drive.kind === "human" ? "ケイデンス" : "モーター"} rpm
                 </th>
               )}
+              {p.mission && p.drive?.kind === "human" && <th>ペダル W</th>}
+              {p.mission && <th>供給上限 W</th>}
               <th>軸動力 W</th>
               <th>推力 N</th>
-              <th>余裕 N</th>
+              <th>{p.mission ? "余裕 W" : "余裕 N"}</th>
               <th>効率 %</th>
               <th>制約・制限</th>
               {inspect && <th />}
@@ -85,9 +91,15 @@ export function Breakdown({
                   {p.drive && "ratio" in p.drive && (
                     <td>{fmt(v?.sourceRpm, 1)}</td>
                   )}
+                  {p.mission && p.drive?.kind === "human" && (
+                    <td>
+                      {v ? fmt((100 * v.power) / p.drive.efficiency, 1) : "—"}
+                    </td>
+                  )}
+                  {p.mission && <td>{fmt(v?.availablePower, 1)}</td>}
                   <td>{fmt(v?.power, 1)}</td>
                   <td>{fmt(v?.thrust)}</td>
-                  <td>{fmt(v?.reserve)}</td>
+                  <td>{fmt(p.mission ? v?.margin : v?.reserve)}</td>
                   <td>{fmt(v?.eta)}</td>
                   <td className="issue">{condition(a)}</td>
                   {inspect && (
@@ -113,8 +125,11 @@ export function Breakdown({
         </table>
       </div>
       <p>
-        推力余裕 ＝ 推力 − 必要推力。必須条件の制約違反 {r.failures} 点、未評価{" "}
-        {r.unknown} 点。翼型制限は全区間で {r.limited} 点。
+        {p.mission
+          ? "軸動力余裕 ＝ 供給上限 − 必要軸動力。"
+          : "推力余裕 ＝ 推力 − 必要推力。"}
+        必須条件の制約違反 {r.failures} 点、未評価 {r.unknown}{" "}
+        点。翼型制限は全区間で {r.limited} 点。
       </p>
     </>
   );
@@ -137,7 +152,7 @@ function Sensitivity({ r, p }: { r: Report; p: Plan }) {
           <thead>
             <tr>
               <th>単独の変動</th>
-              <th>推力差 N</th>
+              <th>{p.mission ? "余裕差 W" : "推力差 N"}</th>
               <th>効率差 pt</th>
               <th>未評価</th>
             </tr>
@@ -156,7 +171,11 @@ function Sensitivity({ r, p }: { r: Report; p: Plan }) {
                   missing++;
                   return;
                 }
-                deltaT.push(test.thrust - base.thrust);
+                deltaT.push(
+                  p.mission
+                    ? test.margin! - base.margin!
+                    : test.thrust - base.thrust,
+                );
                 deltaEta.push(test.eta - base.eta);
               });
               return (

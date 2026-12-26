@@ -613,3 +613,37 @@
 .frontLegend span:nth-child(3)::before {
   background: var(--plot-secondary);
 }
+.missionEntry {
+  margin: 14px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.missionEntry > div:first-child {
+  flex: 1 1 260px;
+}
+.missionEntry b {
+  font-size: 14px;
+}
+.study .missionEntry p {
+  margin: 3px 0 0;
+}
+.trade {
+  margin: 16px 0 20px;
+}
+.trade td,
+.trade th {
+  white-space: nowrap;
+}
+.trade button {
+  color: var(--plot);
+}
+.trade tr[data-active="true"] {
+  background: #edf5fc;
+}

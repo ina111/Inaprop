@@ -51,3 +51,13 @@ for (const patch of [
 console.log(
   "Verified project schema, CLI, fixed blade sweep, HAPS, infeasibility and candidate replay.",
 );
+
+const mission = cli(["init", "haps", "--mission"]);
+assert.equal(mission.view, "robust");
+const result = cli(["optimize", "-"], mission);
+assert.equal(result.worstMetric, "power_margin_W");
+assert.equal(result.goal, "work");
+assert(result.bestProject.design.radius > mission.design.radius);
+assert(result.candidates[result.bestIndex].pareto);
+mission.study.stages[0].demand = null;
+cli(["optimize", "-"], mission, true);

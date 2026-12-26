@@ -13,11 +13,13 @@ export function DriveFields({
   d,
   reference,
   perStage = false,
+  capacity = false,
   set,
 }: {
   d: Design;
   reference: Design;
   perStage?: boolean;
+  capacity?: boolean;
   set: (drive?: Drive) => void;
 }) {
   const a = d.drive;
@@ -52,17 +54,23 @@ export function DriveFields({
   return (
     <section className="driveFields">
       <label>
-        駆動条件
+        {capacity ? "供給できる動力の上限" : "駆動条件"}
         <select
           aria-label="駆動条件"
           value={a?.kind ?? "rpm"}
           onChange={(e) => select(e.target.value)}
         >
-          {Object.entries(drives).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
+          {Object.entries(drives)
+            .filter(([k]) => !capacity || k !== "rpm")
+            .map(([k, v]) => (
+              <option key={k} value={k}>
+                {capacity && k === "power"
+                  ? "軸動力上限"
+                  : capacity && k === "torque"
+                    ? "軸トルク上限"
+                    : v}
+              </option>
+            ))}
         </select>
       </label>
       {a && (
@@ -94,8 +102,7 @@ export function DriveFields({
               </div>
               <p>
                 変速比 ＝ プロペラ回転数 ÷{" "}
-                {human ? "ケイデンス" : "モーター回転数"}
-                。
+                {human ? "ケイデンス" : "モーター回転数"}。
                 {human
                   ? "初期値は巡航時にペダル側で約223 W（90 rpm）を出す例です。搭乗者の持続出力に合わせてください。"
                   : "初期値は例です。実測値に置き換えてください。"}
@@ -161,7 +168,9 @@ export function DriveFields({
           )}
         </>
       )}
-      {a && "value" in a && <p>負荷と供給が釣り合う回転数を自動計算します。</p>}
+      {!capacity && a && "value" in a && (
+        <p>負荷と供給が釣り合う回転数を自動計算します。</p>
+      )}
     </section>
   );
 }

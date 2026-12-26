@@ -13,6 +13,8 @@ import {
 import { evaluate } from "../web/src/solver/evaluate.ts";
 import {
   defaultPlan,
+  worstMetric,
+  flightExample,
   variants,
   hasDemand,
   candidate,
@@ -27,7 +29,7 @@ import { rangeDesigns } from "../web/src/solver/range.ts";
 import { performanceValues } from "../web/src/results/performance.ts";
 
 const help = `bun run inaprop <command> [file|-]
-  init [human|haps]                  Emit a browser project
+  init [human|haps] [--mission]      Emit a browser project
   schema                             Project JSON Schema
   run FILE [--full]                  Design and fixed-blade analysis (optional range)
   optimize FILE [efficiency|floor|work] [--full]
@@ -43,7 +45,7 @@ function main([cmd, file, ...args]) {
   if (
     cmd === "init" &&
     [undefined, "human", "haps"].includes(file) &&
-    !args.length &&
+    (!args.length || (args.length === 1 && args[0] === "--mission")) &&
     !full
   ) {
     const design = file === "haps" ? haps : humanAircraft;
@@ -52,9 +54,11 @@ function main([cmd, file, ...args]) {
         name: file === "haps" ? "HAPS 20 km" : "人力飛行機",
         design,
         analysis: snapshot(design),
-        study: defaultPlan(design),
+        study: args.length
+          ? flightExample(design, file === "haps")
+          : defaultPlan(design),
       },
-      "design",
+      args.length ? "robust" : "design",
     );
   }
   const goal = args[0] ?? "efficiency";
@@ -81,7 +85,7 @@ function main([cmd, file, ...args]) {
   const result = evaluate(p.design);
   const item = { id: 1, name: p.name, design: p.design, result };
   return cmd === "optimize"
-    ? optimize(p, item, goal, full)
+    ? optimize(p, item, p.study?.mission && !args.length ? "work" : goal, full)
     : run(p, result, full);
 }
 function optimize(p, item, goal, full) {
@@ -91,12 +95,17 @@ function optimize(p, item, goal, full) {
   const all = variants(plan).map((variant) =>
     evaluatePlan({ item, plan, variant }),
   );
-  const front = frontier(all, goal === "work");
-  const best = rank(all, goal)[0];
+  const energy = goal === "work" || (!!plan.mission && goal === "floor");
+  const front = frontier(all, energy);
+  const best = rank(all, goal, energy)[0];
   const v = best?.variant;
   return {
     goal,
-    worstMetric: hasDemand(plan) ? "reserve_N" : "efficiency_percent",
+    worstMetric: plan.mission
+      ? worstMetric(plan).key
+      : hasDemand(plan)
+        ? "reserve_N"
+        : "efficiency_percent",
     bestIndex: best ? all.indexOf(best) : null,
     candidates: all.map(({ samples, ...r }, i) => ({
       ...r,

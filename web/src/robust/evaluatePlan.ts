@@ -2,6 +2,7 @@ import { deriveAir, standard } from "../design/weather";
 import type { CalculatedCase, Design } from "../model";
 import { adjust, evaluate } from "../solver/evaluate";
 import {
+  adjusted,
   transmission,
   stages,
   stresses,
@@ -21,6 +22,8 @@ export type Reading = {
   eta: number | null;
   limited: number;
   reserve: number | null;
+  availablePower?: number;
+  margin?: number;
   issues: string[];
 };
 export type Sample = {
@@ -40,6 +43,8 @@ export type Report = {
   unknown: number;
   limited: number;
   blocked?: string;
+  designRpm?: number;
+  radius?: number;
 };
 export type Update = { report: Report } | { tick: number } | { error: string };
 export function operating(
@@ -90,10 +95,18 @@ export function evaluatePlan(
     energy = 0,
     complete = true,
     worst = Infinity;
-  const d = item.design;
+  const d = p.mission ? adjusted(item.design, v) : item.design;
+  r.designRpm = d.rpm;
+  r.radius = d.radius;
+  if (
+    p.mission?.diameterLimit != null &&
+    2 * d.radius > p.mission.diameterLimit + 1e-9
+  )
+    return { ...r, blocked: "搭載直径の上限を超えています" };
   let geometry;
   try {
-    geometry = adjust(d, item.result.points, v);
+    const blade = d === item.design ? item.result : evaluate(d);
+    geometry = adjust(d, blade.points, v);
   } catch (e) {
     return { ...r, blocked: String(e) };
   }
@@ -107,16 +120,30 @@ export function evaluatePlan(
           ? adjust(d, geometry, { chord: 0, twist: stress.angle })
           : geometry;
         const {
+          availablePower: supply,
           rpm,
           thrust,
           power,
           efficiency: eta,
           limited,
-        } = evaluate({ ...point, analysis }, 1 + stress.drag / 100);
+        } = evaluate(
+          {
+            ...point,
+            analysis,
+            targetThrust: p.mission ? s.demand! : undefined,
+          },
+          1 + stress.drag / 100,
+        );
         const issues: string[] = [];
-        const reserve = s.demand == null ? null : thrust - s.demand;
+        const reserve =
+          p.mission || s.demand == null ? null : thrust - s.demand;
+        const availablePower =
+          supply == null ? undefined : Math.min(supply, p.maxPower ?? Infinity);
+        const margin =
+          availablePower == null ? undefined : availablePower - power;
+        if (margin != null && margin < 0) issues.push("軸動力不足");
         if (reserve != null && reserve < 0) issues.push("推力不足");
-        if (p.maxPower != null && power > p.maxPower * (1 + 1e-7))
+        if (!p.mission && p.maxPower != null && power > p.maxPower * (1 + 1e-7))
           issues.push("動力超過");
         if (p.maxRpm != null && rpm > p.maxRpm * (1 + 1e-7))
           issues.push("回転数超過");
@@ -136,11 +163,13 @@ export function evaluatePlan(
           eta,
           limited,
           reserve,
+          availablePower,
+          margin,
           issues,
         };
         if (s.required) {
           if (issues.length) r.failures++;
-          const value = withDemand ? reserve : eta;
+          const value = p.mission ? margin : withDemand ? reserve : eta;
           if (value != null) worst = Math.min(worst, value);
           else r.unknown++;
         }

@@ -47,6 +47,7 @@ export function Settings({
   stop,
 }: Props) {
   const d = base.design;
+  const m = p.mission;
   function field(
     k: "drag" | "angle" | "loss" | "chord" | "twist" | "ratio",
     label: string,
@@ -106,7 +107,13 @@ export function Settings({
           <dt>基準案</dt>
           <dd>{base.name}</dd>
           <dt>駆動条件</dt>
-          <dd>{drives[p.drive?.kind ?? "rpm"]}</dd>
+          <dd>
+            {m && p.drive?.kind === "power"
+              ? "軸動力上限"
+              : m && p.drive?.kind === "torque"
+                ? "トルク上限"
+                : drives[p.drive?.kind ?? "rpm"]}
+          </dd>
           <dt>飛行区間</dt>
           <dd>{p.stages.length} 区間</dd>
           <dt>必要推力</dt>
@@ -119,10 +126,27 @@ export function Settings({
             <>
               <dt>探索の細かさ</dt>
               <dd>各軸 {p.levels ?? 3} 点</dd>
-              <dt>翼弦長</dt>
-              <dd>±{p.chord}%</dd>
-              <dt>翼端ねじり</dt>
-              <dd>±{p.twist}°</dd>
+              {m ? (
+                <>
+                  <dt>半径</dt>
+                  <dd>±{m.radius}%</dd>
+                  <dt>設計回転数</dt>
+                  <dd>±{m.rpm}%</dd>
+                  {m.diameterLimit != null && (
+                    <>
+                      <dt>直径上限</dt>
+                      <dd>{m.diameterLimit} m</dd>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <dt>翼弦長</dt>
+                  <dd>±{p.chord}%</dd>
+                  <dt>翼端ねじり</dt>
+                  <dd>±{p.twist}°</dd>
+                </>
+              )}
               {p.drive && "ratio" in p.drive && (
                 <>
                   <dt>変速比</dt>
@@ -199,15 +223,19 @@ export function Settings({
       <div className="goalField">
         <GoalField p={p} goal={goal} onGoal={onGoal} />
         <p>
-          制約を満たす案の中から選びます。
-          {p.stages.some((s) => s.required && s.demand == null)
-            ? "必須区間の必要推力をすべて入力すると、推力余裕や軸仕事でも選べます。"
-            : "優先する性能は探索後も切り替えられます。"}
+          {m
+            ? "必要推力を出せる回転数で、供給上限と必要軸動力の差を比べます。"
+            : "制約を満たす案の中から選びます。"}
+          {!m &&
+            (p.stages.some((s) => s.required && s.demand == null)
+              ? "必須区間の必要推力をすべて入力すると、推力余裕や軸仕事でも選べます。"
+              : "優先する性能は探索後も切り替えられます。")}
         </p>
       </div>
       <DriveFields
         d={{ ...d, drive: p.drive }}
         reference={d}
+        capacity={!!m}
         perStage
         set={(drive) => {
           const changed = drive?.kind !== p.drive?.kind;
@@ -233,10 +261,54 @@ export function Settings({
         <h2>候補の作り方</h2>
         <p>基準案からの変更幅を指定します。0 で固定します。</p>
         <div className="inputs">
-          {field("chord", "翼弦長 ±")}
-          {field("twist", "翼端ねじり ±", "°")}
+          {m ? (
+            <>
+              <NumberField
+                label="半径 ±"
+                unit="%"
+                value={m.radius}
+                change={(radius) => change({ mission: { ...m, radius } })}
+              />
+              <NumberField
+                label="設計回転数 ±"
+                unit="%"
+                value={m.rpm}
+                change={(rpm) => change({ mission: { ...m, rpm } })}
+              />
+            </>
+          ) : (
+            <>
+              {field("chord", "翼弦長 ±")}
+              {field("twist", "翼端ねじり ±", "°")}
+            </>
+          )}
           {p.drive && "ratio" in p.drive && field("ratio", "変速比 ±")}
         </div>
+        {m && (
+          <label>
+            搭載直径の上限
+            <span className="field">
+              <input
+                type="number"
+                step="any"
+                aria-label="搭載直径の上限"
+                placeholder="指定なし"
+                value={m.diameterLimit ?? ""}
+                onChange={(e) =>
+                  change({
+                    mission: {
+                      ...m,
+                      diameterLimit: e.target.value
+                        ? e.target.valueAsNumber
+                        : null,
+                    },
+                  })
+                }
+              />
+              <small>m</small>
+            </span>
+          </label>
+        )}
         <label>
           探索の細かさ
           <select
@@ -255,8 +327,9 @@ export function Settings({
         </label>
         {!error && count > 1 && <SearchGrid plan={p} />}
         <p>
-          翼弦は全断面で同じ割合、ねじりはハブ端で 0°
-          から翼端まで直線的に変えます。
+          {m
+            ? "設計速度と設計軸動力を保ち、各案の翼弦と取付角を再計算します。飛行中は形状を固定します。"
+            : "翼弦は全断面で同じ割合、ねじりはハブ端で 0° から翼端まで直線的に変えます。"}
         </p>
       </section>
       <details>

@@ -26,6 +26,15 @@ bun run inaprop run haps.inaprop.json --full > results.json
 
 `run` は設計を計算し、analysis があれば固定形状で性能も求める。標準出力は JSON、ファイル名に `-` を指定すると標準入力を読む。エラー時は標準エラーに JSON を出して終了コード 1。範囲解析で一部の点が解けない場合はその点の error を確認する。`--full` は断面ごとの点列、ロバスト設計では各候補の各評価点を含める。
 
+### 必要推力を揃えて再設計する例
+
+```sh
+bun run inaprop init human --mission > flight.inaprop.json
+bun run inaprop optimize flight.inaprop.json work --full
+```
+
+HAPS は `human` を `haps` に変更。 `study.mission` の radius と rpm は基準からの変更幅（±%）、diameterLimit は直径上限（m）。全行に正の demand（N）を指定する。優先指標は `work` で軸仕事最小、`floor` で軸動力余裕最大。各点の margin と availablePower は W。
+
 ### 回転数だけを変える例
 
 以下の加工例は jq を使う。ブラウザから出力した設計だけのファイルにも適用できる。

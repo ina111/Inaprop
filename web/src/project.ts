@@ -101,6 +101,9 @@ const stage = z.strictObject({
     .optional(),
 });
 const study = z.strictObject({
+  mission: z
+    .strictObject({ radius: num, rpm: num, diameterLimit: nullable.optional() })
+    .optional(),
   levels: z.literal(resolutions).optional(),
   drive,
   stages: z.array(stage).min(1),

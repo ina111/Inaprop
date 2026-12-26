@@ -178,6 +178,14 @@ export function useWorkspace() {
       storageError,
       store: (study: Plan) => update(id, { study }),
       inspect: (c: CalculatedCase, d: Design) => switchTo(c, "analysis", d),
+      createMission: (study: Plan) =>
+        switchTo(
+          add(
+            { design: current.design, study, clockwise: current.clockwise },
+            (n) => current.name + " 飛行要求 " + n,
+          ),
+          "robust",
+        ),
       adopt: (design: Design, study: Plan) =>
         switchTo(
           add(

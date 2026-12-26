@@ -1,3 +1,4 @@
+import { humanDrive } from "../model";
 import type { Adjustment, Design, Drive } from "../model";
 import { inputError } from "../design/validate";
 
@@ -13,6 +14,7 @@ export type Stage = {
 };
 export const resolutions = [3, 5, 9] as const;
 export type Plan = {
+  mission?: { radius: number; rpm: number; diameterLimit?: number | null };
   levels?: (typeof resolutions)[number];
   stages: Stage[];
   drive?: Drive;
@@ -27,7 +29,11 @@ export type Plan = {
   ratio: number;
   midpoints: boolean;
 };
-export type Variant = Adjustment & { ratio: number };
+export type Variant = Adjustment & {
+  ratio: number;
+  radius?: number;
+  rpm?: number;
+};
 export type Stress = { angle: number; drag: number; loss: number };
 export function defaultPlan(d: Design): Plan {
   return {
@@ -53,12 +59,65 @@ export function defaultPlan(d: Design): Plan {
     midpoints: false,
   };
 }
+// Illustrative flight requirements, editable independently of the blade.
+export function flightExample(d: Design, high: boolean): Plan {
+  const drive: Drive = high ? { kind: "power", value: d.power } : humanDrive();
+  const stages: [string, number, number, number, number][] = high
+    ? [
+        ["巡航", 56, 110, 60, d.power],
+        ["強風時", 60, 123, 10, d.power],
+      ]
+    : [
+        ["巡航", 7.45, 21, 20, 100],
+        ["加速", 7, 25, 1, 100],
+      ];
+  return {
+    ...defaultPlan(d),
+    drive,
+    levels: 3,
+    chord: 0,
+    twist: 0,
+    mission: { radius: 3, rpm: 5 },
+    drag: 5,
+    stages: stages.map(([name, speed, demand, min, setting]) => ({
+      name,
+      speed,
+      demand,
+      min,
+      setting,
+      required: true,
+      altitude: null,
+    })),
+  };
+}
+export const worstMetric = (p: Plan) =>
+  p.mission
+    ? { label: "最小軸動力余裕", unit: "W", key: "power_margin_W" }
+    : hasDemand(p)
+      ? { label: "最小推力余裕", unit: "N", key: "reserve_N" }
+      : { label: "最低効率", unit: "%", key: "efficiency_pct" };
 export function hasDemand(plan: Plan) {
   return plan.stages.every((s) => !s.required || s.demand != null);
 }
 export function planError(plan: Plan, d: Design) {
   const error = inputError({ ...d, drive: plan.drive });
   if (error) return error.message;
+  if (plan.mission) {
+    if (plan.mission.diameterLimit != null && !(plan.mission.diameterLimit > 0))
+      return "直径上限は正の値か空欄にしてください。";
+    if (!plan.drive)
+      return "必要推力を指定した比較では駆動側の上限を選択してください。";
+    if (plan.stages.some((s) => !(s.demand != null && s.demand > 0)))
+      return "全区間に正の必要推力を指定してください。";
+    if (
+      [plan.mission.radius, plan.mission.rpm].some(
+        (x) => !Number.isFinite(x) || x < 0 || x >= 100,
+      )
+    )
+      return "再設計の変更幅は 0 以上 100% 未満にしてください。";
+    if (d.radius * (1 - plan.mission.radius / 100) <= d.hub)
+      return "探索する最小半径がハブ半径以下です。";
+  }
   if (!plan.stages.some((s) => s.required))
     return "必須区間を1つ以上指定してください。";
   for (const [i, s] of plan.stages.entries()) {
@@ -101,17 +160,22 @@ export function grid(p: Plan) {
     return values;
   }
   return {
-    chords: axis(p.chord),
-    twists: axis(p.twist),
+    horizontal: axis(p.mission?.radius ?? p.chord),
+    vertical: axis(p.mission?.rpm ?? p.twist),
     ratios: axis(p.drive && "ratio" in p.drive ? p.ratio : 0),
   };
 }
 export function variants(p: Plan) {
-  const { chords, twists, ratios } = grid(p);
+  const { horizontal, vertical, ratios } = grid(p);
   const all: Variant[] = [];
-  for (const chord of chords)
-    for (const twist of twists)
-      for (const ratio of ratios) all.push({ chord, twist, ratio });
+  for (const x of horizontal)
+    for (const y of vertical)
+      for (const ratio of ratios)
+        all.push(
+          p.mission
+            ? { chord: 0, twist: 0, ratio, radius: x, rpm: y }
+            : { chord: x, twist: y, ratio },
+        );
   return all;
 }
 export function stresses(p: Plan) {
@@ -150,6 +214,12 @@ export function transmission(d: Drive | undefined, v: Variant) {
   return d && "ratio" in d ? { ...d, ratio: d.ratio * (1 + v.ratio / 100) } : d;
 }
 export function adjusted(d: Design, v: Variant): Design {
+  if (v.radius || v.rpm)
+    return {
+      ...d,
+      radius: d.radius * (1 + (v.radius ?? 0) / 100),
+      rpm: d.rpm * (1 + (v.rpm ?? 0) / 100),
+    };
   if (!v.chord && !v.twist) return d;
   const a = d.adjustment ?? { chord: 0, twist: 0 };
   return {

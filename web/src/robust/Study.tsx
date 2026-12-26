@@ -1,3 +1,4 @@
+import { Tradeoff } from "./Tradeoff";
 import { rank, type Goal } from "./rank";
 import { Metrics } from "./Choice";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -8,6 +9,7 @@ import { hasResult, type CalculatedCase } from "../model";
 import {
   candidate,
   defaultPlan,
+  flightExample,
   hasDemand,
   planError,
   stages,
@@ -41,6 +43,7 @@ function Editor({
   openPanel,
   selectCase,
   adopt,
+  createMission,
   inspect,
   storageError,
 }: Props & { base: CalculatedCase }) {
@@ -48,9 +51,12 @@ function Editor({
   const [others, include] = useState<number[]>([]);
   const [chosen, pick] = useState<number>();
   const [view, show] = useState<"setup" | "results">("setup");
-  const [preference, prioritize] = useState<Goal>("efficiency");
+  const [preference, prioritize] = useState<Goal>(
+    plan.mission ? "work" : "efficiency",
+  );
   const goal =
     preference === "work" && !hasDemand(plan) ? "efficiency" : preference;
+  const energy = !!plan.mission || goal === "work";
   const main = useRef<HTMLElement>(null);
   function screen(v: typeof view) {
     show(v);
@@ -93,7 +99,7 @@ function Editor({
     if (!planError(next, base.design)) store(next);
   }
   const { reports, finished, running } = run;
-  const best = finished ? rank(reports, goal)[0] : undefined;
+  const best = finished ? rank(reports, goal, energy)[0] : undefined;
   const results = view === "results";
   const selected = results
     ? chosen == null
@@ -102,7 +108,13 @@ function Editor({
     : reports[0];
   const item = (r: Report) => items.find((c) => c.id === r.id)!;
   const variant = (r: Report) =>
-    !!(r.variant.chord || r.variant.twist || r.variant.ratio);
+    !!(
+      r.variant.rpm ||
+      r.variant.radius ||
+      r.variant.chord ||
+      r.variant.twist ||
+      r.variant.ratio
+    );
   const name = (r: Report) =>
     variant(r)
       ? "候補 " + (reports.indexOf(r) - items.length + 1)
@@ -127,14 +139,23 @@ function Editor({
     goal === "work"
       ? "軸仕事が最小"
       : goal === "floor"
-        ? hasDemand(plan)
-          ? "最小推力余裕が最大"
-          : "最低効率が最高"
+        ? plan.mission
+          ? "最小軸動力余裕が最大"
+          : hasDemand(plan)
+            ? "最小推力余裕が最大"
+            : "最低効率が最高"
         : "総合効率が最高";
   const valid = reports.filter(eligible).length;
   const inspectPoint = (i: number) => {
     const c = item(selected);
-    inspect(c, operating(c.design, plan, stages(plan)[i], selected.variant));
+    const point = operating(c.design, plan, stages(plan)[i], selected.variant);
+    if (plan.mission) {
+      const rpm = selected.samples.find((s) => s.stage === i)?.reading?.rpm;
+      if (!rpm) return;
+      point.rpm = rpm;
+      point.drive = undefined;
+    }
+    inspect(c, point);
   };
   return (
     <>
@@ -173,22 +194,73 @@ function Editor({
       <main ref={main} className="study">
         <div className="mainInner">
           <div className="studyTitle">
-            <h1>{results ? "候補の比較" : "基準案の評価"}</h1>
+            <h1>
+              {results
+                ? "候補の比較"
+                : plan.mission
+                  ? "必要推力から再設計"
+                  : "基準案の評価"}
+            </h1>
             <Button
               size="sm"
               variant="outline"
               disabled={!reports.length || !finished}
-              onClick={() => exportStudy(reports, plan, name, goal === "work")}
+              onClick={() => exportStudy(reports, plan, name, energy)}
             >
               <Download />
               評価 CSV
             </Button>
           </div>
-          {!results && (
-            <p className="intro">
-              基準案を各区間で評価し、形状を変えた候補をパレート図で比べます。
-            </p>
-          )}
+          {!results &&
+            (plan.mission ? (
+              <p className="intro">
+                同じ推力を出すための軸仕事と、最も厳しい条件で残る軸動力を比べます。初期の飛行条件は例です。機体の抵抗・上昇要求と駆動特性に合わせてください。
+              </p>
+            ) : (
+              <div className="missionEntry">
+                <div>
+                  <b>必要推力から再設計</b>
+                  <p>
+                    半径と設計回転数を変え、同じ飛行要求で軸仕事と出力余裕を比較。現在の翼を別案に複製します。
+                  </p>
+                </div>
+                {plan.stages.every((s) => s.demand != null && s.demand > 0) && (
+                  <Button
+                    size="sm"
+                    disabled={!!error || running}
+                    onClick={() =>
+                      createMission({
+                        ...plan,
+                        mission: { radius: 3, rpm: 5 },
+                        chord: 0,
+                        twist: 0,
+                        drive: plan.drive ?? {
+                          kind: "power",
+                          value: base.design.power,
+                        },
+                        stages: plan.stages.map((s) =>
+                          plan.drive ? s : { ...s, setting: base.design.power },
+                        ),
+                      })
+                    }
+                  >
+                    今の飛行区間を引き継ぐ
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!!error || running}
+                  onClick={() =>
+                    createMission(
+                      flightExample(base.design, base.design.rho < 0.5),
+                    )
+                  }
+                >
+                  {base.design.rho < 0.5 ? "HAPS" : "人力飛行機"}の例で始める
+                </Button>
+              </div>
+            ))}
           {results && (
             <div className="studyTitle resultNav">
               <Button
@@ -241,11 +313,13 @@ function Editor({
                   <p>
                     {count === 1
                       ? "形状の変更幅を指定すると探索できます。"
-                      : hasDemand(plan)
-                        ? goal === "work"
-                          ? "軸仕事と最小推力余裕を比較します。"
-                          : "総合効率と最小推力余裕を比較します。"
-                        : "総合効率と最低効率を比較します。必要推力を全必須区間に入力すると、推力余裕で比較できます。"}
+                      : plan.mission
+                        ? "必要推力を満たす回転数で、軸仕事と最小軸動力余裕を比較します。"
+                        : hasDemand(plan)
+                          ? goal === "work"
+                            ? "固定した駆動条件で比較します。推力を揃えるには「必要推力から再設計」を使います。"
+                            : "総合効率と最小推力余裕を比較します。"
+                          : "総合効率と最低効率を比較します。必要推力を全必須区間に入力すると、推力余裕で比較できます。"}
                   </p>
                 )}
                 {running && <progress value={run.progress} max={run.total} />}
@@ -279,12 +353,21 @@ function Editor({
               )}
               {results && finished && reports.length > 1 && (
                 <Candidates
-                  energy={goal === "work"}
+                  energy={energy}
                   reports={reports}
                   p={plan}
                   name={name}
                   selected={selected}
                   select={pick}
+                />
+              )}
+              {plan.mission && results && finished && reports.length > 1 && (
+                <Tradeoff
+                  reports={reports}
+                  selected={selected}
+                  name={name}
+                  select={pick}
+                  p={plan}
                 />
               )}
               <section className="studyGroup selection">
@@ -360,9 +443,11 @@ function Editor({
                   <summary>指標の読み方</summary>
                   <p>
                     総合推進効率は全区間の有効仕事を軸仕事で割った値です。軸仕事はプロペラに伝えた動力の時間積算で、バッテリー消費量とは異なります。
-                    {hasDemand(plan)
-                      ? "最小推力余裕は、必須条件での推力と必要推力の差の最小値です。"
-                      : "最低推進効率は、変動を含む必須条件の中で最も低い効率です。"}
+                    {plan.mission
+                      ? "最小軸動力余裕は、必要推力を出すときの供給可能な軸動力と必要軸動力の差の最小値です。"
+                      : hasDemand(plan)
+                        ? "最小推力余裕は、必須条件での推力と必要推力の差の最小値です。"
+                        : "最低推進効率は、変動を含む必須条件の中で最も低い効率です。"}
                   </p>
                 </details>
               </section>
