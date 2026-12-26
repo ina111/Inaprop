@@ -7,11 +7,12 @@ import { Button } from "../components/ui/button";
 import { hasResult, type CalculatedCase } from "../model";
 import {
   candidate,
-  browserPlan,
+  defaultPlan,
+  exampleName,
   planError,
   stages,
   stresses,
-  variants,
+  candidateCount,
   type Plan,
 } from "./plan";
 import { eligible, operating, type Report } from "./evaluatePlan";
@@ -43,13 +44,26 @@ function Editor({
   inspect,
   storageError,
 }: Props & { base: CalculatedCase }) {
-  const [plan, set] = useState(() => browserPlan(base));
+  const baseline = useMemo(
+    () => defaultPlan(base.design, base.result),
+    [base.design, base.result],
+  );
+  const [plan, set] = useState(base.study ?? baseline);
+  const initialFlight =
+    plan.stages.length === baseline.stages.length &&
+    plan.stages.every(
+      (s, i) =>
+        s.demand === baseline.stages[i].demand &&
+        s.speed === baseline.stages[i].speed &&
+        s.min === baseline.stages[i].min,
+    );
+  const example = exampleName(base.design);
   const [others, include] = useState<number[]>([]);
   const [expanded, expand] = useState(false);
   const [chosen, pick] = useState<number>();
   const [view, show] = useState<"setup" | "results">("setup");
   const [goal, prioritize] = useState<Goal>("work");
-  const energy = true;
+
   const main = useRef<HTMLElement>(null);
   function screen(v: typeof view) {
     expand(false);
@@ -87,13 +101,13 @@ function Editor({
   }, [error, setInvalidStudy]);
   const run = useStudy(items, plan, error);
   function change(patch: Partial<Plan>) {
-    const next = { ...plan, ...patch, mission: patch.mission ?? plan.mission };
+    const next = { ...plan, ...patch };
     reset();
     set(next);
     if (!planError(next, base.design)) store(next);
   }
   const { reports, finished, running } = run;
-  const best = finished ? rank(reports, goal, energy)[0] : undefined;
+  const best = finished ? rank(reports, goal)[0] : undefined;
   const results = view === "results";
   const selected = results
     ? chosen == null
@@ -101,14 +115,7 @@ function Editor({
       : (reports[chosen] ?? reports[0])
     : reports[0];
   const item = (r: Report) => items.find((c) => c.id === r.id)!;
-  const variant = (r: Report) =>
-    !!(
-      r.variant.rpm ||
-      r.variant.radius ||
-      r.variant.chord ||
-      r.variant.twist ||
-      r.variant.ratio
-    );
+  const variant = (r: Report) => Object.values(r.variant).some(Boolean);
   const name = (r: Report) =>
     variant(r)
       ? "候補 " + (reports.indexOf(r) - items.length + 1)
@@ -122,7 +129,7 @@ function Editor({
     adopt(design, study);
   };
 
-  const count = variants(plan).length;
+  const count = candidateCount(plan);
 
   const start = () => {
     pick(undefined);
@@ -192,7 +199,7 @@ function Editor({
               size="sm"
               variant="ghost"
               disabled={!reports.length || !finished}
-              onClick={() => exportStudy(reports, plan, name, energy)}
+              onClick={() => exportStudy(reports, plan, name)}
             >
               <Download />
               評価 CSV
@@ -201,12 +208,16 @@ function Editor({
           {!results && (
             <>
               <p className="intro">
-                各区間の必要推力を満たす翼を設計し、軸仕事と出力余裕を比べます。
-                {!base.study &&
-                  !base.alternateStudy &&
-                  (base.design.rho < 0.5
-                    ? "初期値は HAPS の例です。"
-                    : "初期値は人力飛行機の例です。")}
+                基準案の設計点　{base.design.speed} m/s ・ 推力{" "}
+                {base.result.thrust.toFixed(2)} N ・ 軸動力{" "}
+                {+base.result.power.toFixed(1)} W
+              </p>
+              <p className="intro">
+                {initialFlight &&
+                  (example
+                    ? example + "の推力と時間は入力例です。"
+                    : "初期値は設計点での飛行 60 分です。")}
+                水平定速飛行では、機体抵抗のうちこのプロペラが受け持つ分を必要推力に入力します。
               </p>
               <StageTable base={reports[0]} p={plan} change={change} />
             </>
@@ -310,7 +321,6 @@ function Editor({
                 {!selected.blocked && (
                   <Metrics
                     r={selected}
-                    p={plan}
                     refCase={
                       results && selected !== reports[0]
                         ? reports[0]
@@ -326,7 +336,6 @@ function Editor({
               </section>
               {results && finished && reports.length > 1 && (
                 <Candidates
-                  energy={energy}
                   reports={reports}
                   p={plan}
                   name={name}

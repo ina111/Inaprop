@@ -1,3 +1,4 @@
+import { sparDepth } from "../design/spar";
 import { deriveAir, standard } from "../design/weather";
 import type { CalculatedCase, Design } from "../model";
 import { adjust, evaluate } from "../solver/evaluate";
@@ -6,7 +7,6 @@ import {
   transmission,
   stages,
   stresses,
-  hasDemand,
   type Plan,
   type Stage,
   type Stress,
@@ -21,7 +21,6 @@ export type Reading = {
   thrust: number;
   eta: number | null;
   limited: number;
-  reserve: number | null;
   availablePower?: number;
   margin?: number;
   issues: string[];
@@ -43,6 +42,8 @@ export type Report = {
   unknown: number;
   limited: number;
   blocked?: string;
+  designSpeed?: number;
+  designPower?: number;
   designRpm?: number;
   radius?: number;
 };
@@ -63,9 +64,7 @@ export function operating(
     if ("message" in air) throw new Error(air.message);
     Object.assign(result, { weather, directAir: false, ...air });
   }
-  if (!drive) result.rpm = s.setting;
-  else if ("value" in drive)
-    result.drive = { ...drive, value: s.setting * scale };
+  if ("value" in drive) result.drive = { ...drive, value: s.setting * scale };
   else
     result.drive = {
       ...drive,
@@ -90,23 +89,35 @@ export function evaluatePlan(
     unknown: 0,
     limited: 0,
   };
-  const withDemand = hasDemand(p);
   let work = 0,
     energy = 0,
     complete = true,
     worst = Infinity;
-  const d = p.mission ? adjusted(item.design, v) : item.design;
+  const d = adjusted(item.design, v);
+  r.designSpeed = d.speed;
+  r.designPower = d.power;
   r.designRpm = d.rpm;
   r.radius = d.radius;
-  if (
-    p.mission?.diameterLimit != null &&
-    2 * d.radius > p.mission.diameterLimit + 1e-9
-  )
+  if (p.diameterLimit != null && 2 * d.radius > p.diameterLimit + 1e-9)
     return { ...r, blocked: "搭載直径の上限を超えています" };
   let geometry;
   try {
     const blade = d === item.design ? item.result : evaluate(d);
-    geometry = adjust(d, blade.points, v);
+    geometry = blade.points;
+    const spar = d.smooth?.spar;
+    if (
+      spar &&
+      geometry.some(
+        (point) =>
+          (point.r - d.hub) / (d.radius - d.hub) <= spar.end / 100 &&
+          point.chord *
+            1000 *
+            sparDepth(d, point.thickness, spar.position).depth +
+            1e-8 <
+            spar.height,
+      )
+    )
+      return { ...r, blocked: "桁位置の翼厚不足" };
   } catch (e) {
     return { ...r, blocked: String(e) };
   }
@@ -117,7 +128,7 @@ export function evaluatePlan(
       try {
         const point = operating(d, p, s, v, stress.loss);
         const analysis = stress.angle
-          ? adjust(d, geometry, { chord: 0, twist: stress.angle })
+          ? adjust(d, geometry, stress.angle)
           : geometry;
         const {
           availablePower: supply,
@@ -130,21 +141,16 @@ export function evaluatePlan(
           {
             ...point,
             analysis,
-            targetThrust: p.mission ? s.demand! : undefined,
+            targetThrust: s.demand!,
           },
           1 + stress.drag / 100,
         );
         const issues: string[] = [];
-        const reserve =
-          p.mission || s.demand == null ? null : thrust - s.demand;
         const availablePower =
           supply == null ? undefined : Math.min(supply, p.maxPower ?? Infinity);
         const margin =
           availablePower == null ? undefined : availablePower - power;
         if (margin != null && margin < 0) issues.push("軸動力不足");
-        if (reserve != null && reserve < 0) issues.push("推力不足");
-        if (!p.mission && p.maxPower != null && power > p.maxPower * (1 + 1e-7))
-          issues.push("動力超過");
         if (p.maxRpm != null && rpm > p.maxRpm * (1 + 1e-7))
           issues.push("回転数超過");
         if (eta == null || eta > 100) issues.push("効率範囲外");
@@ -162,14 +168,13 @@ export function evaluatePlan(
           power,
           eta,
           limited,
-          reserve,
           availablePower,
           margin,
           issues,
         };
         if (s.required) {
           if (issues.length) r.failures++;
-          const value = p.mission ? margin : withDemand ? reserve : eta;
+          const value = margin;
           if (value != null) worst = Math.min(worst, value);
           else r.unknown++;
         }
@@ -195,38 +200,36 @@ export function evaluatePlan(
 }
 export function eligible(r: Report) {
   return (
-    !r.blocked && !r.unknown && !r.failures && r.mean != null && r.worst != null
+    !r.blocked &&
+    !r.unknown &&
+    !r.failures &&
+    r.mean != null &&
+    r.energy != null &&
+    r.worst != null
   );
 }
-// Both coordinates increase toward better performance.
-export const objective = (r: Report, energy: boolean) =>
-  energy ? -r.energy! : r.mean!;
-
-export function dominates(a: Report, b: Report, energy: boolean) {
-  const x = objective(a, energy),
-    y = objective(b, energy);
+export function dominates(a: Report, b: Report) {
+  const x = a.energy!,
+    y = b.energy!;
   return (
     eligible(a) &&
     eligible(b) &&
-    x >= y &&
+    x <= y &&
     a.worst! >= b.worst! &&
-    (x > y || a.worst! > b.worst!)
+    (x < y || a.worst! > b.worst!)
   );
 }
 
-export function frontier(reports: Report[], energy = false) {
+export function frontier(reports: Report[]) {
   // Best horizontal value first. At equal x the largest y comes first.
   // Keep every exact tie, including distinct designs at the same point.
   const sorted = reports
     .filter(eligible)
-    .sort(
-      (a, b) =>
-        objective(b, energy) - objective(a, energy) || b.worst! - a.worst!,
-    );
+    .sort((a, b) => a.energy! - b.energy! || b.worst! - a.worst!);
   const front: Report[] = [];
   for (const r of sorted) {
     const previous = front.at(-1);
-    if (!previous || !dominates(previous, r, energy)) front.push(r);
+    if (!previous || !dominates(previous, r)) front.push(r);
   }
   return front.reverse();
 }

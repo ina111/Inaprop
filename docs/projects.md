@@ -29,11 +29,11 @@ bun run inaprop run haps.inaprop.json --full > results.json
 ### 必要推力を揃えて再設計する例
 
 ```sh
-bun run inaprop init human --mission > flight.inaprop.json
+bun run inaprop init human > flight.inaprop.json
 bun run inaprop optimize flight.inaprop.json work --full
 ```
 
-HAPS は `human` を `haps` に変更。 `study.mission` の radius と rpm は基準からの変更幅（±%）、diameterLimit は直径上限（m）。全行に正の demand（N）を指定する。優先指標は `work` で軸仕事最小、`floor` で軸動力余裕最大。各点の margin と availablePower は W。
+HAPS は `human` を `haps` に変更。 `study` の speed、power、radius、rpm、ratio は基準からの変更幅（±%）、diameterLimit は直径上限（m）。全行に正の demand（N）を指定する。優先指標は `work` で軸仕事最小、`floor` で軸動力余裕最大。各点の margin と availablePower は W。
 
 ### 回転数だけを変える例
 
@@ -45,7 +45,7 @@ jq '.view="analysis" | .analysis=(.design | {speed,rpm,pitch,narrowBucket,cd90,r
 bun run inaprop run rpm.inaprop.json | jq '.range.values[] | {rpm,thrust,power,efficiency,limited}'
 ```
 
-- ブラウザのロバスト設計は必要推力からの再設計に統一。旧ファイルでは再設計の設定を優先し、微調整しかない場合は飛行区間を引き継ぐ。回転数一定の場合は設計軸動力を供給上限に使う。空欄の必要推力は入力が必要。ロバスト設計で保存すると再設計条件が `study` になり、旧条件は `alternateStudy` に残る。CLI は従来どおり `study` を使う。
+- ブラウザと CLI は共通の v2 ファイルを使用。旧版のファイルとブラウザの保存領域は読み込まない。
 - design が基準形状を決める。analysis と study は個別に条件を持ち、設計点を変更しても自動追従しない。analysis.range の軸は speed、rpm、pitch のいずれか。上下限は文字列で、点数は 5、9、17、33。駆動特性がある場合は回転数が計算結果になる。
 - 長さ m、速度 m/s、取付角増分 °、回転数 rpm、推力 N、動力 W、トルク N·m、効率 %、密度 kg/m³、動粘性係数 m²/s。断面点列の角度は rad。weather があり directAir が false のときは気象条件から物性値を更新する。
 - limited は翼型特性の制限、extrapolated は外挿のある断面数。効率が null の点にも注意する。
@@ -58,13 +58,7 @@ bun run inaprop optimize mission.inaprop.json floor > search.json
 jq -e '.bestProject // empty' search.json > candidate.inaprop.json && bun run inaprop run candidate.inaprop.json
 ```
 
-`study.levels` は各軸の点数（3、5、9）。ブラウザと CLI の `--mission` の初期値は 3。CLI の通常の `init` は 5、既存の study に指定がない場合は 3 を使う。16 N と抗力係数増加 10% は説明用。CLI で study がない場合は設計速度の 90%、100%、110% を各1分で比較する。CLI の微調整では未指定の推力は不足を判定しない。探索条件は[ロバスト設計の説明](README.md#ロバスト設計)を参照。
-
-| 目的 | 選び方 |
-| --- | --- |
-| efficiency（既定） | 総合効率 mean が最大 |
-| floor | 全必須区間に必要推力を設定した場合は最小推力余裕 N、それ以外は最低効率 % が最大 |
-| work | 軸仕事 energy（Wh）が最小。全必須区間に必要推力が必要 |
+`study.levels` は各軸の点数（3、5、9）。変更幅 0% は固定し、最大 729 案を比較する。既定の `work` は軸仕事（Wh）が最小、`floor` は必須区間の最小軸動力余裕（W）が最大の案を選ぶ。16 N と抗力係数増加 10% は説明用。初期条件は[ロバスト設計の説明](README.md#ロバスト設計)を参照。
 
 bestIndex は candidates の 0 始まりの添字。0 は基準案。適合案がない場合は bestIndex と bestProject が null になり、上の jq は失敗する。成功時は candidate.inaprop.json を開ける。探索した離散候補内での比較であり、実機の性能保証はない。
 

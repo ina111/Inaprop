@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CalculatedCase } from "../model";
-import { stages, stresses, variants, type Plan } from "./plan";
+import { stages, stresses, candidateCount, variants, type Plan } from "./plan";
 import type { Report, Update } from "./evaluatePlan";
 
 export function useStudy(
@@ -15,7 +15,7 @@ export function useStudy(
   const [revision, restart] = useState(0);
   const [failure, fail] = useState("");
   const per = stages(plan).length * stresses(plan).length;
-  const count = items.length + (search ? variants(plan).length - 1 : 0);
+  const count = items.length + (search ? candidateCount(plan) - 1 : 0);
   useEffect(() => {
     if (cancelled) return;
     set([]);

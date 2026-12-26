@@ -34,9 +34,7 @@ export type LayoutDesign = {
   spar?: { height: number; position: number; end: number };
   secondary?: number;
 };
-export type Adjustment = { chord: number; twist: number };
 export const initial = {
-  adjustment: undefined as Adjustment | undefined,
   drive: undefined as Drive | undefined,
   smooth: undefined as LayoutDesign | undefined,
   weather: undefined as Weather | undefined,
@@ -138,7 +136,6 @@ export type Result = {
 };
 export type Case = {
   analysis?: import("./project").AnalysisSettings;
-  alternateStudy?: import("./robust/plan").Plan;
   study?: import("./robust/plan").Plan;
   clockwise?: boolean;
   id: number;

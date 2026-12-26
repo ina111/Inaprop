@@ -1,5 +1,5 @@
 import { project, snapshot, type Project } from "../project";
-import { browserPlan, type Plan } from "../robust/plan";
+import { defaultPlan, type Plan } from "../robust/plan";
 import { useState } from "react";
 import { useCases } from "./useCases";
 import { useCalculation } from "./useCalculation";
@@ -55,17 +55,8 @@ export function useWorkspace() {
     tab(m);
     load(c, m, point);
   }
-  function missionSettings(study: Plan) {
-    return {
-      study,
-      alternateStudy:
-        current.study && !current.study.mission
-          ? current.study
-          : current.alternateStudy,
-    };
-  }
   function duplicate() {
-    const { clockwise, analysis, study, alternateStudy } = current;
+    const { clockwise, analysis, study } = current;
     switchTo(
       add(
         {
@@ -73,7 +64,6 @@ export function useWorkspace() {
           clockwise: !!clockwise,
           analysis,
           study,
-          alternateStudy,
         },
         (n) => current.name + " 複製 " + n,
       ),
@@ -120,12 +110,11 @@ export function useWorkspace() {
 
   function openProject(p: Project, result: CalculatedCase["result"]) {
     const label = p.name.trim() || "名称未設定";
-    const { design, analysis, clockwise, study, alternateStudy } = p;
+    const { design, analysis, clockwise, study } = p;
     leaveDraft(() =>
       switchTo(
-        add(
-          { design, analysis, clockwise, study, alternateStudy, result },
-          (n) => (n === 1 ? label : label + " (" + n + ")"),
+        add({ design, analysis, clockwise, study, result }, (n) =>
+          n === 1 ? label : label + " (" + n + ")",
         ),
         p.view,
       ),
@@ -160,7 +149,11 @@ export function useWorkspace() {
           {
             ...current,
             analysis: performance ? snapshot(draft, range) : current.analysis,
-            ...(mode === "robust" ? missionSettings(browserPlan(current)) : {}),
+            study:
+              current.study ??
+              (mode === "robust" && current.result
+                ? defaultPlan(current.design, current.result)
+                : undefined),
           },
           compare ? "design" : mode,
         ),
@@ -190,7 +183,7 @@ export function useWorkspace() {
       selectCase: (c: CalculatedCase) => switchTo(c, "robust"),
       openPanel,
       storageError,
-      store: (study: Plan) => update(id, missionSettings(study)),
+      store: (study: Plan) => update(id, { study }),
       inspect: (c: CalculatedCase, d: Design) => switchTo(c, "analysis", d),
       adopt: (design: Design, study: Plan) =>
         switchTo(

@@ -1,4 +1,4 @@
-import type { Stress, Variant } from "./plan";
+import { axes, axisNames, type Stress, type Variant } from "./plan";
 import type { Sample } from "./evaluatePlan";
 export const fmt = (v: number | null | undefined, n = 2) =>
   v == null ? "—" : v.toFixed(n);
@@ -6,14 +6,9 @@ function delta(n: number) {
   return (n > 0 ? "+" : "") + Number(n.toPrecision(8));
 }
 export function changes(v: Variant) {
-  return [
-    v.radius && "半径 " + delta(v.radius) + "%",
-    v.rpm && "設計回転数 " + delta(v.rpm) + "%",
-    v.chord && "翼弦 " + delta(v.chord) + "%",
-    v.twist && "ねじり " + delta(v.twist) + "°",
-    v.ratio && "変速比 " + delta(v.ratio) + "%",
-  ]
-    .filter(Boolean)
+  return axes
+    .filter((k) => v[k])
+    .map((k) => axisNames[k] + " " + delta(v[k]) + "%")
     .join(" / ");
 }
 export function stress(s: Stress) {

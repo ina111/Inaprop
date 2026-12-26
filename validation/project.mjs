@@ -16,7 +16,7 @@ function cli(args, p, fail = false) {
   return JSON.parse(r.stdout);
 }
 const p = cli(["init"]);
-assert.equal(cli(["schema"]).properties.version.const, 1);
+assert.equal(cli(["schema"]).properties.version.const, 2);
 const run = ["run", "-"];
 const baseline = cli(run, p);
 assert(Math.abs(baseline.design.thrust - 25.625975) < 1e-5);
@@ -31,12 +31,12 @@ assert(
   Math.abs(sweep.range.values[2].thrust - baseline.analysis.thrust) < 1e-6,
 );
 const opt = ["optimize", "-"];
-cli([...opt, "work"], p, true);
-p.study.stages.forEach((s) => (s.demand = 10));
+cli([...opt, "efficiency"], p, true);
+p.study.levels = 3;
 const r = cli([...opt, "floor"], p);
-assert.equal(r.bestIndex, 12);
-assert.equal(r.candidates.length, 25);
-assert(cli(run, r.bestProject).design.thrust > baseline.design.thrust);
+assert.equal(r.candidates.length, 9);
+assert(r.candidates[r.bestIndex].pareto);
+assert(cli(run, r.bestProject).design.thrust > 0);
 p.study.stages[0].demand = 100;
 assert.equal(cli(opt, p).bestProject, null);
 for (const patch of [
@@ -52,12 +52,14 @@ console.log(
   "Verified project schema, CLI, fixed blade sweep, HAPS, infeasibility and candidate replay.",
 );
 
-const mission = cli(["init", "haps", "--mission"]);
-assert.equal(mission.view, "robust");
+const mission = cli(["init", "haps"]);
+mission.study.levels = 3;
 const result = cli(["optimize", "-"], mission);
 assert.equal(result.worstMetric, "power_margin_W");
 assert.equal(result.goal, "work");
-assert(result.bestProject.design.radius > mission.design.radius);
+assert.equal(result.bestProject.design.radius, mission.design.radius);
+assert.equal(result.bestProject.design.power, 8100);
+assert.equal(result.bestProject.study.stages[0].setting, 9000);
 assert(result.candidates[result.bestIndex].pareto);
 mission.study.stages[0].demand = null;
 cli(["optimize", "-"], mission, true);

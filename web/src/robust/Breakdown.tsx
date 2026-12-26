@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import type { Report, Sample } from "./evaluatePlan";
-import { hasDemand, stages, type Plan } from "./plan";
+import { stages, type Plan } from "./plan";
 import { fmt, stress, condition } from "./format";
 export function Breakdown({
   r,
@@ -15,12 +15,7 @@ export function Breakdown({
   const [all, expand] = useState(false);
   if (r.blocked) return <p role="alert">{r.blocked}</p>;
   const rows = stages(p);
-  const metric = (s: Sample) =>
-    p.mission
-      ? s.reading?.margin
-      : hasDemand(p)
-        ? s.reading?.reserve
-        : s.reading?.eta;
+  const metric = (s: Sample) => s.reading?.margin;
   const worst =
     r.worst == null
       ? null
@@ -66,11 +61,11 @@ export function Breakdown({
                   {p.drive.kind === "human" ? "ケイデンス" : "モーター"} rpm
                 </th>
               )}
-              {p.mission && p.drive?.kind === "human" && <th>ペダル W</th>}
-              {p.mission && <th>供給上限 W</th>}
+              {p.drive.kind === "human" && <th>ペダル W</th>}
+              <th>供給上限 W</th>
               <th>軸動力 W</th>
               <th>推力 N</th>
-              <th>{p.mission ? "余裕 W" : "余裕 N"}</th>
+              <th>余裕 W</th>
               <th>効率 %</th>
               <th>制約・制限</th>
               {inspect && <th />}
@@ -91,15 +86,15 @@ export function Breakdown({
                   {p.drive && "ratio" in p.drive && (
                     <td>{fmt(v?.sourceRpm, 1)}</td>
                   )}
-                  {p.mission && p.drive?.kind === "human" && (
+                  {p.drive.kind === "human" && (
                     <td>
                       {v ? fmt((100 * v.power) / p.drive.efficiency, 1) : "—"}
                     </td>
                   )}
-                  {p.mission && <td>{fmt(v?.availablePower, 1)}</td>}
+                  <td>{fmt(v?.availablePower, 1)}</td>
                   <td>{fmt(v?.power, 1)}</td>
                   <td>{fmt(v?.thrust)}</td>
-                  <td>{fmt(p.mission ? v?.margin : v?.reserve)}</td>
+                  <td>{fmt(v?.margin)}</td>
                   <td>{fmt(v?.eta)}</td>
                   <td className="issue">{condition(a)}</td>
                   {inspect && (
@@ -125,11 +120,8 @@ export function Breakdown({
         </table>
       </div>
       <p>
-        {p.mission
-          ? "軸動力余裕 ＝ 供給上限 − 必要軸動力。"
-          : "推力余裕 ＝ 推力 − 必要推力。"}
-        必須条件の制約違反 {r.failures} 点、未評価 {r.unknown}{" "}
-        点。翼型制限は全区間で {r.limited} 点。
+        軸動力余裕 ＝ 供給上限 − 必要軸動力。 必須条件の制約違反 {r.failures}{" "}
+        点、未評価 {r.unknown} 点。翼型制限は全区間で {r.limited} 点。
       </p>
     </>
   );
@@ -152,14 +144,14 @@ function Sensitivity({ r, p }: { r: Report; p: Plan }) {
           <thead>
             <tr>
               <th>単独の変動</th>
-              <th>{p.mission ? "余裕差 W" : "推力差 N"}</th>
+              <th>余裕差 W</th>
               <th>効率差 pt</th>
               <th>未評価</th>
             </tr>
           </thead>
           <tbody>
             {effects.map((e) => {
-              const deltaT: number[] = [],
+              const deltaMargin: number[] = [],
                 deltaEta: number[] = [];
               let missing = 0;
               rows.forEach((row, i) => {
@@ -171,17 +163,13 @@ function Sensitivity({ r, p }: { r: Report; p: Plan }) {
                   missing++;
                   return;
                 }
-                deltaT.push(
-                  p.mission
-                    ? test.margin! - base.margin!
-                    : test.thrust - base.thrust,
-                );
+                deltaMargin.push(test.margin! - base.margin!);
                 deltaEta.push(test.eta - base.eta);
               });
               return (
                 <tr key={stress(e.stress)}>
                   <td>{stress(e.stress)}</td>
-                  <td>{missing ? "—" : fmt(Math.min(...deltaT))}</td>
+                  <td>{missing ? "—" : fmt(Math.min(...deltaMargin))}</td>
                   <td>{missing ? "—" : fmt(Math.min(...deltaEta))}</td>
                   <td>{missing}</td>
                 </tr>

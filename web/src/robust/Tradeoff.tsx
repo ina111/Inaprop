@@ -1,6 +1,6 @@
 import { eligible, type Report } from "./evaluatePlan";
 import { fmt, stress } from "./format";
-import { stages, type Plan } from "./plan";
+import { axes, axisNames, stages, type Plan } from "./plan";
 import { rank } from "./rank";
 
 type Props = {
@@ -23,12 +23,37 @@ export function Tradeoff({
   const valid = rank(reports, "work");
   if (!valid.length) return null;
   const low = valid[0];
-  const safe = rank(valid, "floor", true)[0];
+  const safe = rank(valid, "floor")[0];
   const small = valid.reduce((a, b) => (a.radius! <= b.radius! ? a : b));
+  const variedRadius = valid.some((r) => r.radius !== small.radius);
+  const columns: [string, (r: Report) => number | undefined, number][] = [
+    ["設計速度 m/s", (r) => r.designSpeed, 3],
+    ["設計軸動力 W", (r) => r.designPower, 1],
+    ["直径 m", (r) => 2 * r.radius!, 3],
+    ["設計 rpm", (r) => r.designRpm, 1],
+    [
+      "変速比",
+      (r) =>
+        "ratio" in p.drive
+          ? p.drive.ratio * (1 + r.variant.ratio / 100)
+          : undefined,
+      4,
+    ],
+  ];
+  const varying = columns.filter(([, get]) =>
+    valid.some((r) => get(r) !== get(low)),
+  );
+  const edges = axes
+    .filter((k) => p[k] > 0 && Math.abs(selected.variant[k]) === p[k])
+    .map((k) => axisNames[k] + (selected.variant[k] > 0 ? "上限" : "下限"));
   const rows = stages(p);
   const examples = [...new Set([low, safe, small, selected])].filter(eligible);
   const label = (r: Report) =>
-    [r === low && "最小仕事", r === safe && "最大余裕", r === small && "最小径"]
+    [
+      r === low && "最小仕事",
+      r === safe && "最大余裕",
+      variedRadius && r === small && "最小径",
+    ]
       .filter(Boolean)
       .join("・") || "選択中";
   const delta = (n: number) => (n > 0 ? "+" : "") + fmt(n, 3);
@@ -50,6 +75,12 @@ export function Tradeoff({
             fmt(small.energy! - low.energy!, 3) +
             " Wh 増えます。"}
       </p>
+      {eligible(selected) && edges.length > 0 && (
+        <p className="rangeNote">
+          選択案は探索範囲の{edges.join("・")}
+          にあります。搭載条件が許せば範囲を広げて再探索してください。
+        </p>
+      )}
       {showTable && (
         <>
           <div className="card studyScroll tradeTable">
@@ -57,8 +88,9 @@ export function Tradeoff({
               <thead>
                 <tr>
                   <th>選択</th>
-                  <th>直径 m</th>
-                  <th>設計 rpm</th>
+                  {varying.map(([title]) => (
+                    <th key={title}>{title}</th>
+                  ))}
                   <th>軸仕事 Wh</th>
                   <th>差 Wh</th>
                   <th>最小余裕 W</th>
@@ -81,8 +113,11 @@ export function Tradeoff({
                           {name(r)} · {label(r)}
                         </button>
                       </td>
-                      <td data-label="直径 m">{fmt(2 * r.radius!, 3)}</td>
-                      <td data-label="設計 rpm">{fmt(r.designRpm, 1)}</td>
+                      {varying.map(([title, get, places]) => (
+                        <td key={title} data-label={title}>
+                          {fmt(get(r), places)}
+                        </td>
+                      ))}
                       <td data-label="軸仕事 Wh">{fmt(r.energy, 3)}</td>
                       <td data-label="差 Wh">
                         {delta(r.energy! - low.energy!)}
@@ -98,7 +133,9 @@ export function Tradeoff({
             </table>
           </div>
           <p>
-            差は最小仕事の案が基準です。最小径は同じ直径の中で軸仕事が最小の案です。微小な差は翼型データや製作精度の影響も考慮してください。
+            差は最小仕事の案が基準です。
+            {variedRadius && "最小径は同じ直径の中で軸仕事が最小の案です。"}
+            微小な差は翼型データや製作精度の影響も考慮してください。
           </p>
         </>
       )}

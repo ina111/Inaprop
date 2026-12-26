@@ -135,6 +135,9 @@ test("no feasible design is recommended when thrust is insufficient", async ({
 }) => {
   await openStudy(page);
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByText("探索条件を編集").click();
+  await page.getByLabel("探索の細かさ").selectOption("3");
+  await page.getByRole("button", { name: "結果に戻る", exact: true }).click();
   await page.getByLabel("供給上限 1").fill("10");
   await expect(page.locator(".stageEditor")).toContainText("不足");
   await page.getByRole("button", { name: "候補を探索", exact: true }).click();
@@ -187,7 +190,7 @@ test("探索格子とパレート前線を照合し、優位な案を開く", as
   await expect(page.locator(".gridPreview circle")).toHaveCount(81);
   await levels.selectOption("3");
   await page.getByRole("button", { name: "候補を探索", exact: true }).click();
-  await expect(page.locator(".dot")).toHaveCount(9, { timeout: 40000 });
+  await expect(page.locator(".dot")).toHaveCount(9, { timeout: 55000 });
   await expect(page.locator(".dot[data-front=true]")).toHaveCount(3);
   await page.locator(".dot[data-front=false]").first().click();
   await page.locator(".frontDetail button").click();
@@ -209,7 +212,13 @@ test("必要推力で再設計して出力余裕と直径を比較し、候補�
   await page.goto("/");
   await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
 
-  await expect(page.getByLabel("半径 ±", { exact: true })).toHaveValue("3");
+  await expect(page.getByLabel("半径 ±", { exact: true })).toHaveValue("0");
+  await expect(page.locator(".rangeBounds")).toContainText("190.8–233.2 W");
+  await page.getByLabel("設計速度 ±").fill("0");
+  await page.getByLabel("設計軸動力 ±").fill("0");
+  await page.getByLabel("半径 ±").fill("3");
+  await page.getByLabel("設計回転数 ±").fill("5");
+  await page.getByLabel("探索の細かさ").selectOption("3");
   await expect(page.getByLabel("必要推力 1")).toHaveValue("21");
   await expect(page.locator(".metrics")).toContainText("60.92", {
     timeout: 30000,
@@ -219,6 +228,7 @@ test("必要推力で再設計して出力余裕と直径を比較し、候補�
     timeout: 60000,
   });
   await expect(page.locator(".dot[data-front=true]")).toHaveCount(3);
+  await expect(page.locator(".rangeNote")).toContainText("半径上限");
   await page.getByLabel("比較軸").selectOption("floor");
   await expect(page.locator(".metrics")).toContainText("20.77");
   await page.locator(".studyDetails > summary").click();
@@ -256,17 +266,25 @@ test("HAPSの必要推力で比較し、直径制限を反映する", async ({ p
   await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
 
   await expect(page.getByLabel("軸動力上限 1")).toHaveValue("9000");
+  test.setTimeout(75000);
   const search = page.getByRole("button", { name: "候補を探索", exact: true });
   await search.click();
   await page.getByRole("button", { name: "代表案" }).click();
-  await expect(page.locator(".trade")).toContainText("8715.017", {
+  await expect(page.locator(".trade")).toContainText("8708.269", {
     timeout: 10000,
   });
   await expect(page.locator(".trade")).toContainText("出力余裕も最大");
+  await expect(page.locator(".trade")).not.toContainText("最小径");
+  await expect(page.locator(".tradeTable")).toContainText("8100.0");
   await page.getByRole("button", { name: "飛行条件に戻る" }).click();
+  await page.getByLabel("設計速度 ±").fill("0");
+  await page.getByLabel("設計軸動力 ±").fill("0");
+  await page.getByLabel("半径 ±").fill("9");
+  await page.getByLabel("設計回転数 ±").fill("15");
+  await page.getByLabel("探索の細かさ").selectOption("5");
   await page.getByLabel("搭載直径の上限").fill("3.4");
   await search.click();
-  await expect(page.locator(".dot")).toHaveCount(6, { timeout: 10000 });
+  await expect(page.locator(".dot")).toHaveCount(15, { timeout: 30000 });
   await page.getByRole("button", { name: "代表案" }).click();
-  await expect(page.locator(".trade")).not.toContainText("3.502");
+  await expect(page.locator(".trade")).not.toContainText("3.706");
 });

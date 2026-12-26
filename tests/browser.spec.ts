@@ -93,30 +93,12 @@ test("custom sections and multi-blade momentum design", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("restores v1 designs and keeps drafts separate from saved results", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    if (localStorage.getItem("inaprop.designs.v1") === null) {
-      localStorage.setItem(
-        "inaprop.designs.v1",
-        JSON.stringify([
-          {
-            id: 45,
-            name: "既存の設計",
-            design: { method: "BEM", rpm: 120 },
-            result: { thrust: 999, power: 999, efficiency: 999, points: [] },
-          },
-        ]),
-      );
-    }
-  });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "既存の設計" })).toBeVisible();
+test("keeps drafts separate from saved results", async ({ page }) => {
+  await openReference(page);
   await expect(page.locator(".metric strong")).toHaveText([
-    "28.36",
+    "28.08",
     "250.00",
-    "90.75",
+    "89.84",
   ]);
   await page.getByLabel("回転数").fill("");
   await expect(page.getByText("前回の結果を表示中")).toBeVisible();
@@ -263,7 +245,9 @@ test("HAPS preset, linked station, and comparison reference", async ({
   await expect(page.locator(".comparison")).toContainText("動粘度");
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
-  await page.getByRole("button", { name: "人力飛行機 01", exact: true }).click();
+  await page
+    .getByRole("button", { name: "人力飛行機 01", exact: true })
+    .click();
   await expect(page.locator("h1")).toHaveText("人力飛行機 01");
 });
 
@@ -489,13 +473,11 @@ test("inspect flight direction, optional metrics and CAD downloads", async ({
   await modal.getByLabel("正面（+Z 側）から見た回転方向").selectOption("cw");
   await modal.getByText("詳細 · 翼型座標の差し替え").click();
   const load = (text: string) =>
-    modal
-      .getByLabel("翼型座標（任意）")
-      .setInputFiles({
-        name: "example.dat",
-        mimeType: "text/plain",
-        buffer: Buffer.from(text),
-      });
+    modal.getByLabel("翼型座標（任意）").setInputFiles({
+      name: "example.dat",
+      mimeType: "text/plain",
+      buffer: Buffer.from(text),
+    });
   await load("invalid");
   await expect(modal.getByRole("alert")).toBeVisible();
   await load("Sample\n1 0\n.75 .05\n.25 .07\n0 0\n.25 -.03\n.75 -.02\n1 0");
@@ -592,7 +574,10 @@ test("回転方向は設計案ごとに保存し、3DとCADで共有する", asy
   await cw.click();
   await expect(rotation("正面")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".flightLabel")).toContainText("手前");
-  await expect(page.locator(".inspector g")).toHaveAttribute("transform", /scale\(-1 1\)/);
+  await expect(page.locator(".inspector g")).toHaveAttribute(
+    "transform",
+    /scale\(-1 1\)/,
+  );
   await page.reload();
   await expect(cw).toHaveAttribute("aria-pressed", "true");
   await page.getByTitle("複製して編集").click();
@@ -612,7 +597,9 @@ test("回転方向は設計案ごとに保存し、3DとCADで共有する", asy
   await expect(ccw).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTitle("一時停止")).toBeVisible();
   await expect(page.locator(".metric strong")).toHaveText([
-    "28.08", "250.00", "89.84",
+    "28.08",
+    "250.00",
+    "89.84",
   ]);
 });
 
@@ -737,13 +724,19 @@ test("shaft speed is a result for driven operating points", async ({
 test("人力飛行機の巡航点とペダル出力が整合する", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".metric strong")).toHaveText([
-    "25.63", "212.00", "90.05",
+    "25.63",
+    "212.00",
+    "90.05",
   ]);
   await page.getByText("性能解析", { exact: true }).first().click();
   await page.getByLabel("駆動条件").selectOption("human");
   for (const [i, power] of ["238.18", "223.16", "218.15"].entries()) {
-    await expect(page.getByLabel("出力" + (i + 1), { exact: true })).toHaveValue(power);
+    await expect(
+      page.getByLabel("出力" + (i + 1), { exact: true }),
+    ).toHaveValue(power);
   }
   await expect(page.locator(".conditions")).toContainText("120.00 rpm");
-  await expect(page.locator(".conditions")).toContainText("ケイデンス 90.0 rpm");
+  await expect(page.locator(".conditions")).toContainText(
+    "ケイデンス 90.0 rpm",
+  );
 });

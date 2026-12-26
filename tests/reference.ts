@@ -4,9 +4,12 @@ import { initial } from "../web/src/model";
 // Preserve the 250 W regression case independently of the new-aircraft preset.
 export async function openReference(page: Page) {
   await page.addInitScript((design) => {
-    const key = "inaprop.designs.v3";
+    const key = "inaprop.designs.v4";
     if (!localStorage.getItem(key))
-      localStorage.setItem(key, JSON.stringify([{ id: 1, name: "人力飛行機 01", design }]));
+      localStorage.setItem(
+        key,
+        JSON.stringify([{ id: 1, name: "人力飛行機 01", design }]),
+      );
   }, initial);
   await page.goto("/");
 }

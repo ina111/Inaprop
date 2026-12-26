@@ -1,5 +1,5 @@
 import { type Report } from "./evaluatePlan";
-import { worstMetric, type Plan } from "./plan";
+import { worstMetric } from "./plan";
 import { fmt } from "./format";
 import type { Goal } from "./rank";
 export function GoalField({
@@ -23,16 +23,8 @@ export function GoalField({
     </label>
   );
 }
-export function Metrics({
-  r,
-  refCase,
-  p,
-}: {
-  r: Report;
-  refCase?: Report;
-  p: Plan;
-}) {
-  const m = worstMetric(p);
+export function Metrics({ r, refCase }: { r: Report; refCase?: Report }) {
+  const m = worstMetric;
   const stats: [
     string,
     number | null,
@@ -41,7 +33,7 @@ export function Metrics({
     string,
   ][] = [
     ["総合推進効率", r.mean, "% ", refCase?.mean, "pt"],
-    [m.label, r.worst, m.unit, refCase?.worst, m.unit === "%" ? "pt" : m.unit],
+    [m.label, r.worst, m.unit, refCase?.worst, m.unit],
     ["軸仕事", r.energy, "Wh", refCase?.energy, "Wh"],
     [
       r.unknown ? "未評価の条件" : "制約違反",

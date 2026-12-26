@@ -1,28 +1,19 @@
-import { grid, type Plan } from "./plan";
+import { axisNames, grid, type Plan } from "./plan";
 
 export function SearchGrid({ plan }: { plan: Plan }) {
-  const { horizontal: chords, vertical: twists, ratios } = grid(plan);
-  const axes = [
-    [plan.mission ? "半径" : "翼弦長", chords, "%"],
-    [
-      plan.mission ? "設計回転数" : "翼端ねじり",
-      twists,
-      plan.mission ? "%" : "°",
-    ],
-    ["変速比", ratios, "%"],
-  ] as const;
+  const dimensions = grid(plan);
+  const [x, y] = dimensions;
+  if (!x) return null;
   return (
     <div className="gridPreview">
       <svg viewBox="-6 -6 92 92" width="80" height="80" aria-hidden="true">
         <path d="M0 40H80M40 0V80" stroke="var(--line)" />
-        {chords.map((c) =>
-          twists.map((t) => (
+        {x.values.map((c) =>
+          (y?.values ?? [0]).map((t) => (
             <circle
               key={c + ":" + t}
-              cx={
-                40 + (c ? (40 * c) / (plan.mission?.radius ?? plan.chord) : 0)
-              }
-              cy={40 - (t ? (40 * t) / (plan.mission?.rpm ?? plan.twist) : 0)}
+              cx={40 + (c ? (40 * c) / x.span : 0)}
+              cy={40 - (t ? (40 * t) / y.span : 0)}
               r={c || t ? 2.6 : 4.5}
               fill={c || t ? "var(--plot)" : "var(--ink)"}
             />
@@ -31,18 +22,15 @@ export function SearchGrid({ plan }: { plan: Plan }) {
       </svg>
       <div>
         <b>
-          横に{axes[0][0]}、縦に{axes[1][0]}
+          横に{axisNames[x.key]}
+          {y && "、縦に" + axisNames[y.key]}
         </b>
-        {axes.map(
-          ([label, values, unit]) =>
-            values.length > 1 && (
-              <div key={label}>
-                {label}　{values.length} 点（
-                {Number(((2 * values[2]) / (values.length - 1)).toPrecision(6))}
-                {unit} 刻み）
-              </div>
-            ),
-        )}
+        {dimensions.map(({ key, span }) => (
+          <div key={key}>
+            {axisNames[key]}　{plan.levels} 点（
+            {+((2 * span) / (plan.levels - 1)).toPrecision(5)}% 刻み）
+          </div>
+        ))}
       </div>
     </div>
   );

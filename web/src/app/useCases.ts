@@ -1,31 +1,11 @@
-import { fx63137 } from "../design/fx63137";
 import { useCallback, useState, useEffect } from "react";
-import { humanAircraft, initial, type Case } from "../model";
+import { humanAircraft, type Case } from "../model";
 const start: Case = { id: 1, name: "人力飛行機 01", design: humanAircraft };
-const storageKey = "inaprop.designs.v3";
+const storageKey = "inaprop.designs.v4";
 function load(): Case[] {
   try {
-    // Geometry and section endpoints changed. Never replay a v1 result against the new solver.
-    const current = localStorage.getItem(storageKey);
-    const saved: Case[] = JSON.parse(
-      current ??
-        localStorage.getItem("inaprop.designs.v2") ??
-        localStorage.getItem("inaprop.designs.v1") ??
-        "[]",
-    );
-    return saved.length
-      ? saved.map((c) => ({
-          ...c,
-          result: current ? c.result : undefined,
-          design: {
-            ...initial,
-            ...c.design,
-            ...(!current && c.design.polarName === "FX63-137"
-              ? { polar: fx63137() }
-              : {}),
-          },
-        }))
-      : [start];
+    const saved: Case[] = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    return saved.length ? saved : [start];
   } catch {
     return [start];
   }

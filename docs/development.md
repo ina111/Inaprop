@@ -6,8 +6,8 @@
 
 1. [useWorkspace](../web/src/app/useWorkspace.ts) が表示モードと選択中の案を管理する。[useCalculation](../web/src/app/useCalculation.ts) は編集中の条件、直前の結果、検証、再計算、取り消しを扱う。入力が変わったら古い計算を中断し、成功した結果だけを確定する。
 2. 単点は [useSolver](../web/src/solver/useSolver.ts)、範囲は [useCurve](../web/src/solver/useCurve.ts) が [Worker](../web/src/solver/worker.ts) に要求を送る。範囲解析では同じ Worker を使い、固定した設計断面を全点に渡す。
-3. ブラウザと [CLI](../cli/inaprop.mjs) は [evaluate](../web/src/solver/evaluate.ts) を共有する。ここで桁による翼弦下限や形状補正を扱い、[Wasm の入口](../core/src/lib.rs) に JSON を渡す。[Rust 側](../core/src/solver/mod.rs) で入力検査、駆動条件の釣り合い、断面の生成または再利用、解法の選択、結果の検査を行う。
-4. [useCases](../web/src/app/useCases.ts) が設計案の作成・更新・削除と localStorage への保存を行う。キーは `inaprop.designs.v3`。v1・v2 の入力は移行し、古い結果は破棄する。旧 FX63-137 の表も更新する。外部ファイルの版は独立しており、[project.ts](../web/src/project.ts) で検査する。
+3. ブラウザと [CLI](../cli/inaprop.mjs) は [evaluate](../web/src/solver/evaluate.ts) を共有する。ここで桁による翼弦下限や製作誤差によるねじりを扱い、[Wasm の入口](../core/src/lib.rs) に JSON を渡す。[Rust 側](../core/src/solver/mod.rs) で入力検査、駆動条件の釣り合い、断面の生成または再利用、解法の選択、結果の検査を行う。
+4. [useCases](../web/src/app/useCases.ts) が設計案の作成・更新・削除と localStorage への保存を行う。キーは `inaprop.designs.v4`。外部ファイルは v2 を [project.ts](../web/src/project.ts) で検査する。
 
 ### 混同しやすいデータ
 

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { initSync } from "../core/pkg/inaprop.js";
 import { humanAircraft, haps } from "../web/src/model.ts";
 import { evaluate } from "../web/src/solver/evaluate.ts";
-import { flightExample, variants, candidate } from "../web/src/robust/plan.ts";
+import { defaultPlan, variants, candidate } from "../web/src/robust/plan.ts";
 import {
   evaluatePlan,
   eligible,
@@ -14,13 +14,20 @@ initSync({
 });
 for (const design of [humanAircraft, haps]) {
   const item = { id: 1, name: "base", design, result: evaluate(design) };
-  const plan = flightExample(design, design === haps);
+  const plan = {
+    ...defaultPlan(design, item.result),
+    speed: 0,
+    power: 0,
+    radius: 3,
+    rpm: 5,
+    levels: 3,
+  };
   const pool = variants(plan).map((variant) =>
     evaluatePlan({ item, plan, variant }),
   );
   assert.equal(pool.length, 9);
   assert.equal(pool.filter(eligible).length, 9);
-  const front = frontier(pool, true);
+  const front = frontier(pool);
   assert.equal(front.length, design === haps ? 1 : 3);
   for (const r of pool) {
     let energy = 0,
@@ -59,7 +66,7 @@ for (const design of [humanAircraft, haps]) {
   assert(Math.abs(replay.worst - low.worst) < 1e-5);
   const cap = {
     ...plan,
-    mission: { ...plan.mission, diameterLimit: 2 * design.radius },
+    diameterLimit: 2 * design.radius,
   };
   assert(evaluatePlan({ item, plan: cap, variant: low.variant }).blocked);
   const weak = evaluatePlan({

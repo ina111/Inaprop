@@ -97,8 +97,9 @@ test("CLI project, single point and study persist without replacing the design",
   expect(saved.analysis.rpm).toBe(130);
   await button(page, "ロバスト設計").click();
   await expect(page.getByLabel("必要推力 1")).toHaveValue("12");
+  await page.getByLabel("必要推力 1").fill("");
   await expect(page.locator("main")).toContainText("全区間に正の必要推力");
-  for (const i of [1, 2, 3]) await page.getByLabel("必要推力 " + i).fill("16");
+  await page.getByLabel("必要推力 1").fill("16");
   const updated = await save(page);
   await load(page, updated);
   await expect(
@@ -165,28 +166,34 @@ test("one file entry separates saved conditions and CSV results", async ({
   await expect(button(page, "CSV 出力")).toHaveCount(0);
 });
 
-test("旧ファイルでは再設計の条件を優先し、元の条件も保持する", async ({
-  page,
-}) => {
+test("再設計条件だけを保存し、再読み込みで復元する", async ({ page }) => {
   await button(page, "ロバスト設計").click();
   await expect(button(page, "形状を微調整")).toHaveCount(0);
   await expect(page.getByLabel("翼弦長 ±")).toHaveCount(0);
   await page.getByLabel("必要推力 1").fill("19");
   const data = JSON.parse(await save(page));
-  expect(data.study.mission.radius).toBe(3);
-  const legacy = JSON.parse(
-    execFileSync("bun", ["cli/inaprop.mjs", "init"], { encoding: "utf8" }),
-  ).study;
-  await load(
-    page,
-    JSON.stringify({ ...data, study: legacy, alternateStudy: data.study }),
-  );
+  expect(data.version).toBe(2);
+  expect(data.study.radius).toBe(0);
+  expect(data.study.speed).toBe(5);
+  expect(data.study.power).toBe(10);
+  expect(data.study.rpm).toBe(0);
+  expect(data.study.levels).toBe(3);
+  expect(data.study).not.toHaveProperty("chord");
+  await load(page, JSON.stringify(data));
+  await expect(
+    page.getByLabel("基準案", { exact: true }).locator("option"),
+  ).toHaveCount(2);
   await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
-  const saved = JSON.parse(await save(page));
-  expect(saved.alternateStudy).toEqual(legacy);
-  expect(saved.study.stages[0].demand).toBe(19);
   await page.reload();
   await button(page, "ロバスト設計").click();
   await page.getByLabel("基準案", { exact: true }).selectOption({ index: 1 });
   await expect(page.getByLabel("必要推力 1")).toHaveValue("19");
+});
+test("独自設計はその設計点から開始する", async ({ page }) => {
+  await page.getByLabel("回転数", { exact: true }).fill("125");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await button(page, "ロバスト設計").click();
+  await expect(page.getByLabel("時間 1")).toHaveValue("60");
+  await expect(page.getByLabel("必要推力 2")).toHaveCount(0);
+  await expect(page.locator(".intro").last()).toContainText("設計点での飛行");
 });

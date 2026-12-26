@@ -5,37 +5,29 @@ import { dominates, eligible, frontier, type Report } from "./evaluatePlan";
 import { worstMetric, type Plan } from "./plan";
 import { fmt, changes } from "./format";
 type Props = {
-  energy: boolean;
   reports: Report[];
   p: Plan;
   selected: Report;
   select: (n: number) => void;
   name: (a: Report) => string;
 };
-export function Candidates({
-  energy,
-  reports,
-  p,
-  selected,
-  select,
-  name,
-}: Props) {
+export function Candidates({ reports, p, selected, select, name }: Props) {
   const [view, show] = useState<"graph" | "table" | "compare">("graph");
   const [onlyFront, filter] = useState(false);
-  const axisValue = (r: Report) => (energy ? r.energy! : r.mean!);
-  const axis = worstMetric(p);
-  const front = frontier(reports, energy),
+  const axisValue = (r: Report) => r.energy!;
+  const axis = worstMetric;
+  const front = frontier(reports),
     metric = axis.label + " " + axis.unit;
   const points = reports.filter((r) => r.mean != null && r.worst != null);
-  const superior = front.find((r) => dominates(r, selected, energy));
+  const superior = front.find((r) => dominates(r, selected));
   const plotted = view === "graph" && points.length > 1;
-  const xLabel = energy ? "軸仕事" : "総合効率";
+  const xLabel = "軸仕事";
   const yLabel = axis.label;
   const reading = (r: Report) =>
     xLabel +
     " " +
     fmt(axisValue(r), 4) +
-    (energy ? " Wh" : "%") +
+    " Wh" +
     " ／ " +
     yLabel +
     " " +
@@ -57,7 +49,7 @@ export function Candidates({
             <button aria-pressed={plotted} onClick={() => show("graph")}>
               パレート図
             </button>
-            {p.mission && !!front.length && (
+            {!!front.length && (
               <button
                 aria-pressed={view === "compare"}
                 onClick={() => show("compare")}
@@ -74,7 +66,7 @@ export function Candidates({
           </div>
         )}
       </div>
-      {p.mission && view !== "table" && (
+      {view !== "table" && (
         <Tradeoff
           p={p}
           reports={reports}
@@ -84,16 +76,11 @@ export function Candidates({
           showTable={view === "compare"}
         />
       )}
-      {!p.mission && plotted && front.length === 1 && (
-        <p>
-          {name(front[0])} が{xLabel}と{yLabel}の両方で最良です。
-        </p>
-      )}
       {view === "compare" ? null : plotted ? (
         <div className="card pareto">
           <div className="studyTitle">
             <b>{metric}</b>
-            <span>{energy ? "左上" : "右上"}ほど良好</span>
+            <span>左上ほど良好</span>
           </div>
           <div className="plot">
             {ay.ticks.map((t) => (
@@ -145,7 +132,7 @@ export function Candidates({
               />
             ))}
           </div>
-          <div className="axis">{energy ? "軸仕事 Wh" : "総合推進効率 %"}</div>
+          <div className="axis">軸仕事 Wh</div>
         </div>
       ) : (
         <>

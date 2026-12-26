@@ -8,35 +8,34 @@ export function exportStudy(
   reports: Report[],
   p: Plan,
   name: (a: Report) => string,
-  energy: boolean,
 ) {
   const rows = stages(p);
-  const front = new Set(frontier(reports, energy));
+  const front = new Set(frontier(reports));
   saveCsv(
     "Inaprop-study",
     [
-      "case,chord_delta_pct,tip_delta_deg,ratio_delta_pct,radius_m,design_rpm,stage,required,speed_m_s,altitude_m,minutes,drive,setting,demand_N,twist_error_deg,Cd_increase_pct,source_loss_pct,rpm,source_rpm,power_W,thrust_N,efficiency_pct,reserve_N,available_W,margin_W,limited,status,total_efficiency_pct,shaft_work_Wh,worst_metric,worst_value,eligible,pareto_x,pareto",
+      "case,ratio_delta_pct,radius_m,design_rpm,design_speed_m_s,design_power_W,stage,required,speed_m_s,altitude_m,minutes,drive,setting,demand_N,twist_error_deg,Cd_increase_pct,source_loss_pct,rpm,source_rpm,power_W,thrust_N,efficiency_pct,available_W,margin_W,limited,status,total_efficiency_pct,shaft_work_Wh,worst_metric,worst_value,eligible,pareto_x,pareto",
       ...reports.flatMap((r) => {
         const prefix = [
           csvText(name(r)),
-          r.variant.chord,
-          r.variant.twist,
           r.variant.ratio,
           r.radius,
           r.designRpm,
+          r.designSpeed,
+          r.designPower,
         ];
         const summary = [
           r.mean,
           r.energy,
-          worstMetric(p).key,
+          worstMetric.key,
           r.worst,
           eligible(r),
-          energy ? "shaft_work_Wh" : "total_efficiency_pct",
+          "shaft_work_Wh",
           front.has(r),
         ];
         if (r.blocked)
           return [
-            [...prefix, ...Array(20), csvText(r.blocked), ...summary].join(","),
+            [...prefix, ...Array(19), csvText(r.blocked), ...summary].join(","),
           ];
         return r.samples.map((a) => {
           const s = rows[a.stage],
@@ -48,7 +47,7 @@ export function exportStudy(
             s.speed,
             s.altitude,
             s.min,
-            p.drive?.kind ?? "rpm",
+            p.drive.kind,
             s.setting,
             s.demand,
             a.stress.angle,
@@ -59,7 +58,7 @@ export function exportStudy(
             v?.power,
             v?.thrust,
             v?.eta,
-            v?.reserve,
+
             v?.availablePower,
             v?.margin,
             v?.limited,

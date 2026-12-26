@@ -80,7 +80,6 @@ const design = z.strictObject({
     .min(1)
     .nullable(),
   catalogThickness: num.optional(),
-  adjustment: z.strictObject({ chord: num.gt(-100), twist: num }).optional(),
   smooth: z
     .strictObject({
       spar: z.strictObject({ height: num, position: num, end: num }).optional(),
@@ -93,19 +92,21 @@ const stage = z.strictObject({
   speed: num,
   min: num,
   altitude: nullable,
-  demand: nullable,
+  demand: num.positive(),
   required: flag,
   setting: num,
   prior: z
-    .partialRecord(z.enum(["rpm", "power", "torque", "human", "motor"]), num)
+    .partialRecord(z.enum(["power", "torque", "human", "motor"]), num)
     .optional(),
 });
 const study = z.strictObject({
-  mission: z
-    .strictObject({ radius: num, rpm: num, diameterLimit: nullable.optional() })
-    .optional(),
-  levels: z.literal(resolutions).optional(),
-  drive,
+  speed: num,
+  power: num,
+  radius: num,
+  rpm: num,
+  diameterLimit: nullable.optional(),
+  levels: z.literal(resolutions),
+  drive: drive.unwrap(),
   stages: z.array(stage).min(1),
   maxPower: nullable,
   maxRpm: nullable,
@@ -113,8 +114,6 @@ const study = z.strictObject({
   drag: num,
   angle: num,
   loss: num,
-  chord: num,
-  twist: num,
   ratio: num,
   midpoints: flag,
 });
@@ -126,7 +125,7 @@ const range = z.strictObject({
 });
 export const schema = z.strictObject({
   format: z.literal("inaprop"),
-  version: z.literal(1),
+  version: z.literal(2),
   name: str,
   view: z.enum(["design", "analysis", "robust"]),
   clockwise: flag,
@@ -135,17 +134,13 @@ export const schema = z.strictObject({
     .strictObject({ ...operating, range: range.optional() })
     .optional(),
   study: study.optional(),
-  alternateStudy: study.optional(),
 });
 export type AnalysisSettings = Pick<Design, keyof typeof operating> & {
   range?: RangeSettings;
 };
-export type Project = Pick<
-  Case,
-  "name" | "design" | "study" | "alternateStudy" | "analysis"
-> & {
+export type Project = Pick<Case, "name" | "design" | "study" | "analysis"> & {
   format: "inaprop";
-  version: 1;
+  version: 2;
   clockwise: boolean;
   view: "design" | "analysis" | "robust";
 };
@@ -183,21 +178,17 @@ export function operatingDesign(d: Design, a: AnalysisSettings): Design {
   return { ...d, ...params, weather: a.weather, drive: a.drive };
 }
 export function project(
-  c: Pick<
-    Case,
-    "name" | "design" | "study" | "alternateStudy" | "analysis" | "clockwise"
-  >,
+  c: Pick<Case, "name" | "design" | "study" | "analysis" | "clockwise">,
   view: Project["view"],
 ): Project {
   return {
     format: "inaprop",
-    version: 1,
+    version: 2,
     name: c.name,
     clockwise: !!c.clockwise,
     design: c.design,
     analysis: c.analysis,
     study: c.study,
-    alternateStudy: c.alternateStudy,
     view,
   };
 }
@@ -207,7 +198,7 @@ export function parseProject(value: unknown): Project {
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     throw new Error(
-      "Inaprop v1 の形式を確認してください（" +
+      "Inaprop v2 の形式を確認してください（" +
         (issue.path.join(".") || "project") +
         "） " +
         issue.message,
@@ -249,14 +240,8 @@ export function parseProject(value: unknown): Project {
     }
     p.analysis = snapshot(d, r);
   }
-  if (
-    p.alternateStudy &&
-    (!p.study || !!p.study.mission === !!p.alternateStudy.mission)
-  )
-    throw new Error("ロバスト設計の比較方法が重複しています。");
-  for (const plan of [p.study, p.alternateStudy]) {
-    if (!plan) continue;
-    const error = planError(plan, p.design);
+  if (p.study) {
+    const error = planError(p.study, p.design);
     if (error) throw new Error(error);
   }
   return p;
