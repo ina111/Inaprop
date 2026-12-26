@@ -484,3 +484,21 @@ test("inspect flight direction, optional metrics and CAD downloads", async ({
   await modal.getByLabel("閉じる").click();
   await expect(page.locator(".metric strong").first()).toHaveText("28.08");
 });
+
+test("翼端軌跡の前進量と通常回転の切り替え", async ({ page }) => {
+  await page.goto("/");
+  const preview = page.locator(".preview");
+  await preview.getByRole("button", { name: "翼端軌跡" }).click();
+  await expect(preview).toContainText("J 1.250");
+  await expect(preview).toContainText("4.00 m / 回転");
+  await preview.getByTitle("一時停止").click();
+  await preview.getByRole("button", { name: "側面" }).click();
+  await preview.getByTitle("軌跡を再生").click();
+  await page.getByLabel("回転数").fill("150");
+  await expect(preview).toContainText("J 1.000");
+  await expect(preview).toContainText("3.20 m / 回転");
+  await preview.getByRole("button", { name: "3D 形状" }).click();
+  await preview.getByTitle("回転", { exact: true }).click();
+  await expect(preview.getByTitle("一時停止")).toBeVisible();
+  await expect(preview).toContainText("r/R");
+});

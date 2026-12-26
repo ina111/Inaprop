@@ -2,7 +2,7 @@ import { defaultLayout, type Layout } from "../cad/geometry";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import {
-  Box,
+  Orbit,
   Maximize,
   Minimize,
   Minus,
@@ -12,6 +12,8 @@ import {
   Pause,
 } from "lucide-react";
 import type { CalculatedCase, Point } from "../model";
+import { trails } from "./flight";
+import { indicators } from "../results/performance";
 import { sceneFor } from "./scene";
 export function Preview({
   item,
@@ -22,6 +24,8 @@ export function Preview({
   point: Point;
   layout?: Layout;
 }) {
+  const [flight, setFlight] = useState(false);
+  const J = indicators(item).J;
   const [view, selectView] = useState("斜視");
   const direction = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null),
@@ -46,12 +50,24 @@ export function Preview({
       fail(true);
       return;
     }
-    const { scene, pivot, rotor, mark } = sceneFor(item, layout);
+    const { scene, pivot, rotor, mark, marker, ring, arrow } = sceneFor(
+      item,
+      layout,
+    );
+    const trail = flight ? trails(item, layout, rotor, pivot) : null;
+    if (trail) {
+      marker.visible = false;
+      ring.material.opacity = 0.22;
+      arrow.setLength(0.93, 0.14, 0.09);
+    }
+    const oblique = flight ? -1.09 : -1.29;
+    let revolutions = 0,
+      compact = false;
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
     camera.position.z = 6;
     el.appendChild(renderer.domElement);
     let scale = 1,
-      tilt = -1.29,
+      tilt = oblique,
       angle = 0.38,
       spin = false,
       frame = 0,
@@ -60,17 +76,30 @@ export function Preview({
       pivot.rotation.set(
         tilt,
         0,
-        tilt === 0 || tilt === -Math.PI / 2 ? 0 : 0.21,
+        tilt === 0
+          ? 0
+          : flight
+            ? tilt === -Math.PI / 2
+              ? -Math.PI / 2
+              : -1.43
+            : tilt === -Math.PI / 2
+              ? 0
+              : 0.21,
         "ZYX",
       );
       rotor.rotation.z = angle;
+      trail?.update(revolutions);
+      pivot.position
+        .set(0, 0, trail ? trail.length * (compact ? 0.3 : 0.37) : 0)
+        .applyEuler(pivot.rotation);
       camera.zoom = scale;
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
       const label = direction.current;
       if (label) {
-        const projected = new T.Vector3(0, 0, 0.33)
+        const projected = new T.Vector3(0, 0, flight ? 0.93 : 0.33)
           .applyEuler(pivot.rotation)
+          .add(pivot.position)
           .project(camera);
         const z = Math.cos(tilt);
         const text =
@@ -83,13 +112,13 @@ export function Preview({
         const x = ((projected.x + 1) * el.clientWidth) / 2,
           y = ((1 - projected.y) * el.clientHeight) / 2;
         label.style.left =
-          Math.min(el.clientWidth - 63, Math.max(63, x)) + "px";
+          Math.min(el.clientWidth - 36, Math.max(36, x)) + "px";
         label.style.top =
           Math.max(
             46,
             Math.min(
               el.clientHeight - 60,
-              Math.abs(z) > 0.97 ? y - 28 : y + (projected.y > 0 ? -16 : 16),
+              Math.abs(z) > 0.97 ? y - 28 : y + (projected.y >= 0 ? -16 : 16),
             ),
           ) + "px";
       }
@@ -104,10 +133,17 @@ export function Preview({
     }
     function fit(w: number, h: number) {
       if (!w || !h) return;
-      const k = Math.min(
-        w * 0.46,
-        h * Math.min(0.98, 0.4 / Math.hypot(Math.cos(tilt), 0.23)),
-      );
+      compact = w < 520;
+      const length = Math.abs((trail?.length ?? 0) * Math.sin(tilt));
+      const k = flight
+        ? Math.min(
+            w / (compact ? 2.7 + length * 0.8 : 3 + length * 1.14),
+            (h - 85) / (2.2 + length * 0.12),
+          )
+        : Math.min(
+            w * 0.46,
+            h * Math.min(0.98, 0.4 / Math.hypot(Math.cos(tilt), 0.23)),
+          );
       camera.right = w / 2 / k;
       camera.left = -camera.right;
       camera.top = h / 2 / k;
@@ -123,7 +159,9 @@ export function Preview({
     };
     function tick(t: number) {
       if (!spin) return;
-      angle += (layout.clockwise ? -1 : 1) * Math.min(t - last, 60) * 0.001;
+      const delta = Math.min(t - last, 80) * (flight ? 0.0025 : 0.001);
+      revolutions += delta / (2 * Math.PI);
+      angle += (layout.clockwise ? -1 : 1) * delta;
       last = t;
       draw();
       frame = requestAnimationFrame(tick);
@@ -142,14 +180,17 @@ export function Preview({
       zoom,
       reset: () => {
         scale = 1;
-        tilt = -1.29;
+        tilt = oblique;
         angle = 0.38;
         resize();
       },
       spin: (b) => {
         spin = b;
         cancelAnimationFrame(frame);
-        if (b) frame = requestAnimationFrame(tick);
+        if (b) {
+          last = performance.now();
+          frame = requestAnimationFrame(tick);
+        }
       },
     };
     el.onpointerdown = (e) => {
@@ -182,9 +223,15 @@ export function Preview({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [item.result, layout]);
-  useEffect(() => api.current.mark(point), [point, item.result, layout]);
-  useEffect(() => api.current.spin(playing), [playing, item.result, layout]);
+  }, [item.result, layout, flight]);
+  useEffect(
+    () => api.current.mark(point),
+    [point, item.result, layout, flight],
+  );
+  useEffect(
+    () => api.current.spin(playing),
+    [playing, item.result, layout, flight],
+  );
   useEffect(() => {
     const f = () => expand(document.fullscreenElement === ref.current);
     document.addEventListener("fullscreenchange", f);
@@ -192,7 +239,7 @@ export function Preview({
   }, []);
   const { radius, blades } = item.design;
   return (
-    <div ref={ref} className="preview">
+    <div ref={ref} className={flight ? "preview inFlight" : "preview"}>
       <div
         className="absolute inset-0 touch-none cursor-grab active:cursor-grabbing"
         ref={host}
@@ -231,14 +278,40 @@ export function Preview({
       )}
       {!fallback && <div className="flightLabel" ref={direction} />}
       <div className="viewerTitle">
-        <Box size={17} />
-        {fallback ? "平面図" : "3D 形状"}
+        {fallback ? (
+          "平面図"
+        ) : (
+          <>
+            <button
+              aria-pressed={!flight}
+              onClick={() => {
+                if (flight) {
+                  setFlight(false);
+                  play(false);
+                }
+              }}
+            >
+              3D 形状
+            </button>
+            <button
+              aria-pressed={flight}
+              title="前進率 J に応じた翼端軌跡をスロー再生"
+              onClick={() => {
+                setFlight(true);
+                play(true);
+              }}
+            >
+              <Orbit size={15} />
+              翼端軌跡
+            </button>
+          </>
+        )}
       </div>
       <div className="tools">
         {!fallback && (
           <>
             <button
-              title={playing ? "一時停止" : "回転"}
+              title={playing ? "一時停止" : flight ? "軌跡を再生" : "回転"}
               onClick={() => play(!playing)}
             >
               {playing ? <Pause /> : <Play />}
@@ -271,14 +344,25 @@ export function Preview({
         </button>
       </div>
       <div className="viewerInfo">
-        {!fallback && <span>●</span>} r/R {(point.r / radius).toFixed(3)}
+        {flight ? (
+          <div title="前進率 J × 直径（スロー再生）">
+            <span>J {J.toFixed(3)}</span>{" "}
+            <span className="travel">
+              {(J * 2 * radius).toFixed(2)} m / 回転
+            </span>
+          </div>
+        ) : (
+          <>
+            {!fallback && <span>●</span>} r/R {(point.r / radius).toFixed(3)}
+          </>
+        )}
       </div>
       {!fallback && (
         <div className="viewAngles">
           <button
             aria-pressed={view === "斜視"}
             onClick={() => {
-              play(false);
+              if (!flight) play(false);
               selectView("斜視");
               api.current.reset();
             }}
@@ -288,7 +372,7 @@ export function Preview({
           <button
             aria-pressed={view === "正面"}
             onClick={() => {
-              play(false);
+              if (!flight) play(false);
               selectView("正面");
               api.current.view(0);
             }}
@@ -298,7 +382,7 @@ export function Preview({
           <button
             aria-pressed={view === "側面"}
             onClick={() => {
-              play(false);
+              if (!flight) play(false);
               selectView("側面");
               api.current.view(-Math.PI / 2);
             }}

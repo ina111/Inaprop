@@ -146,5 +146,5 @@ export function sceneFor(c: CalculatedCase, layout: Layout) {
     band.scale.y = point.chord / radius + 0.05;
     dot.position.y = sign * band.scale.y * 0.5;
   }
-  return { scene, pivot, rotor, mark };
+  return { scene, pivot, rotor, mark, marker, ring, arrow };
 }
