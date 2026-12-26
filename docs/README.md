@@ -22,3 +22,5 @@
 - `bun run check` でRustテスト・ビルド・理論値の回帰検査、`bun run test:e2e` でブラウザ操作を確認する。
 
 [旧C#版との移植比較](validation.md)と[修正前の検証](physics-baseline.md)は履歴として保存している。
+
+今後の設計案と数値例は[広い運用範囲で使えるプロペラの設計案](robust-design.md)にまとめた。
