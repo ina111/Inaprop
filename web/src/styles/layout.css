@@ -6,20 +6,15 @@ header {
   gap: 4vw;
 }
 .logo {
-  font-size: 26px;
+  font-size: 22px;
   letter-spacing: -0.04em;
   font-weight: 670;
   line-height: 1;
-  margin-left: -0.18em;
+  gap: 8px;
 }
 .logo img {
-  width: 1em;
-  height: 1em;
-  margin-right: -0.2em;
-  transform: translateY(-0.095em);
-}
-.logo span {
-  transform: skewX(-11deg);
+  width: 1.64em;
+  height: 1.64em;
 }
 nav {
   height: 100%;
