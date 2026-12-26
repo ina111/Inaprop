@@ -1,3 +1,4 @@
+import { sparDepth } from "../design/spar";
 import { ScanLine, ChevronLeft, ChevronRight } from "lucide-react";
 import { degrees, type CalculatedCase } from "../model";
 import { profile, hasFX } from "../preview/profile";
@@ -13,6 +14,9 @@ export function Inspector({
   const pts = item.result.points,
     p = pts[index],
     d = item.design;
+  const spar = d.smooth?.spar;
+  const section = spar && sparDepth(d, p.thickness, spar.position);
+  const inside = spar && (p.r - d.hub) / (d.radius - d.hub) <= spar.end / 100;
   const angle = p.theta * degrees;
   const outline = Array.from({ length: 96 }, (_, i) => {
     const [x, h] = profile((i * Math.PI) / 48, p.thickness, d);
@@ -50,6 +54,16 @@ export function Inspector({
               stroke="var(--color-accent-foreground)"
               strokeDasharray="5 3"
             />
+            {section && (
+              <line
+                x1={172 * (section.x - 0.5)}
+                x2={172 * (section.x - 0.5)}
+                y1={-172 * section.top}
+                y2={-172 * section.bottom}
+                stroke={inside ? "var(--plot-secondary)" : "var(--muted)"}
+                strokeWidth="3"
+              />
+            )}
           </g>
         ) : (
           <text x="112" y="36" textAnchor="middle" fontSize="12">
@@ -88,6 +102,15 @@ export function Inspector({
         {[
           ["半径", p.r.toFixed(3), "m"],
           ["翼弦長", (p.chord * 1000).toFixed(1), "mm"],
+          ...(section
+            ? [
+                [
+                  inside ? "桁位置の翼厚" : "翼厚（桁範囲外）",
+                  (p.chord * 1000 * section.depth).toFixed(1),
+                  "mm",
+                ],
+              ]
+            : []),
           ["取付角", angle.toFixed(2), "°"],
           ["迎角", (p.alpha * degrees).toFixed(2), "°"],
           ["レイノルズ数", Math.round(p.re).toLocaleString("en-US"), ""],

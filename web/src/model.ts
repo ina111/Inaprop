@@ -22,7 +22,21 @@ export type Weather = {
   humidity: number;
   pressure: number | null;
 };
+export type Drive =
+  | { kind: "power" | "torque"; value: number }
+  | {
+      kind: "human" | "motor";
+      ratio: number;
+      efficiency: number;
+      curve: number[][];
+    };
+export type LayoutDesign = {
+  spar?: { height: number; position: number; end: number };
+  secondary?: number;
+};
 export const initial = {
+  drive: undefined as Drive | undefined,
+  smooth: undefined as LayoutDesign | undefined,
   weather: undefined as Weather | undefined,
   directAir: false,
   polar: null as Curve[] | null,
@@ -79,6 +93,13 @@ export type Point = Record<
   number
 >;
 export type Result = {
+  secondary?: {
+    efficiency: number;
+    power: number;
+    thrust: number;
+    limited: number;
+  };
+  rpm: number;
   thrust: number;
   power: number;
   efficiency: number | null;

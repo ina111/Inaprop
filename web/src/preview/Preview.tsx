@@ -1,5 +1,5 @@
 import { defaultLayout, type Layout } from "../cad/geometry";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as T from "three";
 import {
   Orbit,
@@ -17,11 +17,11 @@ import type { CalculatedCase, Point } from "../model";
 import { trails } from "./flight";
 import { indicators } from "../results/performance";
 import { sceneFor } from "./scene";
-const clockwiseLayout = { ...defaultLayout, clockwise: true };
+
 export function Preview({
   item,
   point,
-  layout = item.clockwise ? clockwiseLayout : defaultLayout,
+  layout: override,
   setClockwise,
 }: {
   item: CalculatedCase;
@@ -29,6 +29,11 @@ export function Preview({
   layout?: Layout;
   setClockwise?: (cw: boolean) => void;
 }) {
+  const stack = item.design.smooth?.spar?.position ?? defaultLayout.stack;
+  const layout = useMemo(
+    () => override ?? { stack, clockwise: !!item.clockwise },
+    [override, item.clockwise, stack],
+  );
   const [flight, setFlight] = useState(false);
   const J = indicators(item).J;
   const [view, selectView] = useState("斜視");

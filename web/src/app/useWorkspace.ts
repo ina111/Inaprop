@@ -46,7 +46,13 @@ export function useWorkspace() {
     document.querySelector("main")?.scrollTo(0, 0);
   }
   function toggleRange() {
-    changeRange(range ? undefined : (lastRange ?? defaultRange(draft)));
+    changeRange(
+      range
+        ? undefined
+        : draft.drive && lastRange?.axis === "rpm"
+          ? defaultRange(draft)
+          : (lastRange ?? defaultRange(draft)),
+    );
   }
   const dirty =
     !range && JSON.stringify(output.design) !== JSON.stringify(draft);
@@ -80,7 +86,11 @@ export function useWorkspace() {
               return;
             }
             if (dirty) remember(output.design);
-            const next = { ...current, design: draft, result: data.result };
+            const design = draft.drive
+              ? { ...draft, rpm: data.result.rpm }
+              : draft;
+            if (draft.drive) setDraft(design);
+            const next = { ...current, design, result: data.result };
             if (performance)
               analyze({ ...next, id: analysisId, name: "性能解析" });
             else

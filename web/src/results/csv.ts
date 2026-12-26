@@ -56,6 +56,36 @@ export function serializeCsv(c: CalculatedCase) {
               : "CSV"
           : "analytic",
     ],
+    ...(d.smooth
+      ? [
+          ["Smooth design", true],
+          ["Secondary speed(m/s)", d.smooth.secondary],
+          ["Spar position(% chord)", d.smooth.spar?.position],
+          ["Spar span(%)", d.smooth.spar?.end],
+          ["Required depth(mm)", d.smooth.spar?.height],
+        ]
+      : []),
+    ...(d.drive
+      ? [
+          ["Drive", d.drive.kind],
+          ...("value" in d.drive
+            ? [
+                [
+                  d.drive.kind === "power"
+                    ? "Shaft power(W)"
+                    : "Shaft torque(N m)",
+                  d.drive.value,
+                ],
+              ]
+            : [
+                ["Speed ratio", d.drive.ratio],
+                ["Transmission efficiency(%)", d.drive.efficiency],
+                ["Source rpm", d.rpm / d.drive.ratio],
+                ["rpm", d.drive.kind === "human" ? "Power(W)" : "Torque(N m)"],
+                ...d.drive.curve,
+              ]),
+        ]
+      : []),
     ["Cl search", !!(d.method === "Harada" && d.polar && d.optimizeCl)],
     ["===="],
     [

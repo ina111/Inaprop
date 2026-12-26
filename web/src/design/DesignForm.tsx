@@ -1,3 +1,5 @@
+import { DriveFields } from "./DriveFields";
+import { defaultRange } from "./SweepFields";
 import { useState } from "react";
 import { SweepFields } from "./SweepFields";
 import { Atmosphere } from "./Atmosphere";
@@ -22,6 +24,8 @@ export function DesignForm({
   function field(
     key: Exclude<
       keyof Design,
+      | "drive"
+      | "smooth"
       | "weather"
       | "directAir"
       | "method"
@@ -91,8 +95,14 @@ export function DesignForm({
                             catalogThickness: undefined,
                             cd90: null,
                             optimizeCl: false,
+                            smooth: undefined,
                           }
-                        : { ...draft, method: e.target.value },
+                        : {
+                            ...draft,
+                            smooth: undefined,
+                            optimizeCl: false,
+                            method: e.target.value,
+                          },
                     )
                   }
                 >
@@ -166,6 +176,19 @@ export function DesignForm({
                 ? "翼形状を固定し、1つの条件だけを変えて性能曲線を描きます。"
                 : "設計した翼形状を固定し、指定した1組の条件で性能を求めます。"}
             </p>
+            <DriveFields
+              d={draft}
+              reference={current.design}
+              set={(drive) => {
+                if (drive && range?.axis === "rpm")
+                  changeRange(defaultRange(draft, "speed", range.count));
+                edit({
+                  ...draft,
+                  drive,
+                  rpm: drive ? current.design.rpm : +draft.rpm.toPrecision(7),
+                });
+              }}
+            />
             {range && (
               <SweepFields
                 range={range}
@@ -205,7 +228,9 @@ export function DesignForm({
         </h2>
         <div className="inputs">
           {range?.axis !== "speed" && field("speed", "飛行速度", "m/s")}
-          {range?.axis !== "rpm" && field("rpm", "回転数", "rpm")}
+          {!draft.drive &&
+            range?.axis !== "rpm" &&
+            field("rpm", "回転数", "rpm")}
           {performance &&
             range?.axis !== "pitch" &&
             field("pitch", "取付角の増分", "°")}

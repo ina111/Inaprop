@@ -1,3 +1,4 @@
+import { drives, operatingLabel } from "../design/DriveFields";
 import { verticalAxis } from "./axis";
 import { useEffect, useState } from "react";
 import { ChartSpline, Download } from "lucide-react";
@@ -10,6 +11,7 @@ import { saveCsv } from "./csv";
 import { analysisId, type Result } from "../model";
 import { axes, type RangeSettings, type Axis } from "../design/SweepFields";
 const metrics = {
+  rpm: "回転数 rpm",
   efficiency: "推進効率 %",
   thrust: "推力 N",
   power: "軸動力 W",
@@ -22,7 +24,7 @@ type Sample = {
   design: Design;
   error?: string;
   result?: Result;
-  values?: ReturnType<typeof indicators> &
+  values?: { rpm: number } & ReturnType<typeof indicators> &
     Pick<
       CalculatedCase["result"],
       "power" | "thrust" | "efficiency" | "limited" | "extrapolated"
@@ -36,7 +38,7 @@ function exportCurve(name: string, rows: Sample[]) {
       ...rows.map(({ design: d, values: v }) =>
         [
           d.speed,
-          d.rpm,
+          d.drive && !v ? "" : d.rpm,
           d.pitch,
           d.rho,
           d.nu,
@@ -55,7 +57,7 @@ function exportCurve(name: string, rows: Sample[]) {
     ].join("\r\n"),
   );
 }
-function useCurve(
+export function useCurve(
   base: CalculatedCase,
   design: Design,
   axis: Axis,
@@ -84,10 +86,12 @@ function useCurve(
         else {
           const { power, thrust, efficiency, limited, extrapolated } =
             data.result;
+          d.rpm = data.result.rpm;
           samples.push({
             design: d,
             result: data.result,
             values: {
+              rpm: d.rpm,
               power,
               thrust,
               efficiency,
@@ -135,7 +139,7 @@ type Props = {
   children: (selected: CalculatedCase) => React.ReactNode;
 };
 export function Sweep({
-  metric,
+  metric: requested,
   show,
   base,
   design,
@@ -143,6 +147,8 @@ export function Sweep({
   apply,
   children,
 }: Props) {
+  const metric =
+    requested === "rpm" && !design.drive ? "efficiency" : requested;
   const { axis, count, lower, upper } = range;
   const lo = +lower,
     hi = +upper;
@@ -197,11 +203,13 @@ export function Sweep({
               value={metric}
               onChange={(e) => show(e.target.value as Metric)}
             >
-              {Object.entries(metrics).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
+              {Object.entries(metrics)
+                .filter(([k]) => k !== "rpm" || design.drive)
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
             </select>
           </label>
         </div>
@@ -212,9 +220,10 @@ export function Sweep({
           <span>
             <b>固定条件</b>{" "}
             {(Object.keys(axes) as Axis[])
-              .filter((k) => k !== axis)
+              .filter((k) => k !== axis && (!design.drive || k !== "rpm"))
               .map((k) => axes[k][0] + " " + design[k] + " " + axes[k][1])
               .join("　")}
+            {design.drive && "　" + drives[design.drive.kind]}
             {"　"}ρ {Number(design.rho.toPrecision(5))} kg/m³
           </span>
         </div>
@@ -379,7 +388,8 @@ export function Sweep({
       {selected && rows.length === count && (
         <>
           <h2 className="selectedTitle">
-            選択点の詳細　{name} {fmt(selected.design[axis])} {unit}
+            選択点の詳細　{name} {fmt(selected.design[axis])} {unit}　
+            {operatingLabel(selected.design)}
           </h2>
           {children(selected)}
         </>

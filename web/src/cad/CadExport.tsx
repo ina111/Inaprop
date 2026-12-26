@@ -42,7 +42,9 @@ export function CadExport({
   const [all, assembly] = useState(false),
     [ruled, rule] = useState(false);
   const clockwise = item.clockwise ?? defaultLayout.clockwise;
-  const [stack, setStack] = useState(String(defaultLayout.stack));
+  const [stack, setStack] = useState(
+    String(item.design.smooth?.spar?.position ?? defaultLayout.stack),
+  );
   const [custom, load] = useState<{ name: string; shape: Outline }>();
   const [reading, read] = useState(false);
   const [importError, importWarn] = useState("");
@@ -188,6 +190,14 @@ export function CadExport({
             原点は回転中心。+X は1枚目の翼端方向、+Z
             は進行方向です。ハブ・取付部は含みません。
           </p>
+          {item.design.smooth?.spar && (
+            <p className="cadWarning">
+              {custom
+                ? "翼型を差し替えたため、桁位置の厚みを再確認してください。"
+                : "桁位置の翼厚は設計断面で評価しています。"}
+              桁の通りと断面間の余裕は CAD で確認してください。
+            </p>
+          )}
           {!custom && !hasFX(item.design) && !item.design.catalogThickness && (
             <p className="cadWarning">
               断面は近似形状です。翼型座標がないため、翼厚比{" "}

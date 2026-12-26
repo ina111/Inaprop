@@ -657,3 +657,71 @@ test("翼型・断面で一括編集、補間、位置の検証、保存を行�
   await expect(cl("中間 1")).toHaveValue("0.7");
   await expectNoHorizontalOverflow(page);
 });
+
+test("smooth design respects the spar and replays the geometry", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByRole("button", { name: "翼型・断面" }).click();
+  await page.getByLabel("翼型特性").selectOption("nal");
+  await page.getByLabel("循環に応じた設計 Cl").selectOption("smooth");
+  await page.getByLabel("桁に必要な厚みを確保").check();
+  await page.getByLabel("必要な翼厚").fill("24");
+  await page.getByLabel("別の飛行速度も評価").check();
+  await expect(page.locator(".status")).toHaveText("計算済み", {
+    timeout: 15000,
+  });
+  await expect(page.locator(".conditions").last()).toContainText("第2速度");
+  await expect(page.locator(".inspector")).toContainText("桁位置の翼厚");
+  await page.getByLabel("翼断面の半径位置").press("Home");
+  const depth = page
+    .locator(".inspector dl div")
+    .filter({ hasText: "桁位置の翼厚" })
+    .locator("dd");
+  expect(parseFloat(await depth.innerText())).toBeGreaterThanOrEqual(24);
+  const readings = await page.locator(".metric strong").allTextContents();
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await expect(page.locator(".status")).toHaveText("固定形状の解析値");
+  await expect(page.locator(".metric strong")).toHaveText(readings);
+});
+test("shaft speed is a result for driven operating points", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".status")).toHaveText("計算済み");
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("駆動条件").selectOption("power");
+  await page.getByLabel("飛行速度", { exact: true }).fill("9");
+  await expect(page.locator(".conditions")).toContainText("126.89 rpm", {
+    timeout: 12000,
+  });
+  await page.getByText("詳細指標", { exact: true }).click();
+  await expect(
+    page.getByRole("img", { name: "負荷と供給の交点 126.89 rpm" }),
+  ).toBeVisible({ timeout: 12000 });
+  await page.getByLabel("駆動条件").selectOption("human");
+  await expect(page.locator(".conditions")).toContainText("ケイデンス", {
+    timeout: 12000,
+  });
+  await page.getByLabel("駆動条件").selectOption("motor");
+  await expect(page.locator(".conditions")).toContainText("モーター", {
+    timeout: 12000,
+  });
+  await page.getByRole("button", { name: "範囲解析", exact: true }).click();
+  await expect(
+    page.getByLabel("変化させる条件").locator('option[value="rpm"]'),
+  ).toHaveCount(0);
+  await page.getByLabel("表示指標").selectOption("rpm");
+  await expect(page.locator(".curveTitle").first()).toContainText(
+    "飛行速度と回転数",
+  );
+  await page.getByLabel("点数", { exact: true }).selectOption("5");
+  await page.getByLabel("下限", { exact: true }).fill("7");
+  await page.getByLabel("上限", { exact: true }).fill("9");
+  await expect(page.locator(".selectedTitle")).toContainText("運転点", {
+    timeout: 15000,
+  });
+  await page.getByText("この点を単点解析へ").click();
+  await expect(page.locator(".conditions")).toContainText("モーター");
+});

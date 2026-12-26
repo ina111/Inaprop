@@ -3,6 +3,40 @@ import type { Design } from "../model";
 
 // Fast checks while typing. Rust still validates every request.
 export function inputError(d: Design) {
+  const a = d.drive;
+  if (a) {
+    if ("value" in a) {
+      if (!(a.value > 0))
+        return {
+          key: "drive",
+          message: "供給する動力・トルクには正の値を入力してください。",
+        };
+    } else if (
+      !(a.ratio > 0 && a.efficiency > 0 && a.efficiency <= 100) ||
+      a.curve.some(
+        ([x, y], i) => !(x >= 0 && y >= 0) || (i > 0 && x <= a.curve[i - 1][0]),
+      )
+    )
+      return {
+        key: "drive",
+        message:
+          "変速比は正、効率は0%超〜100%、特性値は0以上で回転数を昇順にしてください。",
+      };
+  }
+  const spar = d.smooth?.spar;
+  if (
+    spar &&
+    (!(spar.height > 0) ||
+      !(spar.position > 0 && spar.position < 100) ||
+      !(spar.end > 0 && spar.end <= 100))
+  )
+    return {
+      key: "smooth",
+      message:
+        "桁の翼厚は正の値、位置は0〜100%の内側、範囲は0%より大きく100%以下で指定してください。",
+    };
+  if (d.smooth?.secondary !== undefined && !(d.smooth.secondary > 0))
+    return { key: "smooth", message: "第2速度には正の値を入力してください。" };
   if (d.weather && !d.directAir) {
     const air = deriveAir(d.weather);
     if ("message" in air) return air;

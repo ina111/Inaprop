@@ -1,3 +1,4 @@
+import { ShapeSettings } from "./ShapeSettings";
 import { PolarInput } from "./PolarInput";
 import { Button } from "../components/ui/button";
 import { NumberField } from "../components/ui/NumberField";
@@ -49,7 +50,7 @@ export function Sections({
   const i = Math.min(selected, s.length - 1);
   const section = s[i];
   const radius = (pos: number) => d.hub + pos * (d.radius - d.hub);
-  const search = d.method === "Harada" && d.polar && d.optimizeCl;
+  const search = d.smooth || (d.method === "Harada" && d.polar && d.optimizeCl);
   const variable = s.some(
     (a) =>
       !Object.is(a.cl, s[0].cl) ||
@@ -148,21 +149,45 @@ export function Sections({
         設計 Cl は目標の揚力係数です。同じ循環なら、Cl
         を大きくすると翼弦は短くなります。
       </p>
-      {d.method === "Harada" && d.polar && (
+      {d.method === "Harada" && (
         <label>
           設計 Cl の決め方
           <select
             aria-label="循環に応じた設計 Cl"
-            value={d.optimizeCl ? "search" : "fixed"}
+            value={
+              d.smooth ? "smooth" : d.polar && d.optimizeCl ? "search" : "fixed"
+            }
             onChange={(e) =>
-              update({ ...d, optimizeCl: e.target.value === "search" })
+              update({
+                ...d,
+                smooth: e.target.value === "smooth" ? {} : undefined,
+                optimizeCl: e.target.value !== "fixed",
+              })
             }
           >
             <option value="fixed">指定した Cl を使用</option>
-            <option value="search">抗力が小さい Cl を探索</option>
+            <option value="smooth">滑らかな形状を探索・桁を考慮</option>
+            {d.polar && (
+              <option value="search">断面ごとに抗力を最小化（研究用）</option>
+            )}
           </select>
         </label>
       )}
+      {d.smooth ? (
+        <ShapeSettings
+          design={d}
+          update={(next) => {
+            const spar = next.smooth?.spar;
+            if (spar && !d.smooth?.spar)
+              choose(radius(spar.end / 200) / d.radius);
+            update(next);
+          }}
+        />
+      ) : search ? (
+        <p>
+          隣の断面との連続性を考慮しないため、翼弦や取付角が急変する場合があります。
+        </p>
+      ) : null}
       <div
         className="switch spanModes"
         role="group"
@@ -358,7 +383,11 @@ export function Sections({
           )}
         </div>
       )}
-      {search && <p>入力値を起点に、各計算断面で Cl を探索します。</p>}
+      {d.smooth ? (
+        <p>初期 Cl は探索の出発点です。最終的な Cl は性能計算で決まります。</p>
+      ) : (
+        search && <p>入力値を起点に、各計算断面で Cl を探索します。</p>
+      )}
       {!d.catalogThickness && (
         <p>
           翼厚比は形状と CAD に反映します。0% は

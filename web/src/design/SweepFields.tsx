@@ -55,11 +55,13 @@ export function SweepFields({
               set(defaultRange(draft, e.target.value as Axis, count))
             }
           >
-            {Object.entries(axes).map(([k, [name]]) => (
-              <option key={k} value={k}>
-                {name}
-              </option>
-            ))}
+            {Object.entries(axes)
+              .filter(([k]) => k !== "rpm" || !draft.drive)
+              .map(([k, [name]]) => (
+                <option key={k} value={k}>
+                  {name}
+                </option>
+              ))}
           </select>
         </label>
         <label>

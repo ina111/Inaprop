@@ -1,3 +1,5 @@
+import { DrivePlot } from "./DrivePlot";
+import { operatingLabel } from "../design/DriveFields";
 import { Sweep, type Metric } from "./Sweep";
 import type { Workspace } from "../app/useWorkspace";
 import { Inspector } from "./Inspector";
@@ -140,6 +142,7 @@ export function Results({
                 draft.nu,
                 draft.rho,
                 draft.narrowBucket,
+                draft.drive,
               ])}
               metric={metric}
               show={showMetric}
@@ -202,7 +205,7 @@ export function Results({
                 <span>Ø {(2 * d.radius).toFixed(2)} m</span>
                 <span>{d.blades} 枚翼</span>
                 <span>{d.speed} m/s</span>
-                <span>{d.rpm} rpm</span>
+                <span>{d.drive ? operatingLabel(d) : d.rpm + " rpm"}</span>
                 {performance && <span>取付角増分 {d.pitch}°</span>}
                 {details && <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>}
                 <span>
@@ -242,6 +245,33 @@ export function Results({
                           : undefined
                       }
                     />
+                    {performance &&
+                      details &&
+                      d.drive &&
+                      hasResult(current) && (
+                        <DrivePlot base={current} item={output} />
+                      )}
+                    {!performance && output.result.secondary && (
+                      <div className="conditions">
+                        <b>第2速度 {d.smooth?.secondary} m/s</b>
+                        <span>
+                          推力 {output.result.secondary.thrust.toFixed(2)} N
+                        </span>
+                        <span>
+                          軸動力 {output.result.secondary.power.toFixed(1)} W
+                        </span>
+                        <span>
+                          推進効率{" "}
+                          {output.result.secondary.efficiency.toFixed(2)} %
+                        </span>
+                        {!!output.result.secondary.limited && (
+                          <span>
+                            翼型データの制限あり{" "}
+                            {output.result.secondary.limited} 断面
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {!performance && (
                       <div className="geometry">
                         <Suspense fallback={<div className="preview" />}>

@@ -1,0 +1,175 @@
+import { useRef } from "react";
+import { NumberField } from "../components/ui/NumberField";
+import { Button } from "../components/ui/button";
+import type { Drive, Design } from "../model";
+export const drives = {
+  rpm: "回転数一定",
+  power: "軸動力一定",
+  torque: "軸トルク一定",
+  human: "人力特性",
+  motor: "モーター特性",
+};
+export function DriveFields({
+  d,
+  reference,
+  set,
+}: {
+  d: Design;
+  reference: Design;
+  set: (drive?: Drive) => void;
+}) {
+  const a = d.drive;
+  const cache = useRef(new Map<string, Drive>());
+  function select(k: string) {
+    if (a) cache.current.set(a.kind, a);
+    const saved = cache.current.get(k);
+    if (saved) return set(saved);
+    const d = reference;
+    const torque = (d.power * 30) / Math.PI / d.rpm;
+    if (k === "rpm") return set();
+    if (k === "torque" || k === "power")
+      return set({
+        kind: k,
+        value: k === "power" ? d.power : +torque.toPrecision(5),
+      });
+    const human = k === "human";
+    const n = human ? 80 : Math.max(1, Math.round(d.rpm * 3));
+    const ratio = +(d.rpm / n).toPrecision(6);
+    const y = human ? d.power / 0.95 : (torque * ratio) / 0.95;
+    set({
+      kind: human ? "human" : "motor",
+      ratio,
+      efficiency: 95,
+      curve: [0.6, 1, 1.4].map((x, i) => [
+        +(x * n).toPrecision(6),
+        +(y * (human ? [0.7, 1, 0.8] : [1.5, 1, 0.5])[i]).toPrecision(5),
+      ]),
+    });
+  }
+  const human = a?.kind === "human";
+  return (
+    <>
+      <label>
+        駆動条件
+        <select
+          aria-label="駆動条件"
+          value={a?.kind ?? "rpm"}
+          onChange={(e) => select(e.target.value)}
+        >
+          {Object.entries(drives).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      {a && (
+        <>
+          <p>必要な軸動力と供給できる動力が一致する回転数を求めます。</p>
+          {"value" in a ? (
+            <NumberField
+              label={a.kind === "power" ? "供給軸動力" : "供給軸トルク"}
+              unit={a.kind === "power" ? "W" : "N·m"}
+              value={a.value}
+              change={(value) => set({ ...a, value })}
+            />
+          ) : (
+            <>
+              <div className="inputs">
+                <NumberField
+                  label="変速比"
+                  value={a.ratio}
+                  change={(ratio) => set({ ...a, ratio })}
+                />
+                <NumberField
+                  label="伝達効率"
+                  unit="%"
+                  value={a.efficiency}
+                  change={(efficiency) => set({ ...a, efficiency })}
+                />
+              </div>
+              <p>
+                変速比 ＝ プロペラ回転数 ÷{" "}
+                {human ? "ケイデンス" : "モーター回転数"}
+                。初期値は設計点から作った例です。実測値に置き換えてください。
+              </p>
+              <div className="driveCurve">
+                <span>{human ? "ペダル" : "モーター"} rpm</span>
+                <span>{human ? "出力 W" : "トルク N·m"}</span>
+                <span />
+                {a.curve.map((row, i) => (
+                  <div key={i} style={{ display: "contents" }}>
+                    {row.map((v, j) => (
+                      <input
+                        key={j}
+                        aria-label={
+                          (j ? (human ? "出力" : "トルク") : "駆動回転数") +
+                          (i + 1)
+                        }
+                        type="number"
+                        step="any"
+                        value={Number.isFinite(v) ? v : ""}
+                        onChange={(e) =>
+                          set({
+                            ...a,
+                            curve: a.curve.map((r, k) =>
+                              k === i
+                                ? r.map((u, l) =>
+                                    l === j ? e.target.valueAsNumber : u,
+                                  )
+                                : r,
+                            ),
+                          })
+                        }
+                      />
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={a.curve.length <= 2}
+                      aria-label={i + 1 + "行目を削除"}
+                      onClick={() =>
+                        set({ ...a, curve: a.curve.filter((_, k) => k !== i) })
+                      }
+                    >
+                      ×
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const [n, y] = a.curve.at(-1)!;
+                  set({ ...a, curve: [...a.curve, [Math.ceil(n * 1.1), y]] });
+                }}
+              >
+                特性点を追加
+              </Button>
+              <p>
+                回転数の昇順で入力します。点間は直線補間し、範囲外は使用しません。
+              </p>
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+export function operatingLabel(d: Design) {
+  const a = d.drive;
+  if (!a) return "";
+  return (
+    "運転点 " +
+    d.rpm.toFixed(2) +
+    " rpm" +
+    ("ratio" in a
+      ? "　" +
+        (a.kind === "human" ? "ケイデンス" : "モーター") +
+        " " +
+        (d.rpm / a.ratio).toFixed(1) +
+        " rpm"
+      : "")
+  );
+}
