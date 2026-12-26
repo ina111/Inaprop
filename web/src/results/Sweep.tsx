@@ -1,3 +1,4 @@
+import { verticalAxis } from "./axis";
 import { useEffect, useState } from "react";
 import { ChartSpline, Download } from "lucide-react";
 import { Button } from "../components/ui/button";
@@ -171,10 +172,7 @@ export function Sweep({
   const [name, unit] = axes[axis];
   const ys = rows.map((r) => r.values?.[metric]);
   const numbers = ys.filter((v): v is number => v != null);
-  const low = Math.min(...numbers),
-    high = Math.max(...numbers),
-    pad = (high - low || Math.abs(high) || 1) * 0.1;
-  const y = (v: number) => (100 * (high + pad - v)) / (high - low + 2 * pad);
+  const { y, ticks, exp } = verticalAxis(numbers);
   const x = (i: number) => (100 * i) / (count - 1);
   const limited = rows.filter((r) => r.values?.limited).length;
   const best = rows.reduce<number>(
@@ -246,13 +244,14 @@ export function Sweep({
                   );
                 }}
               >
-                {(high === low ? [0] : [0, 1, 2, 3, 4]).map((i) => (
-                  <div
-                    key={i}
-                    className="hgrid"
-                    style={{ top: y(high - ((high - low) * i) / 4) + "%" }}
-                  >
-                    <span>{fmt(high - ((high - low) * i) / 4)}</span>
+                {exp !== 0 && (
+                  <span className="axisScale">
+                    ×10<sup>{exp}</sup>
+                  </span>
+                )}
+                {ticks.map(({ label, top }) => (
+                  <div key={label} className="hgrid" style={{ top: top + "%" }}>
+                    <span>{label}</span>
                   </div>
                 ))}
                 {[0, 1, 2, 3, 4].map((i) => (

@@ -1,3 +1,4 @@
+import { verticalAxis } from "./axis";
 import { useId, useState } from "react";
 import { degrees, type CalculatedCase, type Point } from "../model";
 import { ChartSpline, TableProperties } from "lucide-react";
@@ -53,16 +54,10 @@ function Chart({
   drawOrder.push(referenceIndex);
   const maxX = relative ? 1 : Math.max(...items.map((c) => c.design.radius));
   const ys = data.flat().map((p) => p[1]);
-  const min = Math.min(0, ...ys),
-    max = Math.max(0, ...ys);
-  const magnitude = 10 ** Math.floor(Math.log10((max - min || 1) / 4));
-  const step = Math.ceil((max - min || 1) / 4 / magnitude) * magnitude;
-  const bottom = Math.floor(min / step) * step,
-    top = Math.max(bottom + step, Math.ceil(max / step) * step);
-  const x = (v: number) => (100 * v) / maxX,
-    y = (v: number) => (100 * (top - v)) / (top - bottom);
+  const { y, ticks, exp } = verticalAxis(ys, true);
+  const x = (v: number) => (100 * v) / maxX;
   const color = (i: number) => colors[i % colors.length];
-  const ticks = Math.round((top - bottom) / step);
+
   const selected = station === undefined ? undefined : data[0][station];
   return (
     <section className="chart card">
@@ -96,13 +91,14 @@ function Chart({
         }}
         onPointerLeave={() => show(null)}
       >
-        {Array.from({ length: ticks + 1 }, (_, i) => (
-          <div
-            className="hgrid"
-            key={i}
-            style={{ top: (i / ticks) * 100 + "%" }}
-          >
-            <span>{fmt(top - i * step)}</span>
+        {exp !== 0 && (
+          <span className="axisScale">
+            ×10<sup>{exp}</sup>
+          </span>
+        )}
+        {ticks.map(({ label, top }) => (
+          <div key={label} className="hgrid" style={{ top: top + "%" }}>
+            <span>{label}</span>
           </div>
         ))}
         {Array.from({ length: 5 }, (_, i) => (

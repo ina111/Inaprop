@@ -412,3 +412,18 @@ tr.chosen {
   container-type: inline-size;
   touch-action: pan-y;
 }
+.axisScale {
+  position: absolute;
+  right: calc(100% + 6px);
+  bottom: calc(100% + 10px);
+  white-space: nowrap;
+}
+.hgrid span {
+  white-space: nowrap;
+}
+.chart .plot {
+  margin-left: 49px;
+}
+.plot:has(.axisScale) {
+  margin-top: 32px;
+}
