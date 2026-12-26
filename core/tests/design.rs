@@ -342,3 +342,29 @@ fn drag_uncertainty_changes_loads_on_frozen_geometry() {
         assert!(inaprop::calculate(&d.to_string()).is_err());
     }
 }
+
+#[test]
+fn thrust_control_replays_the_fixed_blade_and_reports_capacity() {
+    for method in ["Harada", "BEM", "Larrabee"] {
+        let mut d = inputs(false, method);
+        d["analysis"] = solve(&d)["points"].clone();
+        d["rpm"] = json!(116.);
+        let reference = solve(&d);
+        d["targetThrust"] = reference["thrust"].clone();
+        d["rpm"] = json!(120.);
+        d["drive"] =
+            json!({"kind":"human","ratio":1.5,"efficiency":95,"curve":[[60,220],[100,200]]});
+        let out = solve(&d);
+        assert!((val(&out["rpm"]) - 116.).abs() < 1e-4);
+        assert!((val(&out["power"]) - val(&reference["power"])).abs() < 1e-4);
+        assert!(
+            (val(&out["availablePower"]) - (220. - (116. / 1.5 - 60.) * 0.5) * 0.95).abs() < 1e-4
+        );
+        d["drive"] = json!({"kind":"power","value":10});
+        let low = solve(&d);
+        assert!(val(&low["power"]) > val(&low["availablePower"]));
+        assert_eq!(val(&low["availablePower"]), 10.);
+        d["targetThrust"] = json!(0.);
+        assert!(inaprop::calculate(&d.to_string()).is_err());
+    }
+}

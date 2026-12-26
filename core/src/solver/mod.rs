@@ -58,6 +58,8 @@ pub(super) struct Input {
     #[serde(rename = "dragFactor")]
     drag_factor: Option<f64>,
     drive: Option<drive::Drive>,
+    #[serde(rename = "targetThrust")]
+    target_thrust: Option<f64>,
     smooth: Option<vortex::Smooth>,
     analysis: Option<Vec<Point>>,
     #[serde(default)]
@@ -78,6 +80,8 @@ struct Point {
 }
 #[derive(Serialize)]
 pub(super) struct Output {
+    #[serde(rename = "availablePower", skip_serializing_if = "Option::is_none")]
+    available_power: Option<f64>,
     rpm: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     secondary: Option<Secondary>,
@@ -147,6 +151,12 @@ impl Input {
         Ok(())
     }
     pub(super) fn solve(mut self) -> Fallible<Output> {
+        if self
+            .target_thrust
+            .is_some_and(|t| t <= 0. || self.drive.is_none())
+        {
+            return Err("必要推力は正の値で、駆動側の上限を指定してください");
+        }
         if let Some(drive) = self.drive.take() {
             if self.analysis.is_none() {
                 return Err("駆動条件には解析形状が必要です");
@@ -254,6 +264,7 @@ impl Input {
             return Err("計算が収束しません。設計条件を変更してください");
         }
         Ok(Output {
+            available_power: None,
             secondary: self.secondary(&p)?,
             rpm: self.rpm,
             power,

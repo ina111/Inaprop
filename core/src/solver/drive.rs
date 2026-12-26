@@ -93,15 +93,25 @@ impl Drive {
                 }
             }
         }
+        let target = d.target_thrust;
         let seed = d.rpm;
         knots.retain(|n| *n > 0.);
         knots.sort_by(|a, b| (a - seed).abs().total_cmp(&(b - seed).abs()));
         let mut samples: Vec<(f64, Option<f64>)> = vec![];
         let evaluate = |d: &mut Input, n: f64| -> Fallible<(Output, f64)> {
             d.rpm = n;
-            let out = d.fixed()?;
-            let diff = out.power - self.available(n);
+            let mut out = d.fixed()?;
+            // In thrust control, the drive curve is a ceiling, not a command.
+            let diff = if let Some(t) = target {
+                out.available_power = Some(self.available(n));
+                out.thrust - t
+            } else {
+                out.power - self.available(n)
+            };
             Ok((out, diff))
+        };
+        let converged = |out: &Output, f: f64| {
+            out.power > 0. && f.abs() < 1e-7 * target.unwrap_or(out.power.abs().max(1.))
         };
         for n in knots {
             let i = samples.partition_point(|s| s.0 < n);
@@ -109,11 +119,11 @@ impl Drive {
                 samples.insert(i, (n, None));
                 continue;
             };
-            if f.abs() < 1e-7 * out.power.abs().max(1.) && out.power > 0. {
+            if converged(&out, f) {
                 return Ok(out);
             }
             samples.insert(i, (n, Some(f)));
-            // Negative to positive residual: increasing speed produces a restoring load.
+            // Use an increasing crossing of load minus supply, or thrust minus target.
             for w in samples.windows(2) {
                 let ((mut a, Some(mut fa)), (mut b, Some(mut fb))) = (w[0], w[1]) else {
                     continue;
@@ -124,7 +134,7 @@ impl Drive {
                 for _ in 0..40 {
                     let x = a + (b - a) * (-fa / (fb - fa)).clamp(0.08, 0.92);
                     let (out, f) = evaluate(d, x)?;
-                    if f.abs() < 1e-7 * out.power.abs().max(1.) && out.power > 0. {
+                    if converged(&out, f) {
                         return Ok(out);
                     }
                     if f < 0. {
@@ -137,6 +147,9 @@ impl Drive {
                 }
                 return Err("運転点が収束しません");
             }
+        }
+        if target.is_some() {
+            return Err("回転数の探索範囲で必要推力に達する運転点が見つかりません");
         }
         Err("探索範囲内に運転点が見つかりません。駆動条件や飛行速度を確認してください")
     }
