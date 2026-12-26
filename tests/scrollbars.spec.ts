@@ -52,10 +52,9 @@ test("drive controls keep their spacing in a narrow panel", async ({
   expect(await footer.evaluate((el) => el.clientHeight)).toBeLessThan(65);
   await page.getByText("性能解析", { exact: true }).first().click();
   await page.getByLabel("駆動条件").selectOption("power");
-  await page.getByRole("button", { name: "範囲解析", exact: true }).click();
   for (const width of [1140, 375]) {
     await page.setViewportSize({ width, height: 812 });
-    if (width === 375) await page.getByText("範囲・固定条件を編集").click();
+    if (width === 375) await page.getByText("解析条件を編集").click();
     const range = await page.locator(".sweepFields").boundingBox();
     const drive = await page.locator(".driveFields").boundingBox();
     expect(drive!.y - range!.y - range!.height).toBeGreaterThanOrEqual(12);

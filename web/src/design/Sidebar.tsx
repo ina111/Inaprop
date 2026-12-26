@@ -77,11 +77,9 @@ export function Sidebar(state: Workspace["sidebar"]) {
                     ? "計算中…"
                     : pending
                       ? "更新待ち…"
-                      : performance
-                        ? "自動解析済み"
-                        : storageError
-                          ? "自動計算済み"
-                          : "自動計算・保存済み"}
+                      : storageError
+                        ? "自動計算済み"
+                        : "自動計算・保存済み"}
               </div>
             )}
             {!range && (dirty || previous || error) && (

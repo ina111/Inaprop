@@ -134,11 +134,7 @@ export function ProjectFiles({
             ファイルに保存
             <small>
               設計
-              {data.analysis
-                ? data.analysis.range
-                  ? "・範囲解析"
-                  : "・単点解析"
-                : ""}
+              {data.analysis ? "・性能解析" : ""}
               の条件（.inaprop.json）
             </small>
           </span>
@@ -181,10 +177,7 @@ export function ProjectFiles({
             <FileSpreadsheet />
             <span>
               CSV 出力
-              <small>
-                {data.view === "analysis" ? "単点解析" : "設計"}
-                の計算結果と断面分布
-              </small>
+              <small>設計の計算結果と断面分布</small>
             </span>
           </button>
         )}

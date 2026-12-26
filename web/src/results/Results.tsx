@@ -1,6 +1,5 @@
 import { snapshot } from "../project";
 import { DrivePlot } from "./DrivePlot";
-import { operatingLabel } from "../design/DriveFields";
 import { Sweep, type Metric } from "./Sweep";
 import type { Workspace } from "../app/useWorkspace";
 import { Inspector } from "./Inspector";
@@ -93,12 +92,10 @@ function CompareResults({ items, canCompare, createCopy, openDesign }: Props) {
 function CaseResults(props: Props) {
   const {
     current,
-    output,
-    analysis,
-    items,
+    cursor,
+    selectValue,
     draft,
     range,
-    applyPoint,
     performance,
     pending,
     error,
@@ -109,7 +106,7 @@ function CaseResults(props: Props) {
   const [details, expand] = useState(false);
   const [cad, setCad] = useState(false);
   const [metric, showMetric] = useState<Metric>("efficiency");
-  const d = output.design;
+  const d = current.design;
   return (
     <>
       <ResultHeading {...props} openCad={() => setCad(true)} />
@@ -123,11 +120,22 @@ function CaseResults(props: Props) {
             base={current}
             design={draft}
             range={range}
-            apply={applyPoint}
+            cursor={cursor}
+            selectValue={selectValue}
           >
             {(selected) => (
               <>
-                <Metrics item={selected} base={current} />
+                <Metrics item={selected} base={current} details={details} />
+                <button
+                  className="detailToggle"
+                  aria-expanded={details}
+                  onClick={() => expand(!details)}
+                >
+                  {details ? "詳細を閉じる" : "詳細指標"}
+                </button>
+                {details && selected.design.drive && (
+                  <DrivePlot base={current} item={selected} />
+                )}
                 <Limit output={selected} />
                 <Comparison items={[current, selected]} compare={false} />
                 <Charts performance items={[current, selected]} />
@@ -150,8 +158,7 @@ function CaseResults(props: Props) {
             <span>Ø {(2 * d.radius).toFixed(2)} m</span>
             <span>{d.blades} 枚翼</span>
             <span>{d.speed} m/s</span>
-            <span>{d.drive ? operatingLabel(d) : d.rpm + " rpm"}</span>
-            {performance && <span>取付角増分 {d.pitch}°</span>}
+            <span>{d.rpm} rpm</span>
             {details && <span>ρ {Number(d.rho.toPrecision(6))} kg/m³</span>}
             <span>{airfoilLabel(d)}</span>
             <button
@@ -163,38 +170,19 @@ function CaseResults(props: Props) {
             </button>
           </div>
 
-          {!hasResult(output) ? (
+          {!hasResult(current) ? (
             <p>
               {pending ? "計算しています…" : "設計条件を確認してください。"}
             </p>
           ) : (
             <>
-              <Metrics
-                details={details}
-                item={output}
-                base={
-                  performance && analysis && hasResult(current)
-                    ? current
-                    : undefined
-                }
+              <Metrics details={details} item={current} />
+              <DesignResults
+                output={current}
+                setClockwise={setClockwise}
+                choose={choose}
+                fraction={fraction}
               />
-              {performance && details && d.drive && hasResult(current) && (
-                <DrivePlot base={current} item={output} />
-              )}
-              {performance ? (
-                <>
-                  <Limit output={output} />
-                  <Comparison items={items} compare={false} />
-                  <Charts items={items} performance />
-                </>
-              ) : (
-                <DesignResults
-                  output={output}
-                  setClockwise={setClockwise}
-                  choose={choose}
-                  fraction={fraction}
-                />
-              )}
             </>
           )}
         </>
@@ -267,8 +255,6 @@ function Limit({ output }: { output: CalculatedCase }) {
 
 function ResultHeading({
   current,
-  output,
-  draft,
   range,
   performance,
   error,
@@ -280,15 +266,13 @@ function ResultHeading({
   const name = current.name || "名称未設定";
   return (
     <div className="heading">
-      <h1>
-        {performance ? name + (range ? " · 範囲解析" : " · 単点解析") : name}
-      </h1>
+      <h1>{name}</h1>
       <span className="method">{methods[current.design.method]}</span>
       {!range && (
         <span
           className={
             "status " +
-            (dirty || pending || error || !output.result ? "pending" : "")
+            (dirty || pending || error || !current.result ? "pending" : "")
           }
         >
           {error ? (
@@ -299,14 +283,12 @@ function ResultHeading({
             <CheckCircle2 size={15} />
           )}
           {error
-            ? output.result
+            ? current.result
               ? "前回の結果を表示中"
               : "入力を確認"
             : pending
               ? "自動計算中"
-              : performance
-                ? "固定形状の解析値"
-                : "計算済み"}
+              : "計算済み"}
         </span>
       )}
       {!performance && hasResult(current) && (
@@ -320,13 +302,11 @@ function ResultHeading({
           CAD 出力
         </Button>
       )}
-      {performance &&
-        !range &&
-        JSON.stringify(draft) !== JSON.stringify(current.design) && (
-          <Button size="sm" variant="ghost" onClick={restoreDesign}>
-            設計点に戻す
-          </Button>
-        )}
+      {performance && (
+        <Button size="sm" variant="ghost" onClick={restoreDesign}>
+          設計点に戻す
+        </Button>
+      )}
     </div>
   );
 }

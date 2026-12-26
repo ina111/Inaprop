@@ -14,13 +14,13 @@ body {
   color: var(--ink);
   background: #f3f6f8;
 }
-:is(.analysisModes, .airModes, .cadFormats, .switch) {
+:is(.airModes, .cadFormats, .switch) {
   background: #eaf0f3;
   gap: 3px;
   border-radius: 9px;
   padding: 3px;
 }
-:is(.analysisModes, .airModes, .cadFormats, .switch) button {
+:is(.airModes, .cadFormats, .switch) button {
   transition:
     background-color 0.15s,
     color 0.15s;
@@ -30,13 +30,13 @@ body {
   font-size: 12px;
   font-weight: 600;
 }
-:is(.analysisModes, .airModes, .cadFormats, .switch)
+:is(.airModes, .cadFormats, .switch)
   :is(button[aria-pressed="true"], button.active) {
   color: var(--color-primary);
   background: white;
   box-shadow: 0 1px 4px #12273f21;
 }
-:is(.analysisModes, .airModes, .cadFormats) button[aria-pressed="true"] {
+:is(.airModes, .cadFormats) button[aria-pressed="true"] {
   background: var(--color-primary);
   color: white;
 }

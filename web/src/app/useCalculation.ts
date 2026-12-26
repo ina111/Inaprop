@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
-import {
-  analysisId,
-  type Design,
-  type Case,
-  type CalculatedCase,
-} from "../model";
+import type { Case, Design } from "../model";
 import { operatingDesign, snapshot } from "../project";
-import { defaultRange, rangeError, type RangeSettings } from "../solver/range";
+import {
+  curveSize,
+  selectedIndex,
+  defaultRange,
+  rangeError,
+  type RangeSettings,
+} from "../solver/range";
 import { inputError } from "../design/validate";
 import { useSolver } from "../solver/useSolver";
 import type { useCases } from "./useCases";
@@ -20,71 +21,36 @@ export function useCalculation(
 ) {
   const { busy, calculate, cancel } = useSolver();
   const [draft, setDraft] = useState(current.design);
-  const [analysis, analyze] = useState<CalculatedCase>();
   const [solverError, warn] = useState("");
-  const performance = mode === "analysis",
-    compare = mode === "compare";
-  const output = performance && analysis ? analysis : current;
-  const [lastRange, storeRange] = useState<RangeSettings>();
   const [range, setRange] = useState<RangeSettings>();
-  function changeRange(next?: RangeSettings) {
-    cancel();
-    warn("");
-    if (next && !rangeError(next)) storeRange(next);
-    setRange(next);
-    document.querySelector("main")?.scrollTo(0, 0);
-  }
-  function toggleRange() {
-    changeRange(
-      range
-        ? undefined
-        : draft.drive && lastRange?.axis === "rpm"
-          ? defaultRange(draft)
-          : (lastRange ?? defaultRange(draft)),
-    );
-  }
-  const dirty =
-    !range && JSON.stringify(output.design) !== JSON.stringify(draft);
-
-  const invalid = inputError(draft);
-  const error = invalid?.message ?? (range ? rangeError(range) : solverError);
+  // Keep the cursor separate from the worker input so dragging never restarts a sweep.
+  const [cursor, selectValue] = useState<number>();
   const [previous, remember] = useState<typeof draft>();
-  const needsRun =
-    !range &&
-    !compare &&
-    (dirty || !current.result || (performance && !analysis));
-  const pending = needsRun && !error;
+  const dirty =
+    mode === "design" &&
+    JSON.stringify(current.design) !== JSON.stringify(draft);
+  const invalid = inputError(draft);
+  const error =
+    invalid?.message ?? (range ? rangeError(range) : solverError);
+  const pending = mode === "design" && (dirty || !current.result) && !error;
+
   function edit(d: typeof draft) {
     cancel();
     warn("");
     setDraft(d);
   }
   useEffect(() => {
-    // Keep the draft and saved case stable until the user decides.
     if (!pending || paused) return;
     const timer = setTimeout(
       () => {
-        calculate(
-          {
-            ...draft,
-            analysis: performance ? current.result?.points : undefined,
-          },
-          (data) => {
-            if ("error" in data) {
-              warn(data.error);
-              return;
-            }
-            if (dirty) remember(output.design);
-            const design = draft.drive
-              ? { ...draft, rpm: data.result.rpm }
-              : draft;
-            if (draft.drive) setDraft(design);
-            const next = { ...current, design, result: data.result };
-            if (performance)
-              analyze({ ...next, id: analysisId, name: "性能解析" });
-            else update(current.id, { design, result: data.result });
-          },
-        );
+        calculate(draft, (data) => {
+          if ("error" in data) {
+            warn(data.error);
+            return;
+          }
+          if (dirty) remember(current.design);
+          update(current.id, { design: draft, result: data.result });
+        });
       },
       dirty ? 180 : 0,
     );
@@ -92,71 +58,73 @@ export function useCalculation(
       clearTimeout(timer);
       cancel();
     };
-  }, [
-    pending,
-    paused,
-    draft,
-    current,
-    output,
-    performance,
-    dirty,
-    calculate,
-    cancel,
-    update,
-  ]);
-  // A saved operating point must never replace the blade's design inputs.
+  }, [pending, paused, draft, current, dirty, calculate, cancel, update]);
+
   useEffect(() => {
-    if (!performance || error || (!range && (!analysis || dirty))) return;
+    if (!range || error) return;
     const settings = snapshot(draft, range);
-    if (JSON.stringify(settings) === JSON.stringify(current.analysis)) return;
-    update(current.id, { analysis: settings });
-  }, [
-    performance,
-    error,
-    range,
-    analysis,
-    dirty,
-    draft,
-    current.analysis,
-    current.id,
-    update,
-  ]);
+    if (JSON.stringify(settings) !== JSON.stringify(current.analysis))
+      update(current.id, { analysis: settings });
+  }, [range, error, draft, current.analysis, current.id, update]);
+
+  function changeRange(next: RangeSettings) {
+    if (range && range.axis !== next.axis) {
+      let fixed: Design = draft;
+      if (!rangeError(range)) {
+        const count = curveSize(draft);
+        const index = selectedIndex(
+          range,
+          cursor ?? draft[range.axis],
+          count,
+        );
+        const value =
+          +range.lower + (+range.upper - +range.lower) * (index / (count - 1));
+        fixed = { ...draft, [range.axis]: +value.toPrecision(14) };
+      }
+      // A field hidden by the new axis must not leave an uneditable error.
+      if (invalid?.key === next.axis) {
+        fixed = { ...fixed, [next.axis]: current.design[next.axis] };
+        next = defaultRange(fixed, next.axis);
+      }
+      setDraft(fixed);
+    }
+    selectValue(undefined);
+    setRange(next);
+    document.querySelector("main")?.scrollTo(0, 0);
+  }
 
   function reset() {
-    edit(dirty ? output.design : (previous ?? output.design));
+    edit(dirty ? current.design : (previous ?? current.design));
     remember(undefined);
   }
 
-  function load(c: Case, m: Mode, point?: Design) {
+  function load(c: Case, m: Mode) {
     remember(undefined);
-    const saved = m === "analysis" && !point ? c.analysis : undefined;
-    storeRange(saved?.range);
-    setRange(saved?.range);
-    edit(point ?? (saved ? operatingDesign(c.design, saved) : c.design));
-    analyze(undefined);
+    selectValue(undefined);
+    const saved = m === "analysis" ? c.analysis : undefined;
+    const d = saved ? operatingDesign(c.design, saved) : c.design;
+    setRange(m === "analysis" ? (saved?.range ?? defaultRange(d)) : undefined);
+    edit(d);
   }
   return {
     busy,
     range,
     draft,
-    output,
     dirty,
     invalid,
     error,
     previous,
     pending,
-    analysis,
     edit,
     reset,
     load,
-    toggleRange,
     changeRange,
-    applyPoint: (selected: CalculatedCase) => {
-      changeRange();
-      remember(output.design);
-      edit(selected.design);
-      analyze({ ...selected, name: "性能解析" });
-      window.scrollTo(0, 0);
+    cursor,
+    selectValue,
+    restoreDesign: () => {
+      edit(current.design);
+      selectValue(undefined);
+      setRange(defaultRange(current.design));
     },
   };
 }

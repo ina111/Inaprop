@@ -32,7 +32,6 @@ test("range settings survive reload and a file round-trip through the CLI", asyn
   page,
 }) => {
   await button(page, "性能解析").click();
-  await button(page, "範囲解析").click();
   await page.getByLabel("変化させる条件").selectOption("pitch");
   await page.getByLabel("下限", { exact: true }).fill("-2");
   await page.getByRole("spinbutton", { name: "回転数" }).fill("125");
@@ -79,7 +78,7 @@ test("range settings survive reload and a file round-trip through the CLI", asyn
     }
   }
 });
-test("CLI operating conditions load without replacing the design", async ({
+test("CLI operating conditions initialize a speed curve without replacing the design", async ({
   page,
 }) => {
   const data = JSON.parse(
@@ -94,6 +93,7 @@ test("CLI operating conditions load without replacing the design", async ({
   const saved = JSON.parse(await save(page));
   expect(saved.design.rpm).toBe(120);
   expect(saved.analysis.rpm).toBe(130);
+  expect(saved.analysis.range.axis).toBe("speed");
 });
 test("invalid projects leave the active case intact on mobile", async ({
   page,
@@ -149,9 +149,8 @@ test("one file entry separates saved conditions and CSV results", async ({
   await expect(button(page, "CSV 出力")).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "性能解析").click();
-  await button(page, "範囲解析").click();
   await button(page, "ファイル").click();
-  await expect(dialog).toContainText("範囲解析");
+  await expect(dialog).toContainText("性能解析");
   await expect(button(page, "CSV 出力")).toHaveCount(0);
 });
 

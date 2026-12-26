@@ -1,4 +1,5 @@
 .sweep {
+  --curve-warning: #ad5b16;
   padding: 18px 22px;
   margin: 16px 0 24px;
 }
@@ -16,15 +17,14 @@
 .sweep .curveTitle {
   margin-top: 0;
 }
-.curveTitle label {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  white-space: nowrap;
-}
-.curveTitle label select {
+.sweep .curveTitle select {
   margin: 0;
-  max-width: 190px;
+  width: 160px;
+  font-weight: 600;
+}
+.sweepSummary {
+  color: #52667a;
+  font-size: 12px;
 }
 .curvePlot {
   margin: 25px 25px 32px 54px;
@@ -41,7 +41,7 @@
   border: 1px solid white;
 }
 .curvePlot b[data-limited="true"] {
-  background: #a76d38;
+  background: var(--curve-warning);
   border-radius: 2px;
   transform: translate(-50%, -50%) rotate(45deg);
 }
@@ -51,25 +51,48 @@
   border: 2px solid white;
   box-shadow: 0 0 0 2px #172a44;
 }
-.sweep input[type="range"] {
-  display: block;
-  accent-color: var(--color-primary);
-  margin: 0 18px 14px 47px;
-  width: calc(100% - 65px);
-  cursor: pointer;
+.interactiveCurve {
+  touch-action: pan-y;
+  user-select: none;
+  cursor: ew-resize;
+  height: clamp(180px, 27vh, 300px);
+}
+.interactiveCurve:focus-visible {
+  outline: 2px solid var(--plot);
+  outline-offset: 6px;
+}
+.interactiveCurve .cursorLine {
+  border-left: 1px dashed var(--plot);
+}
+.curveEmpty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.curveWarning {
+  color: var(--curve-warning);
 }
 .sample {
   background: var(--color-accent);
   border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 13px;
+  padding: 12px 16px;
+  gap: 12px 32px;
+  font-size: 12px;
+  color: #465b71;
 }
-.sample strong {
+.sample div {
+  display: grid;
+  gap: 3px;
+}
+.sample strong,
+.sample b {
   color: var(--color-accent-foreground);
-  font-size: 16px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
-.sample button:first-of-type {
-  margin-left: auto;
+.sample {
+  justify-content: space-between;
 }
 .comparison small {
   display: block;
@@ -92,38 +115,29 @@
 .comparison th {
   padding: 10px;
 }
-@media (max-width: 1050px) {
-  .sample button:first-of-type {
-    margin-left: 0;
-  }
-}
 @media (max-width: 600px) {
   .sweep {
     padding: 14px;
   }
   .curvePlot {
-    height: 140px;
-    margin-left: 44px;
-    margin-right: 16px;
+    height: 170px;
+    margin-left: 40px;
+    margin-right: 19px;
     font-size: 10px;
-  }
-  .sweep input[type="range"] {
-    margin-left: 37px;
-    width: calc(100% - 46px);
   }
   .sample {
     display: grid;
-    grid-template-columns: auto auto;
-    font-size: 12px;
-    gap: 9px;
-    padding: 8px;
+    grid-template-columns: 1fr 1fr;
+    padding: 10px;
+    gap: 10px;
   }
-  .sample button:first-of-type {
-    grid-column: 1;
+  .sample strong,
+  .sample b {
+    font-size: 16px;
   }
-  .sample button {
-    padding: 0 4px;
-    font-size: 12px;
+
+  .selectedTitle {
+    font-size: 14px;
   }
   .comparison :is(td, th):first-child {
     min-width: 100px;
@@ -143,32 +157,24 @@
   font-size: 12px;
   color: #465b71;
 }
+.missingInterval {
+  position: absolute;
+  inset-block: 0;
+  background: repeating-linear-gradient(135deg, #f4f6f9 0 4px, #dce3eb 4px 5px);
+}
+.curveGap {
+  font-size: 12px;
+  margin-top: 6px;
+  color: #52667a;
+}
 .curveNotes button {
+  margin-left: auto;
   color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .sweep p:last-child {
   margin-bottom: 0;
-}
-.analysisModes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
-  background: #e9eff3;
-}
-.analysisModes button {
-  font-size: 13px;
-  color: #435974;
-  border-radius: 7px;
-  font-weight: 600;
-  height: 36px;
-}
-.analysisModes button[aria-pressed="true"] {
-  color: white;
-  background: var(--color-primary);
 }
 .sweepFields {
   margin: 12px 0 16px;
@@ -177,7 +183,7 @@
   border-radius: 10px;
 }
 .sweepFields .inputs {
-  margin-bottom: 8px;
+  margin-bottom: 0;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
@@ -190,76 +196,19 @@
 .sweepFields small {
   color: var(--color-accent-foreground);
 }
-.sweepSummary {
-  display: flex;
-  gap: 9px 20px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.sweepSummary {
-  color: #475c71;
-  font-size: 12px;
-}
-.sweepSummary b {
-  color: var(--color-accent-foreground);
-  border-radius: 5px;
-  background: var(--color-accent);
-  padding: 6px 10px;
+.sweepFields .inputs > label:first-child {
+  grid-column: 1 / -1;
 }
 .sweep .axis {
-  margin: 0 0 7px;
+  margin: 0 0 12px;
   color: #4f637a;
 }
 .selectedTitle {
   margin: 0 0 12px;
 }
-.sweep .curveTitle h2 {
-  font-size: 17px;
-}
-.sweep .curveTitle svg {
-  color: var(--color-primary);
-}
-.sweep .curveTitle select {
-  width: 160px;
-}
-@media (max-width: 600px) {
-  .sweep .curveTitle label {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .sweep .curveTitle h2 {
-    font-size: 15px;
-  }
-  .sweep .sample > span:nth-child(3) {
-    grid-column: 1/-1;
-  }
-  .sweep .sample button {
-    min-width: 0;
-  }
-  .sample strong {
-    text-align: right;
-  }
-  .selectedTitle {
-    font-size: 14px;
-  }
-}
-.sweepSummary span b {
-  color: #445671;
-  background: #f0f3f7;
-  padding: 5px 8px;
-  margin-right: 4px;
-}
 .curveProgress {
-  padding: 44px 0;
+  padding: 90px 0;
   text-align: center;
-}
-@media (max-width: 600px) {
-  .sweepSummary span {
-    line-height: 2;
-  }
-  .sweep .axis {
-    font-size: 10px;
-  }
 }
 
 .compareTools {

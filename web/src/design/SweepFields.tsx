@@ -1,9 +1,8 @@
 import type { Design } from "../model";
 import {
   axes,
-  rangeError,
+  operatingAxes,
   defaultRange,
-  sampleCounts,
   type RangeSettings,
   type Axis,
 } from "../solver/range";
@@ -16,37 +15,26 @@ export function SweepFields({
   range: RangeSettings;
   set: (r: RangeSettings) => void;
 }) {
-  const { axis, count } = range;
+  const { axis } = range;
   return (
     <div className="sweepFields">
       <div className="inputs">
         <label>
           変化させる条件
           <select
+            aria-label="変化させる条件"
             value={axis}
-            onChange={(e) =>
-              set(defaultRange(draft, e.target.value as Axis, count))
-            }
+            onChange={(e) => set(defaultRange(draft, e.target.value as Axis))}
           >
-            {Object.entries(axes)
-              .filter(([k]) => k !== "rpm" || !draft.drive)
-              .map(([k, [name]]) => (
-                <option key={k} value={k}>
-                  {name}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          点数
-          <select
-            aria-label="点数"
-            value={count}
-            onChange={(e) => set({ ...range, count: +e.target.value })}
-          >
-            {sampleCounts.map((n) => (
-              <option key={n}>{n}</option>
-            ))}
+            <optgroup label="運転条件">
+              {operatingAxes
+                .filter((k) => k !== "rpm" || !draft.drive)
+                .map((k) => (
+                  <option key={k} value={k}>
+                    {axes[k][0]}
+                  </option>
+                ))}
+            </optgroup>
           </select>
         </label>
         {(["lower", "upper"] as const).map((key, i) => (
@@ -65,12 +53,6 @@ export function SweepFields({
           </label>
         ))}
       </div>
-      {!rangeError(range) && (
-        <small>
-          {Number(((+range.upper - +range.lower) / (count - 1)).toPrecision(5))}{" "}
-          {axes[axis][1]} 刻みで {count} 点を計算
-        </small>
-      )}
     </div>
   );
 }

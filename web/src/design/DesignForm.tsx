@@ -15,7 +15,6 @@ const AirfoilSettings = lazy(() =>
 export function DesignForm({
   range,
   changeRange,
-  toggleRange,
   current,
   draft,
   edit,
@@ -140,48 +139,17 @@ export function DesignForm({
           <>
             <h2>
               <Activity />
-              解析方法
+              解析範囲
             </h2>
-            <div className="analysisModes" role="group" aria-label="解析方法">
-              <button
-                type="button"
-                aria-pressed={!range}
-                onClick={() => range && toggleRange()}
-              >
-                単点解析
-              </button>
-              <button
-                type="button"
-                disabled={!range && !!invalid}
-                aria-pressed={!!range}
-                onClick={() => !range && toggleRange()}
-              >
-                範囲解析
-              </button>
-            </div>
             {range && (
-              <SweepFields
-                range={range}
-                set={(r) => {
-                  if (r.axis !== range.axis && invalid?.key === r.axis)
-                    edit({ ...draft, [r.axis]: current.design[r.axis] });
-                  changeRange(r);
-                }}
-                draft={
-                  invalid?.key === "rpm" ||
-                  invalid?.key === "speed" ||
-                  invalid?.key === "pitch"
-                    ? { ...draft, [invalid.key]: current.design[invalid.key] }
-                    : draft
-                }
-              />
+              <SweepFields range={range} set={changeRange} draft={draft} />
             )}
             <DriveFields
               d={draft}
               reference={current.design}
               set={(drive) => {
                 if (drive && range?.axis === "rpm")
-                  changeRange(defaultRange(draft, "speed", range.count));
+                  changeRange(defaultRange(draft));
                 edit({
                   ...draft,
                   drive,

@@ -7,7 +7,6 @@ import {
   humanAircraft,
   haps,
   type Case,
-  type Design,
   type CalculatedCase,
 } from "../model";
 export type Mode = "design" | "analysis" | "compare";
@@ -30,28 +29,27 @@ export function useWorkspace() {
     busy,
     range,
     draft,
-    output,
     dirty,
     invalid,
     error,
     previous,
     pending,
-    analysis,
+    cursor,
+    selectValue,
+    restoreDesign,
     edit,
     reset,
     load,
-    toggleRange,
     changeRange,
-    applyPoint,
   } = useCalculation(current, mode, !!confirmation, update);
-  function switchTo(c: Case, m: Mode, point?: Design) {
+  function switchTo(c: Case, m: Mode) {
     document.querySelector("main")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
     openPanel(false);
     document.querySelector("aside")?.scrollTo(0, 0);
     select(c.id);
     tab(m);
-    load(c, m, point);
+    load(c, m);
   }
   function duplicate() {
     const { clockwise, analysis } = current;
@@ -86,13 +84,7 @@ export function useWorkspace() {
   }
 
   const ready = cases.filter(hasResult);
-  const items = compare
-    ? ready.filter((c) => !hidden.includes(c.id))
-    : hasResult(current)
-      ? analysis
-        ? [current, analysis]
-        : [current]
-      : [];
+  const items = ready.filter((c) => !hidden.includes(c.id));
   function leaveDraft(proceed: () => void) {
     if (dirty) ask({ kind: "discard", proceed });
     else proceed();
@@ -140,7 +132,7 @@ export function useWorkspace() {
     header: {
       files: {
         storageError,
-        csv: !compare && !range ? output : undefined,
+        csv: mode === "design" ? current : undefined,
         openProject,
         data: project(
           {
@@ -152,7 +144,6 @@ export function useWorkspace() {
         canSave: !pending && !busy && !dirty && !error && !!current.result,
         canOpen: !busy && !pending,
       },
-      range,
       mode,
       current,
       busy: busy || pending,
@@ -192,25 +183,23 @@ export function useWorkspace() {
         performance,
         range,
         changeRange,
-        toggleRange,
       },
     },
     results: {
       fraction,
       choose,
       setClockwise: (clockwise: boolean) => update(id, { clockwise }),
-      restoreDesign: () => edit(current.design),
+      restoreDesign,
+      cursor,
+      selectValue,
       error,
       pending,
       range,
       draft,
-      applyPoint,
       compare,
       performance,
       current,
-      output,
       dirty,
-      analysis,
       items,
       canCompare: ready.length > 1,
       createCopy: duplicate,

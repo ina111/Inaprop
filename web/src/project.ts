@@ -3,7 +3,13 @@ import { z } from "zod";
 import type { Case, Design } from "./model";
 import { inputError } from "./design/validate";
 import { deriveAir } from "./design/weather";
-import { rangeError, sampleCounts, type RangeSettings } from "./solver/range";
+import {
+  operatingAxes,
+  curveSize,
+  rangeError,
+  sampleCounts,
+  type RangeSettings,
+} from "./solver/range";
 
 const num = z.number(),
   nullable = num.nullable(),
@@ -81,7 +87,7 @@ const design = z.strictObject({
   catalogThickness: num.optional(),
 });
 const range = z.strictObject({
-  axis: z.enum(["rpm", "speed", "pitch"]),
+  axis: z.enum(operatingAxes),
   lower: str,
   upper: str,
   count: z.literal(sampleCounts),
@@ -98,7 +104,7 @@ export const schema = z.strictObject({
     .optional(),
 });
 export type AnalysisSettings = Pick<Design, keyof typeof operating> & {
-  range?: RangeSettings;
+  range?: RangeSettings & { count: number };
 };
 export type Project = Pick<Case, "name" | "design" | "analysis"> & {
   format: "inaprop";
@@ -132,7 +138,7 @@ export function snapshot(
     nu,
     directAir,
     weather,
-    range,
+    range: range && { ...range, count: curveSize({ drive }) },
   };
 }
 export function operatingDesign(d: Design, a: AnalysisSettings): Design {
@@ -224,7 +230,8 @@ export function parseProject(value: unknown): Project {
       if (r.axis === "rpm" && d.drive)
         throw new Error("駆動特性の指定中は回転数を掃引できません。");
     }
-    p.analysis = snapshot(d, r);
+    // CLI projects may specify their own sampling density.
+    p.analysis = { ...snapshot(d), range: r };
   }
   return p;
 }
