@@ -1,3 +1,4 @@
+import { HorizontalAxis } from "./HorizontalAxis";
 import { verticalAxis } from "./axis";
 import { useId, useState } from "react";
 import { degrees, type CalculatedCase, type Point } from "../model";
@@ -101,11 +102,7 @@ function Chart({
             <span>{label}</span>
           </div>
         ))}
-        {Array.from({ length: 5 }, (_, i) => (
-          <div className="vgrid" key={i} style={{ left: i * 25 + "%" }}>
-            <span>{fmt((maxX * i) / 4)}</span>
-          </div>
-        ))}
+        <HorizontalAxis lo={0} hi={maxX} />
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"

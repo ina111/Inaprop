@@ -1,3 +1,4 @@
+import { HorizontalAxis } from "./HorizontalAxis";
 import { useMemo } from "react";
 import type { CalculatedCase } from "../model";
 import { useCurve } from "../solver/useCurve";
@@ -70,11 +71,7 @@ export function DrivePlot({
                 <span>{t.label}</span>
               </div>
             ))}
-            {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-              <div key={t} className="vgrid" style={{ left: 100 * t + "%" }}>
-                <span>{+(lo + (hi - lo) * t).toPrecision(5)}</span>
-              </div>
-            ))}
+            <HorizontalAxis lo={lo} hi={hi} />
             <svg
               width="100%"
               height="100%"

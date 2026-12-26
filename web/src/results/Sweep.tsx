@@ -1,3 +1,4 @@
+import { HorizontalAxis } from "./HorizontalAxis";
 import { drives, operatingLabel } from "../design/DriveFields";
 import { verticalAxis } from "./axis";
 import { useState } from "react";
@@ -157,11 +158,7 @@ export function Sweep({
                     <span>{label}</span>
                   </div>
                 ))}
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className="vgrid" style={{ left: i * 25 + "%" }}>
-                    <span>{fmt(lo + ((hi - lo) * i) / 4)}</span>
-                  </div>
-                ))}
+                <HorizontalAxis lo={lo} hi={hi} />
                 <svg
                   width="100%"
                   height="100%"

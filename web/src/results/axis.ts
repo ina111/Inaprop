@@ -46,3 +46,49 @@ export function verticalAxis(values: number[], includeZero = false) {
   }));
   return { ticks, y: (v: number) => project(v / scale), exp };
 }
+
+// Keep the input domain exact: moving the endpoints would also move the
+// selected operating condition relative to the pointer.
+export function horizontalTicks(lo: number, hi: number, width: number) {
+  const span = hi - lo;
+  if (!(span > 0) || !Number.isFinite(span)) return [];
+  const target = Math.max(3, Math.min(8, width / 70));
+  const raw = span / target;
+  const decade = 10 ** Math.floor(Math.log10(raw));
+  // Compare spacing ratios so a half-step doesn't crowd the axis.
+  const step =
+    decade *
+    [1, 2, 2.5, 5, 10].reduce((a, b) =>
+      raw / decade < Math.sqrt(a * b) ? a : b,
+    );
+  const first = Math.ceil(lo / step - 1e-9);
+  const last = Math.floor(hi / step + 1e-9);
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last))
+    return [
+      { left: 0, label: String(lo) },
+      { left: 100, label: String(hi) },
+    ];
+
+  // Remove multiplication noise without rounding the labels of narrow ranges
+  // to the same number.
+  const digits = Math.min(
+    17,
+    Math.max(
+      2,
+      Math.ceil(Math.log10(Math.max(Math.abs(lo), Math.abs(hi)) / step)) + 2,
+    ),
+  );
+  const ticks = Array.from({ length: last - first + 1 }, (_, i) => {
+    const value = Number(((first + i) * step).toPrecision(digits));
+    return {
+      left: Math.max(0, Math.min(100, ((value - lo) / span) * 100)),
+      label: String(value),
+    };
+  });
+  const labelWidth = Math.max(...ticks.map((t) => t.label.length)) * 7 + 14;
+  const stride = Math.max(
+    1,
+    Math.ceil(labelWidth / Math.max(1, width * (step / span))),
+  );
+  return ticks.filter((_, i) => i % stride === 0);
+}

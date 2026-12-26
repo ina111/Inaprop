@@ -75,7 +75,7 @@ i {
 .plot {
   position: relative;
   height: 142px;
-  margin: 18px 14px 25px 41px;
+  margin: 18px 14px 31px 41px;
   color: #718196;
   font-size: 11px;
 }
@@ -87,9 +87,29 @@ i {
   width: 100%;
   border-top: 1px dashed #dce4ee;
 }
+.horizontalAxis {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: -1px 1px 0 #98aabd;
+  color: #52677e;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .vgrid {
   height: 100%;
-  border-left: 1px dashed #e9edf4;
+  border-left: 1px dashed #dce4ee;
+}
+.vgrid::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: -1px;
+  height: 5px;
+  border-left: 1px solid #8094aa;
+}
+.curvePlot > svg {
+  position: relative;
 }
 .hgrid span,
 .vgrid span {
@@ -100,7 +120,7 @@ i {
   transform: translateY(-50%);
 }
 .vgrid span {
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   transform: translateX(-50%);
 }
 .axis {

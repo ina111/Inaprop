@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { verticalAxis } from "../web/src/results/axis";
+import { horizontalTicks, verticalAxis } from "../web/src/results/axis";
 
 test("目盛り間隔に合わせた桁数と工学表記", () => {
   const labels = (values: number[]) =>
@@ -32,5 +32,31 @@ test("目盛り間隔に合わせた桁数と工学表記", () => {
         expect(y(v)).toBeLessThanOrEqual(100);
       }
     }
+  }
+});
+
+test("横軸は解析範囲を変えずに読みやすい間隔で目盛りを置く", () => {
+  const ticks = horizontalTicks(4.47, 10.43, 780);
+  expect(ticks.map((t) => t.label)).toEqual(["5", "6", "7", "8", "9", "10"]);
+  expect(ticks[0].left).toBeCloseTo((100 * (5 - 4.47)) / (10.43 - 4.47));
+  expect(horizontalTicks(4.47, 10.43, 240).map((t) => t.label)).toEqual([
+    "6",
+    "8",
+    "10",
+  ]);
+  expect(horizontalTicks(-4, 4, 780)[4]).toEqual({ label: "0", left: 50 });
+  expect(horizontalTicks(100, 140, 780).map((t) => +t.label)).toEqual([
+    100, 105, 110, 115, 120, 125, 130, 135, 140,
+  ]);
+  for (const [lo, hi] of [
+    [0.1, 0.9],
+    [-0.005, 0.001],
+    [120.0001, 120.0009],
+  ]) {
+    const narrow = horizontalTicks(lo, hi, 240);
+    expect(narrow.length).toBeGreaterThan(1);
+    expect(new Set(narrow.map((t) => t.label)).size).toBe(narrow.length);
+    for (const tick of narrow)
+      expect(+tick.label).toBeCloseTo(lo + ((hi - lo) * tick.left) / 100, 12);
   }
 });
