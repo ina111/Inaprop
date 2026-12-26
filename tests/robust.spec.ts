@@ -1,8 +1,9 @@
+import { openReference } from "./reference";
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 async function openStudy(page: Page) {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByRole("button", { name: "ロバスト設計", exact: true }).click();
   await expect(page.locator(".studyStatus")).toContainText("評価完了");

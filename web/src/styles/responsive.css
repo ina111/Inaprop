@@ -282,6 +282,12 @@
   }
 }
 @media (max-width: 390px) {
+  .headerActions {
+    gap: 2px;
+  }
+  .logo {
+    font-size: 18px;
+  }
   nav button svg {
     display: none;
   }

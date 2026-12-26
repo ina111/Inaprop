@@ -49,7 +49,19 @@ export function Header({
             </button>
           ))}
         </nav>
-        <ProjectFiles {...files} />
+        <div className="headerActions">
+          <ProjectFiles {...files} />
+          <a
+            className="sourceLink"
+            href="https://github.com/ina111/Inaprop"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub でソースを見る"
+            title="GitHub でソースを見る"
+          >
+            <img src="./github.svg" alt="" width="21" height="21" />
+          </a>
+        </div>
       </header>
       {(!panel || compare) && (
         <div className="mobileBar">

@@ -60,6 +60,32 @@ export const initial = {
   sections: [foil, { ...foil, pos: 1 }],
 };
 export type Design = typeof initial;
+// HPAC-26 cruise example. Keep the original 250 W reference for legacy
+// imports and solver comparisons. See validation/reports/methods.md.
+export const humanAircraft: Design = {
+  ...initial,
+  speed: 7.45,
+  radius: 1.58,
+  hub: 0.0325,
+  power: 212,
+  sections: initial.sections.map((section) => ({ ...section, cl: 0.75 })),
+};
+export function humanDrive(): Drive {
+  const cadence = 90;
+  const efficiency = 95;
+  const pedalPower = humanAircraft.power / (efficiency / 100);
+  // Normalize the study's two mean critical powers at cruise cadence.
+  const cp = (rpm: number) => 214 + ((196 - 214) * (rpm - 60)) / 40;
+  return {
+    kind: "human",
+    ratio: humanAircraft.rpm / cadence,
+    efficiency,
+    curve: [60, cadence, 100].map((rpm) => [
+      rpm,
+      +((pedalPower * cp(rpm)) / cp(cadence)).toFixed(2),
+    ]),
+  };
+}
 export const nalExample: Design = {
   ...initial,
   method: "NAL",

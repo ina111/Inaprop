@@ -1,7 +1,7 @@
 import { fx63137 } from "../design/fx63137";
 import { useCallback, useState, useEffect } from "react";
-import { initial, type Case } from "../model";
-const start: Case = { id: 1, name: "人力飛行機 01", design: initial };
+import { humanAircraft, initial, type Case } from "../model";
+const start: Case = { id: 1, name: "人力飛行機 01", design: humanAircraft };
 const storageKey = "inaprop.designs.v3";
 function load(): Case[] {
   try {

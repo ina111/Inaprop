@@ -126,7 +126,7 @@ test("catalog polar and orientation round-trip as a new design", async ({
 }) => {
   await button(page, "翼型・断面").click();
   await page.getByLabel("翼型特性").selectOption("AG24");
-  await expect(page.locator(".metric strong").last()).toHaveText("90.19");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.90");
   const text = await save(page);
   const data = JSON.parse(text);
   expect(data.design.polar.length).toBeGreaterThan(0);
@@ -134,7 +134,7 @@ test("catalog polar and orientation round-trip as a new design", async ({
   await expect(
     page.getByLabel("設計案", { exact: true }).locator("option"),
   ).toHaveCount(2);
-  await expect(page.locator(".metric strong").last()).toHaveText("90.19");
+  await expect(page.locator(".metric strong").last()).toHaveText("89.90");
   const copy = JSON.parse(await save(page));
   expect(copy.clockwise).toBe(true);
   expect(copy.design).toEqual(data.design);
@@ -143,15 +143,15 @@ test("catalog polar and orientation round-trip as a new design", async ({
 test("one file entry separates saved conditions and CSV results", async ({
   page,
 }) => {
-  await expect(page.locator("header > button")).toHaveCount(1);
+  const source = page.getByRole("link", { name: "GitHub でソースを見る" });
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute("href", "https://github.com/ina111/Inaprop");
+  await expect(source).toHaveAttribute("target", "_blank");
+  await expect(page.locator("header button.projectTrigger")).toHaveCount(1);
   await expect(button(page, "CSV 出力")).toHaveCount(0);
   await button(page, "ファイル").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("ブラウザに自動保存済み");
-  const source = dialog.getByRole("link", { name: "GitHub でソースを見る" });
-  await expect(source).toBeVisible();
-  await expect(source).toHaveAttribute("href", "https://github.com/ina111/Inaprop");
-  await expect(source).toHaveAttribute("target", "_blank");
   await expect(button(page, "CSV 出力")).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "性能解析").click();

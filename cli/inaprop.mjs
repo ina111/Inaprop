@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { initSync } from "../core/pkg/inaprop.js";
 import { z } from "zod";
-import { initial, haps } from "../web/src/model.ts";
+import { humanAircraft, haps } from "../web/src/model.ts";
 import {
   project,
   schema,
@@ -46,7 +46,7 @@ function main([cmd, file, ...args]) {
     !args.length &&
     !full
   ) {
-    const design = file === "haps" ? haps : initial;
+    const design = file === "haps" ? haps : humanAircraft;
     return project(
       {
         name: file === "haps" ? "HAPS 20 km" : "人力飛行機",

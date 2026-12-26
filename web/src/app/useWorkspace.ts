@@ -5,7 +5,7 @@ import { useCases } from "./useCases";
 import { useCalculation } from "./useCalculation";
 import {
   hasResult,
-  initial,
+  humanAircraft,
   haps,
   type Case,
   type Design,
@@ -70,7 +70,7 @@ export function useWorkspace() {
     leaveDraft(() =>
       switchTo(
         add(
-          { design: high ? haps : initial, clockwise: false },
+          { design: high ? haps : humanAircraft, clockwise: false },
           (n) =>
             (high ? "HAPS 20 km " : "人力飛行機 ") + String(n).padStart(2, "0"),
         ),

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { NumberField } from "../components/ui/NumberField";
 import { Button } from "../components/ui/button";
-import type { Drive, Design } from "../model";
+import { humanDrive, type Drive, type Design } from "../model";
 export const drives = {
   rpm: "回転数一定",
   power: "軸動力一定",
@@ -34,17 +34,17 @@ export function DriveFields({
         kind: k,
         value: k === "power" ? d.power : +torque.toPrecision(5),
       });
-    const human = k === "human";
-    const n = human ? 80 : Math.max(1, Math.round(d.rpm * 3));
+    if (k === "human") return set(humanDrive());
+    const n = Math.max(1, Math.round(d.rpm * 3));
     const ratio = +(d.rpm / n).toPrecision(6);
-    const y = human ? d.power / 0.95 : (torque * ratio) / 0.95;
+    const y = (torque * ratio) / 0.95;
     set({
-      kind: human ? "human" : "motor",
+      kind: "motor",
       ratio,
       efficiency: 95,
       curve: [0.6, 1, 1.4].map((x, i) => [
         +(x * n).toPrecision(6),
-        +(y * (human ? [0.7, 1, 0.8] : [1.5, 1, 0.5])[i]).toPrecision(5),
+        +(y * [1.5, 1, 0.5][i]).toPrecision(5),
       ]),
     });
   }
@@ -82,6 +82,7 @@ export function DriveFields({
                 <NumberField
                   label="変速比"
                   value={a.ratio}
+                  precision={6}
                   change={(ratio) => set({ ...a, ratio })}
                 />
                 <NumberField
@@ -94,7 +95,10 @@ export function DriveFields({
               <p>
                 変速比 ＝ プロペラ回転数 ÷{" "}
                 {human ? "ケイデンス" : "モーター回転数"}
-                。初期値は例です。実測値に置き換えてください。
+                。
+                {human
+                  ? "初期値は巡航時にペダル側で約223 W（90 rpm）を出す例です。搭乗者の持続出力に合わせてください。"
+                  : "初期値は例です。実測値に置き換えてください。"}
               </p>
               <div className="driveCurve">
                 <span>{human ? "ペダル" : "モーター"} rpm</span>

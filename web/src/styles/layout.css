@@ -37,8 +37,27 @@ nav button.active {
   border-color: var(--brand-blue);
   background: linear-gradient(transparent, #54aaff12);
 }
-.projectTrigger {
+.headerActions {
+  display: flex;
+  align-items: center;
   margin-left: auto;
+  gap: 8px;
+}
+.sourceLink {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+}
+.sourceLink img {
+  filter: invert(1);
+}
+.sourceLink:hover,
+.sourceLink:focus-visible {
+  background: #ffffff18;
+}
+.projectTrigger {
   font-size: 13px;
   color: white;
   background: #ffffff0d;

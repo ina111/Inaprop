@@ -1,3 +1,4 @@
+import { openReference } from "./reference";
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 // A stable root gutter can occupy part of the 390px viewport.
@@ -11,7 +12,7 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(widths.page).toBe(widths.available);
 }
 test("Wasm design, export, compare and analysis", async ({ page }) => {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".metric strong")).toHaveText([
     "28.08",
     "250.00",
@@ -48,7 +49,7 @@ test("Wasm design, export, compare and analysis", async ({ page }) => {
 });
 test("small screen, validation and BEM", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByText("設計条件を編集").click();
   await page.getByLabel("設計手法").selectOption("BEM");
@@ -68,7 +69,7 @@ test("small screen, validation and BEM", async ({ page }) => {
 });
 test("custom sections and multi-blade momentum design", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByLabel("設計手法").selectOption("BEM");
   await page.getByLabel("ハブ半径").fill("0.15");
@@ -131,7 +132,7 @@ test("restores v1 designs and keeps drafts separate from saved results", async (
 test("measured polar input, pitch response and CSV validation", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByLabel("設計手法").selectOption("BEM");
   await page.getByRole("button", { name: "翼型・断面" }).click();
@@ -164,7 +165,7 @@ test("measured polar input, pitch response and CSV validation", async ({
 });
 
 test("Harada lift search with the NAL polar", async ({ page }) => {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByRole("button", { name: "翼型・断面" }).click();
   await page.getByLabel("翼型特性").selectOption("nal");
@@ -178,7 +179,7 @@ test("Harada lift search with the NAL polar", async ({ page }) => {
 });
 
 test("Viterna is opt-in and flags extrapolated sections", async ({ page }) => {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByLabel("設計手法").selectOption("BEM");
   await page.getByRole("button", { name: "翼型・断面" }).click();
@@ -253,7 +254,7 @@ test("HAPS preset, linked station, and comparison reference", async ({
   await page.getByText("比較", { exact: true }).click();
   await expect(page.locator(".limit")).toContainText("条件の影響");
   await page.getByLabel("差分の基準").selectOption({ index: 1 });
-  await expect(page.locator("tbody tr").first()).toContainText("-8750.00");
+  await expect(page.locator("tbody tr").first()).toContainText("-8788.00");
   await expect(page.locator("tbody tr").last()).toContainText("基準");
   await expect(page.locator(".seriesKey span").last()).toContainText("基準");
   const first = page.locator(".comparison tbody tr").first();
@@ -268,7 +269,7 @@ test("HAPS preset, linked station, and comparison reference", async ({
 
 test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await openReference(page);
   await page.getByText("性能解析", { exact: true }).first().click();
   await page.getByText("解析条件を編集").click();
   await page.getByRole("button", { name: "範囲解析", exact: true }).click();
@@ -311,7 +312,7 @@ test("mobile operating curve, CSV and fixed-blade replay", async ({ page }) => {
 test("automatic edits validate, keep focus and save only the latest successful design", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openReference(page);
   const rpm = page.getByLabel("回転数");
   const status = page.locator(".status");
   await expect(status).toHaveText("計算済み");
@@ -389,7 +390,7 @@ test("weather, altitude, saved properties and manual override", async ({
 test("catalog drives polar, section shape, CSV and saved design", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openReference(page);
   await page.getByRole("button", { name: "翼型・断面" }).click();
   const select = page.getByLabel("翼型特性");
   await expect(select.locator("optgroup option")).toHaveCount(23);
@@ -452,7 +453,7 @@ test("range and single-point inputs never compete, metric and range survive edit
 test("inspect flight direction, optional metrics and CAD downloads", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await expect(page.locator(".chart")).toHaveCount(2);
   await expect(page.locator(".subMetric")).toHaveCount(0);
@@ -506,7 +507,7 @@ test("inspect flight direction, optional metrics and CAD downloads", async ({
 });
 
 test("翼端軌跡の前進量と通常回転の切り替え", async ({ page }) => {
-  await page.goto("/");
+  await openReference(page);
   const preview = page.locator(".preview");
   await preview.getByRole("button", { name: "翼端軌跡" }).click();
   await expect(preview).toContainText("J 1.250");
@@ -581,7 +582,7 @@ test("削除と未計算の変更破棄はアプリ内で確認する", async ({
 });
 
 test("回転方向は設計案ごとに保存し、3DとCADで共有する", async ({ page }) => {
-  await page.goto("/");
+  await openReference(page);
   const rotation = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const cw = rotation("時計回り");
@@ -616,7 +617,7 @@ test("回転方向は設計案ごとに保存し、3DとCADで共有する", asy
 });
 
 test("翼型・断面で一括編集、補間、位置の検証、保存を行う", async ({ page }) => {
-  await page.goto("/");
+  await openReference(page);
   await page.getByLabel("ハブ半径").fill("0.2");
   await page.getByRole("button", { name: "翼型・断面" }).click();
   await page.getByLabel("設計 Cl", { exact: true }).fill("0.7");
@@ -668,7 +669,7 @@ test("翼型・断面で一括編集、補間、位置の検証、保存を行�
 test("smooth design respects the spar and replays the geometry", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByRole("button", { name: "翼型・断面" }).click();
   await page.getByLabel("翼型特性").selectOption("nal");
@@ -695,7 +696,7 @@ test("smooth design respects the spar and replays the geometry", async ({
 test("shaft speed is a result for driven operating points", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openReference(page);
   await expect(page.locator(".status")).toHaveText("計算済み");
   await page.getByText("性能解析", { exact: true }).first().click();
   await page.getByLabel("駆動条件").selectOption("power");
@@ -731,4 +732,18 @@ test("shaft speed is a result for driven operating points", async ({
   });
   await page.getByText("この点を単点解析へ").click();
   await expect(page.locator(".conditions")).toContainText("モーター");
+});
+
+test("人力飛行機の巡航点とペダル出力が整合する", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".metric strong")).toHaveText([
+    "25.63", "212.00", "90.05",
+  ]);
+  await page.getByText("性能解析", { exact: true }).first().click();
+  await page.getByLabel("駆動条件").selectOption("human");
+  for (const [i, power] of ["238.18", "223.16", "218.15"].entries()) {
+    await expect(page.getByLabel("出力" + (i + 1), { exact: true })).toHaveValue(power);
+  }
+  await expect(page.locator(".conditions")).toContainText("120.00 rpm");
+  await expect(page.locator(".conditions")).toContainText("ケイデンス 90.0 rpm");
 });

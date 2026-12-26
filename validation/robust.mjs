@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { initSync } from "../core/pkg/inaprop.js";
-import { initial } from "../web/src/model.ts";
+import { initial, humanAircraft } from "../web/src/model.ts";
 import { evaluate } from "../web/src/solver/evaluate.ts";
 import {
   adjusted,
@@ -125,7 +125,7 @@ assert(
     initial,
   ),
 );
-// Numerical example in docs/README.md.
+// 250 W reference case.
 const example = {
   ...p,
   drag: 10,
@@ -145,3 +145,14 @@ assert.deepEqual(frontier([a, b, c, bad], true), [a, b]);
 console.log(
   "Verified energy, worst cases, feasibility, saved geometry, transmission, spar clearance and Pareto dominance.",
 );
+
+// Cruise example in docs/README.md.
+const cruise = { ...item, design: humanAircraft, result: evaluate(humanAircraft) };
+const study = defaultPlan(humanAircraft);
+study.drag = 10;
+study.stages.forEach((stage) => (stage.demand = 16));
+const reports = variants(study).map((variant) => run(study, variant, cruise));
+assert.equal(reports[0].mean.toFixed(2), "89.61");
+assert.equal(reports[0].worst.toFixed(2), "3.08");
+assert.equal(reports[2].mean.toFixed(2), "89.44");
+assert.equal(reports[2].worst.toFixed(2), "5.14");
