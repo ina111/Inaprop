@@ -31,9 +31,9 @@ export function Header({
   return (
     <>
       <header>
-        <div className="logo">
-          <img src="./inaprop.svg" width="34" height="34" alt="" />
-          Inaprop
+        <div className="logo" role="img" aria-label="Inaprop">
+          <img src="./inaprop.svg" width="26" height="26" alt="" />
+          <span>naprop</span>
         </div>
         <nav>
           {tabs.map(([key, label, Icon]) => (

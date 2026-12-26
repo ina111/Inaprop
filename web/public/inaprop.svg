@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <title>Inaprop</title>
-  <circle cx="32" cy="32" r="32" fill="#0078ba"/>
-  <path d="M1.016 40A32 32 0 0 1 59.713 16Q19 6 1.016 40Z" fill="#35aff0"/>
-  <g transform="rotate(12 32 32)">
-    <circle cx="32" cy="13" r="8" fill="#ffbd36"/>
-    <circle cx="32" cy="13" r="3" fill="#10375a"/>
-    <path d="M29 25H36C40 38 36 51 32 60Q31 62 30 60C28 49 18 36 29 25Z" fill="#ffbd36"/>
-    <path d="M36 25C40 38 36 51 32 60Q31 62 30 60C32 48 34 36 36 25Z" fill="#ed9316"/>
-  </g>
+  <circle cx="39" cy="10" r="6.5" stroke="#6ce6d3" stroke-width="7"/>
+  <path fill="#6ce6d3" d="M29 25H45L36 61H12C22 54 13 35 29 25Z"/>
 </svg>
